@@ -106,7 +106,7 @@ UI.boot = def => ML.boot(def, { virt: true, player: { name: S.profile.name, emai
 UI.start = function (def, kind, restore) {
   if (kind === 'level' && !restore && UI.locked && UI.locked(def)) { UI.lockedNote(def); return false; }
   $('#s-play').classList.toggle('yard', kind === 'yard'); // the yard has no Files panel: its target gets the room
-  S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = ''; S.ui.fstate = null; S.ui.failRun = 0;
+  S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = ''; S.ui.fstate = null; S.ui.failRun = 0; S.ui.fix = null;
   S.w = UI.boot(def);
   S.keep = def.goals.length ? ML.check(S.w, def).map((v, i) => v ? i : -1).filter(i => i >= 0) : [];
   if (restore) { S.hints = restore.hints || 0; S.sol = !!restore.sol; S.completed = !!restore.completed; UI.replay(restore.history || [], restore.times || [], restore.now); }
@@ -195,6 +195,7 @@ UI.exec = function (line, opt = {}) {
   if (!out.ok) UI.failed();
   UI.print(out.lines);
   if (UI.narrate) UI.narrate(before, line, out);
+  S.ui.fix = out.ok ? null : UI.fixFor(line, out); // a typo Git recognised: its fix waits in the chips, one click away
   const ui = out.ui || {};
   if (ui.edit) UI.editor(ui.edit);
   if (ui.ask) UI.askMessage(ui.ask, line);
@@ -204,6 +205,16 @@ UI.exec = function (line, opt = {}) {
   if (ui.clear) $('#tout').innerHTML = '';
   if (ui.panel === 'github') UI.side('github');
   UI.afterChange();
+};
+/* the corrected command when the output names one: Git's "The most similar command is" or the game's "did you mean" */
+UI.fixFor = function (line, out) {
+  const text = (out.lines || []).map(l => l.map(x => x[1]).join('')).join('\n');
+  const first = line.split(/\s+/)[0], rest = line.slice(first.length).trim();
+  let m = /did you mean "([^"]+)"\?/.exec(text);
+  if (m) return rest && !m[1].endsWith(rest) ? `${m[1]} ${rest}` : m[1];
+  m = /The most similar command is\n\t(\S+)/.exec(text);
+  if (m && /^git\s+\S+/.test(line)) return line.replace(/^(git\s+)(\S+)/, (x, g) => g + m[1]);
+  return null;
 };
 UI.complete = function (input) {
   const v = input.value, pos = input.selectionStart, before = v.slice(0, pos), toks = before.split(/\s+/), cur = toks[toks.length - 1];
@@ -235,7 +246,8 @@ UI.chips = function () {
   /* commands from the hints you opened come first, marked, one click from the input */
   const fromHints = (UI.hintCmds ? UI.hintCmds() : []).slice(-2);
   const rest = list.filter(c => !fromHints.includes(c));
-  $('#chips').innerHTML = fromHints.map(c => `<button type="button" class="hc" data-c="${esc(c)}" title="From your hint: click to put it in the terminal">${esc(c)}</button>`).join('') + rest.map(c => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')
+  const fix = S.ui.fix && !S.night ? `<button type="button" class="hc fx" data-c="${esc(S.ui.fix)}" title="Git's suggestion: click to put it in the terminal">${esc(S.ui.fix)}</button>` : '';
+  $('#chips').innerHTML = fix + fromHints.map(c => `<button type="button" class="hc" data-c="${esc(c)}" title="From your hint: click to put it in the terminal">${esc(c)}</button>`).join('') + rest.map(c => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')
     + (S.night ? '' : `<button type="button" class="tog" data-explain aria-pressed="${UI.explainOn ? UI.explainOn() : true}" title="Plain-words explanation after each step">explain: ${!UI.explainOn || UI.explainOn() ? 'on' : 'off'}</button>`);
   const first = fromHints[0] || list.find(c => c !== 'hint');
   const narrow = $('#tinput').clientWidth < 360;

@@ -953,3 +953,5 @@ code,kbd,.mono{font-size:max(13px,.88em)}
   .ghead.has-pic,.mbox .ghead.has-pic{grid-template-columns:1fr}
   .gpic,.lside .pimg{aspect-ratio:auto;height:180px}
 }
+.chips button.fx{border-color:#7fd4ff;color:#bfe9ff}
+.chips button.fx::before{content:"Fix: ";color:#7fd4ff;font-family:Barlow,sans-serif;font-weight:600}
