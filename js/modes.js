@@ -82,7 +82,7 @@ UI.renderMap = function () {
   const cur = S().kind && S().w && !S().completed && S().level ? S().level : null;
   if (next) {
     const L = LINE(next.line), first = strip(next.brief).split(/(?<=[.!?])\s/)[0];
-    $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span style="font-size:15px"><code>${esc(topic(next))}</code> ${esc(first)}</span>
+    $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span class="nd" style="font-size:15px"><code>${esc(topic(next))}</code> <span class="nds">${esc(first)}</span></span>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}${Object.keys(P.done).length ? '' : '<button class="btn" data-primer>New to Git? How it works</button>'}</div>`;
   } else {
     $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button></div>`;

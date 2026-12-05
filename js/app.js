@@ -245,7 +245,7 @@ UI.renderMission = function () {
   const code = d.line === 'yard' ? 'Y' : d.line === 'sandbox' ? '∞' : L.code + (ML.LEVELS.filter(x => x.line === d.line).indexOf(d) + 1);
   $('#lcode').textContent = code; $('#lcode').style.background = L.color;
   $('#ltitle').innerHTML = `${esc(d.title)}${UI.TOPIC && UI.TOPIC[d.id] ? `<small class="ltopic">${esc(UI.TOPIC[d.id])}</small>` : ''}`;
-  $('#lbrief').innerHTML = d.brief; $('#lbrief').classList.remove('open');
+  $('#lbrief').innerHTML = (UI.hedHead ? UI.hedHead('smile', 'bhd') : '') + d.brief; $('#lbrief').classList.remove('open');
   $('#bmore').textContent = 'Read the whole brief';
   $('#llearn').innerHTML = (d.learn || []).filter(CARD).map(id => `<button data-card="${id}">${esc(CARD(id).title)}</button>`).join('');
   $('#b-undo').hidden = false;
@@ -256,7 +256,7 @@ UI.renderHints = function () {
   const d = S.level, h = d.hints || [];
   /* a command in a hint is a button: one click puts it in the terminal */
   const runnable = t => String(t).replace(/<code>([^<]+)<\/code>/g, (m, c) => { const cmd = c.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim(); return /^(git|gh|cd|ls|cat|echo|edit|npm|touch|mkdir)\b/.test(cmd) && !/[<>…]/.test(cmd) ? `<button class="hcmd" data-cmd="${esc(cmd)}" title="Put it in the terminal"><code>${c}</code></button>` : m; });
-  let s = h.slice(0, S.hints).map((t, i) => `<div class="hint"><b>Hint ${i + 1}.</b> ${runnable(t)}</div>`).join('');
+  let s = h.slice(0, S.hints).map((t, i) => `<div class="hint">${i === S.hints - 1 && UI.hedHead ? UI.hedHead('think', 'hhd') : ''}<b>Hint ${i + 1}.</b> ${runnable(t)}</div>`).join('');
   if (S.sol && d.solution && d.solution.length) {
     const g = ML.goalCtx(S.w, d);
     s += `<div class="sol"><b>Solution</b> (click a line to put it in the terminal)` + d.solution.map(st => { const t = typeof st === 'function' ? st(g) : st; if (typeof t === 'string') return `<button data-cmd="${esc(t)}">${esc(t)}</button>`; if (t.write) return `<button data-edit="${esc(t.write)}">edit ${esc(t.write)} (see hints for the content)</button>`; if (t.plan) return `<button disabled>todo list: ${esc(t.plan.map(p => p[0]).join(', '))}</button>`; return `<button disabled>wait for GitHub</button>`; }).join('') + '</div>';
@@ -291,6 +291,8 @@ UI.win = function () {
   const d = S.level, n = UI.moves(), par = UI.parOf(d);
   const stars = S.sol ? 1 : n <= par + 1 ? 3 : n <= par * 2 + 2 ? 2 : 1;
   let xp = 0;
+  /* what the mayor says: a whole line finished opens its landmark */
+  const lineLv = ML.LEVELS.filter(l => l.line === d.line), lineWas = S.kind === 'level' && lineLv.every(l => S.profile.done[l.id]), again = S.kind === 'level' && !!S.profile.done[d.id];
   if (S.kind === 'level') {
     const old = S.profile.done[d.id];
     const base = d.boss ? 300 : 100, val = base + 40 * stars, oldVal = old ? base + 40 * old.stars : 0;
@@ -301,8 +303,16 @@ UI.win = function () {
   UI.addXP(xp); UI.save(); UI.checkBadges(badgesBefore);
   const next = S.kind === 'level' ? ML.LEVELS[d.index + 1] : null;
   const learned = (d.learn || []).filter(CARD).map(id => `<li>${esc(CARD(id).title)}: ${esc(CARD(id).summary)}</li>`).join('');
+  const lineNow = S.kind === 'level' && !lineWas && lineLv.every(l => S.profile.done[l.id]);
+  const allNow = lineNow && ML.LEVELS.every(l => S.profile.done[l.id]), LN = ML.LINES.find(x => x.id === d.line);
+  const say = S.kind === 'yard' ? 'Neatly done. There is always another train in the yard.'
+    : allNow ? 'Every station is cleared and Mainline City is complete. You can run a whole Git network now.'
+    : lineNow ? `That’s the whole ${LN ? LN.name : ''} line! I’m cutting the ribbon on its landmark in town.`
+    : again ? 'Cleared again. Its building already stands in town.'
+    : 'Station cleared! Its building is going up in town: come and see it on the network map.';
+  const hed = UI.hedley ? UI.hedley(lineNow ? 'ribbon' : 'cheer', 'ched') : '';
   const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : 'off'}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" stroke-width="1.2"/></svg>`;
-  setTimeout(() => UI.modal(`<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div>
+  setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div></div></div>
     <div class="row">${S.kind === 'yard' ? `<button class="btn red" data-act="yard-next">Next puzzle</button>` : next ? `<button class="btn red" data-act="next" data-id="${next.id}">Next: ${esc(next.title)}</button>` : ''}<button class="btn" data-act="stay">Keep exploring here</button><button class="btn" data-act="map">Network map</button></div>`), 450);
 };
 

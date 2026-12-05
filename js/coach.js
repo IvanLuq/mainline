@@ -1,5 +1,5 @@
-/* Mainline: the coach. Says in plain words what each step changed, shows a new player around the play screen,
-   and explains how Git works with the 3D pictures. UI only: it reads the world, it never changes it. */
+/* Mainline: the coach, Mayor Hedley. Says in plain words what each step changed, shows a new player around the play
+   screen, and explains how Git works with the 3D pictures. UI only: it reads the world, it never changes it. */
 {
 const ML = window.ML, UI = ML.UI, S = UI.S;
 const $ = UI.$, esc = UI.esc;
@@ -22,6 +22,31 @@ const ART = ML.ART = {
 const pic = (key, alt, cls = '') => `<div class="pimg ${cls}"><img src="${ART[key]}" alt="${esc(alt)}" decoding="async"></div>`;
 /* a picture that is not there (not rendered yet, or blocked) leaves the words alone */
 const guardPics = box => box.querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); });
+
+/* ================= 0. Mayor Hedley, the guide =================
+   The mayor of Mainline City is the voice of the coach: a full figure where there is room (welcome, town, a cleared
+   station), a round portrait beside the coach's lines, the tour and the hints. Renders from art/mayor (tools/mayor.py).
+   Every picture is optional: a full figure that fails to load hides itself, and the portraits only show once one has
+   loaded, so the words always stand alone. */
+const HED = {
+  wave: 'assets/mayor/full-wave.webp', point: 'assets/mayor/full-point.webp', explain: 'assets/mayor/full-explain.webp',
+  think: 'assets/mayor/full-think.webp', cheer: 'assets/mayor/full-cheer.webp', ribbon: 'assets/mayor/full-ribbon.webp',
+  oops: 'assets/mayor/full-oops.webp'
+};
+const HEAD = { smile: 'assets/mayor/head-smile.webp', think: 'assets/mayor/head-think.webp', oops: 'assets/mayor/head-oops.webp', cheer: 'assets/mayor/head-cheer.webp' };
+UI.hedley = (pose, cls = '') => HED[pose] ? `<img class="hed ${cls}" src="${HED[pose]}" alt="" decoding="async" draggable="false">` : '';
+UI.hedHead = (expr = 'smile', cls = '') => `<span class="hhead ${cls}" style="--h:var(--hed-${HEAD[expr] ? expr : 'smile'})" aria-hidden="true"></span>`;
+/* the name with the red HEAD dot on its first i, for big type only; screen readers get the plain word */
+UI.wordmark = () => '<span class="wm"><span aria-hidden="true">Ma<span class="wm-i">ı</span>nline</span><span class="sr">Mainline</span></span>';
+/* a line said by the mayor: portrait, name, words (html) */
+UI.hedSay = (html, expr = 'smile', cls = '') => `<div class="hsay ${cls}">${UI.hedHead(expr)}<div class="hbub"><b class="hname">Mayor Hedley</b>${html}</div></div>`;
+{
+  const root = document.documentElement;
+  /* a url() in a variable resolves against the stylesheet that uses it (css/), so give it the full address */
+  for (const [k, src] of Object.entries(HEAD)) root.style.setProperty('--hed-' + k, `url("${new URL(src, document.baseURI).href}")`);
+  const probe = new Image(); probe.onload = () => root.classList.add('has-hed'); probe.src = HEAD.smile;
+  document.addEventListener('error', e => { if (e.target && e.target.classList && e.target.classList.contains('hed')) e.target.classList.add('gone'); }, true);
+}
 
 /* ================= 1. what changed, in plain words ================= */
 UI.explainOn = () => S.profile.explain !== false;
@@ -199,7 +224,7 @@ UI.narrate = function (before, line, out) {
   if (UI.explainOn() && !ok && out && out.lines) {
     const text = out.lines.map(l => l.map(x => x[1]).join('')).join('\n');
     const say = !/\(Mainline:/.test(text) && !/CONFLICT/.test(text) && UI.explainFail(text);
-    if (say) UI.print([[['c-say', `(Mainline: ${say})`]]]);
+    if (say) UI.print([[['c-say c-oops', `(Mainline: ${say})`]]]);
   }
   if (UI.explainOn() && before) {
     let said = [];
@@ -208,7 +233,7 @@ UI.narrate = function (before, line, out) {
   }
   if (S.ui.failRun >= 2 && S.level && (S.level.hints || []).length && !S.completed && S.ui.nudged !== S.level.id) {
     S.ui.nudged = S.level.id;
-    UI.print([[['c-say', '(Mainline: Stuck? Type hint or press the Hint button. Hints are free: only showing the full solution limits your stars.)']]]);
+    UI.print([[['c-say c-think', '(Mainline: Stuck? Type hint or press the Hint button. Hints are free: only showing the full solution limits your stars.)']]]);
   }
 };
 /* a file saved in the editor: say what it means, conflicts above all */
@@ -248,7 +273,7 @@ UI.tour = function (i = 0) {
     else if (hole.x - 16 - bw > 0) { bx = hole.x - 16 - bw; by = Math.min(Math.max(12, hole.y + 20), vh - 260); }
     else { bx = Math.max(12, Math.min(vw - bw - 12, hole.x + 20)); by = hole.y + hole.h + 12 + 230 < vh ? hole.y + hole.h + 12 : Math.max(12, hole.y - 242); }
     box.innerHTML = `<div class="hole" style="left:${hole.x}px;top:${hole.y}px;width:${hole.w}px;height:${hole.h}px"></div>
-      <div class="bubble" style="left:${bx}px;top:${by}px;width:${bw}px"><small>Quick tour · ${i + 1} of ${TOUR.length}</small><h3 id="coach-t">${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="bubble" style="left:${bx}px;top:${by}px;width:${bw}px"><div class="bhead">${UI.hedHead(i === TOUR.length - 1 ? 'cheer' : 'smile')}<small><b>Mayor Hedley</b> · quick tour ${i + 1} of ${TOUR.length}</small></div><h3 id="coach-t">${esc(title)}</h3><p>${esc(text)}</p>
       <div class="row"><button class="btn" data-tour="skip">${i === TOUR.length - 1 ? 'Close' : 'Skip tour'}</button>${i ? '<button class="btn" data-tour="back">Back</button>' : ''}<button class="btn pri" data-tour="next">${i === TOUR.length - 1 ? 'Start playing' : 'Next'}</button></div></div>`;
     box.querySelector('[data-tour="next"]').focus();
   };
@@ -294,7 +319,8 @@ UI.primer = function (i = 0) {
 };
 /* ================= 4. welcome, on the very first visit ================= */
 UI.welcome = function () {
-  UI.modal(`<div class="welcome">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}<h3>Welcome aboard Mainline</h3>
+  UI.modal(`<div class="welcome"><div class="whero">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}${UI.hedley('wave', 'whed')}</div><h3>Welcome aboard ${UI.wordmark()}</h3>
+    ${UI.hedSay('<p>I’m Hedley, mayor of Mainline City. Our town grows one station at a time, and you build it: every station you clear puts up a new building.</p>')}
     <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>
     <ol class="wsteps"><li><b>Read</b> the mission</li><li><b>Type</b> a command</li><li><b>Watch</b> the map change</li></ol>
     <div class="row"><button class="btn" data-wl="map">I know Git: show me the map</button><button class="btn" data-wl="primer">How Git works (1 minute)</button><button class="btn red" data-wl="go">Start the first station</button></div></div>`);
