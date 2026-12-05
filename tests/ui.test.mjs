@@ -119,6 +119,36 @@ const rl = Object.assign({}, r1, r2); rl.ok = Object.values(rl).every(Boolean);
 console.log(`${rl.ok ? 'PASS' : 'FAIL'}  reload restores   ${ticks(rl)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3d. a new player meets Hedley's guide on their first visit (four pages, the last on how progress is kept), and a
+   save code carries progress across: copied from one run and loaded into another, it keeps the better result for every
+   station, recounts the xp, refuses what is not a code, and is saved at once. */
+const sv = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), L = ML.LEVELS, wait = ms => new Promise(r => setTimeout(r, ms));
+  const guide = !q('#modal').hidden && /Welcome aboard/.test(q('#mbox').textContent) && /1 of|Show me how it works/.test(q('#mbox').textContent);
+  q('[data-wl=next]').click(); q('[data-wl=next]').click(); q('[data-wl=next]').click();
+  const savePage = /Your progress saves itself/.test(q('#mbox').textContent) && /save code/.test(q('#mbox').textContent) && !!q('[data-wl=go]') && !q('[data-wl=next]');
+  UI.close();
+  const P = UI.S.profile;
+  P.done = { [L[0].id]: { stars: 3, cmds: 1, t: 5 }, [L[1].id]: { stars: 1, cmds: 9, t: 5 } }; P.xp = 1000; P.name = 'Ada';
+  UI.show('map'); UI.renderMap(); const panel = !!q('#saves [data-save=copy]') && /2 stations cleared/.test(q('#saves').textContent);
+  q('#saves [data-save=copy]').click(); await wait(300);
+  const code = q('#svcode') ? q('#svcode').value : '', shaped = /^ML1[ZJ]\\.[A-Za-z0-9_-]+$/.test(code);
+  UI.close();
+  /* the same player in another browser: better on station 2, and with station 3 */
+  P.done = { [L[1].id]: { stars: 3, cmds: 4, t: 9, night: 1 }, [L[2].id]: { stars: 2, cmds: 3, t: 9 } }; P.xp = 700; P.name = '';
+  q('#saves [data-save=load]').click(); q('#svin').value = 'not a code'; q('[data-save=read]').click(); await wait(200);
+  const refused = /not a whole Mainline save code/.test(q('#svmsg').textContent) && Object.keys(P.done).length === 2;
+  q('#svin').value = ' ' + code.slice(0, 30) + '\\n' + code.slice(30) + ' '; q('[data-save=read]').click(); await wait(400);
+  const D = UI.S.profile.done;
+  const merged = Object.keys(D).length === 3 && D[L[0].id].stars === 3 && D[L[1].id].stars === 3 && D[L[1].id].night === 1 && D[L[1].id].cmds === 4 && D[L[2].id].stars === 2;
+  /* the bigger total (1000: station 1 at three stars, station 2 at one) plus what the other run adds */
+  const want = 1000 + (UI.stationXP(L[1], 3) + UI.NIGHT_XP(L[1]) - UI.stationXP(L[1], 1)) + UI.stationXP(L[2], 2);
+  const xp = UI.S.profile.xp === want, name = UI.S.profile.name === 'Ada', told = /Save code loaded/.test(q('#mbox').textContent) && /3 stations cleared/.test(q('#mbox').textContent);
+  const saved = JSON.parse(localStorage.getItem('mainline.v1')).profile.xp === want;
+  return { ok: guide && savePage && panel && shaped && refused && merged && xp && name && told && saved, guide, savePage, panel, shaped, refused, merged, xp, name, told, saved };`);
+console.log(`${sv.ok ? 'PASS' : 'FAIL'}  guide and save code ${ticks(sv)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -153,7 +183,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

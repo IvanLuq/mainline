@@ -334,14 +334,47 @@ UI.primer = function (i = 0) {
   guardPics($('#mbox'));
   seen().primer = 1; UI.save();
 };
-/* ================= 4. welcome, on the very first visit ================= */
-UI.welcome = function () {
-  UI.modal(`<div class="welcome"><div class="whero">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}${UI.hedley('wave', 'whed')}</div><h3>Welcome aboard ${UI.wordmark()}</h3>
-    ${UI.hedSay('<p>I’m Hedley, mayor of Mainline City. Our town grows one station at a time, and you build it: every station you clear puts up a new building.</p>')}
-    <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>
-    <ol class="wsteps"><li><b>Read</b> the mission</li><li><b>Type</b> a command</li><li><b>Watch</b> the map change</li></ol>
-    <div class="row"><button class="btn" data-wl="map">I know Git: show me the map</button><button class="btn" data-wl="primer">How Git works (1 minute)</button><button class="btn red" data-wl="go">Start the first station</button></div></div>`);
+/* ================= 4. Hedley's guide: the welcome on the very first visit =================
+   Four short pages: what Mainline is, how a station works, what else the network has, and how progress is kept (in
+   this browser, with the save code to carry it elsewhere). The home page's "How Mainline works" opens it again. */
+const GUIDE = [
+  null, /* page 1 is the welcome, with the big picture */
+  { pose: 'explain', title: 'How a station works',
+    say: '<p>Every station teaches one Git idea, in three steps.</p>',
+    list: ['<b>Learn it.</b> I explain the idea and its key command, then ask you two quick questions.',
+      '<b>Do it.</b> Type real Git commands in the terminal. The map redraws after each one, so you can see what Git did.',
+      '<b>Clear it.</b> Meet every goal. Fewer moves earn more stars. Looking around with <code>git status</code> or <code>git log</code> is free.'],
+    after: 'Stuck? Hints are free, from a nudge up to the exact command. Only showing the full solution costs stars.' },
+  { pose: 'point', title: 'Seven lines to ride',
+    say: '<p>The network has seven lines, from your first commit to running a project on GitHub. Stations open one at a time along each line, and every station you clear puts up a building in town.</p>',
+    list: ['<b>Night run:</b> replay a cleared station from memory, with no map and no hints, for a bonus star.',
+      '<b>Freight yard:</b> endless puzzles. Reshape the lines until they match a drawing.',
+      '<b>Rapid fire:</b> sixty seconds of quick questions on commands.',
+      '<b>Sandbox:</b> a repository of your own, to try anything.',
+      '<b>Field guide:</b> every command and idea, with the mistake people make most.'] },
+  { pose: 'cheer', title: 'Your progress saves itself',
+    say: '<p>You never need to press save. Your stars, stations and badges are kept as you play, and the station you were on waits for you, just as you left it.</p>',
+    list: ['<b>It lives in this browser,</b> on this device. There is no account, and nothing is sent anywhere.',
+      '<b>To play on another device or browser,</b> or to keep a backup, copy your save code from the home page (under <b>Your progress</b>, below the badges) and load it there.',
+      '<b>Private windows</b> forget everything when you close them, and clearing this browser’s data starts you over.'] }
+];
+let guideAt = -1;
+const guideDots = i => `<div class="pdots" aria-hidden="true">${GUIDE.map((x, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`;
+UI.welcome = function (i = 0) {
+  guideAt = i;
+  const started = Object.keys(S.profile.done).length > 0, last = i === GUIDE.length - 1, g = GUIDE[i];
+  const nav = `<div class="row spread">${guideDots(i)}<div class="row tight">`
+    + (i ? '<button class="btn" data-wl="back">Back</button>' : `<button class="btn" data-wl="map">${started ? 'Back to the map' : 'I know Git: show me the map'}</button>`)
+    + (last ? `<button class="btn" data-wl="primer">How Git works (1 minute)</button><button class="btn red" data-wl="go">${started ? 'Board the next station' : 'Start the first station'}</button>` : `<button class="btn pri" data-wl="next">${i ? 'Next' : 'Show me how it works'}</button>`)
+    + '</div></div>';
+  const body = !g
+    ? `<div class="whero">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}${UI.hedley('wave', 'whed')}</div><h3>Welcome aboard ${UI.wordmark()}</h3>
+    ${UI.hedSay('<p>I’m Hedley, mayor of Mainline City. Our town grows one station at a time, and you build it: every station you clear puts up a new building. Let me show you around: it takes a minute.</p>')}
+    <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>`
+    : `<div class="clear wguide">${UI.hedley(g.pose, 'ched')}<div class="cbody"><small class="eyebrow">Mayor Hedley’s guide · ${i + 1} of ${GUIDE.length}</small><h3>${esc(g.title)}</h3>${UI.hedSay(g.say, g.pose === 'cheer' ? 'cheer' : 'smile', 'cfig')}<ul class="glist2">${g.list.map(t => `<li>${t}</li>`).join('')}</ul>${g.after ? `<p class="gafter">${esc(g.after)}</p>` : ''}</div></div>`;
+  UI.modal(`<div class="welcome">${body}${nav}</div>`, () => { guideAt = -1; });
   guardPics($('#mbox'));
+  setTimeout(() => { const f = $('#mbox [data-wl="next"], #mbox [data-wl="go"]'); if (f) f.focus(); }, 40);
   seen().welcome = 1; UI.save();
 };
 UI.maybeWelcome = function () {
@@ -353,7 +386,15 @@ document.addEventListener('click', e => {
   const p = e.target.closest('[data-pr]');
   if (p) { const a = p.dataset.pr; if (a === 'back') UI.primer(Math.max(0, primerAt - 1)); if (a === 'next') UI.primer(Math.min(PRIMER.length - 1, primerAt + 1)); if (a === 'go') { UI.close(); if (Object.keys(S.profile.done).length) UI.show('map'); else firstStation(); } return; }
   const wl = e.target.closest('[data-wl]');
-  if (wl) { const a = wl.dataset.wl; if (a === 'primer') UI.primer(0); else { UI.close(); if (a === 'go') firstStation(); } return; }
+  if (wl) {
+    const a = wl.dataset.wl;
+    if (a === 'next') UI.welcome(Math.min(GUIDE.length - 1, guideAt + 1));
+    else if (a === 'back') UI.welcome(Math.max(0, guideAt - 1));
+    else if (a === 'primer') { guideAt = -1; UI.primer(0); }
+    else { UI.close(); if (a === 'go') firstStation(); else if (S.screen !== 'map') UI.show('map'); }
+    return;
+  }
+  if (e.target.closest('[data-guide]')) UI.welcome(0);
   const h = e.target.closest('[data-coach]');
   if (h) { const a = h.dataset.coach; UI.close(); if (a === 'tour') UI.tour(0); if (a === 'primer') UI.primer(0); }
 });
@@ -363,6 +404,10 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'ArrowRight') { e.preventDefault(); if (tourAt < TOUR.length - 1) UI.tour(tourAt + 1); else UI.endTour(); }
     else if (e.key === 'ArrowLeft' && tourAt > 0) { e.preventDefault(); UI.tour(tourAt - 1); }
     return;
+  }
+  if (guideAt >= 0 && !$('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (e.key === 'ArrowRight' && guideAt < GUIDE.length - 1) { e.preventDefault(); UI.welcome(guideAt + 1); }
+    if (e.key === 'ArrowLeft' && guideAt > 0) { e.preventDefault(); UI.welcome(guideAt - 1); }
   }
   if (primerAt >= 0 && !$('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     if (e.key === 'ArrowRight' && primerAt < PRIMER.length - 1) { e.preventDefault(); UI.primer(primerAt + 1); }

@@ -39,6 +39,8 @@ UI.parOf = function (d) {
   }
   return d._par;
 };
+/* what a station is worth: a save code that is merged in recounts the xp with it */
+UI.stationXP = (d, stars) => (d.boss ? 300 : 100) + 40 * stars;
 UI.moves = () => S.history.filter((h, i) => isMove(h) && !S.fails[i]).length;
 const RANKS = [[0, 'Passenger'], [400, 'Ticket inspector'], [1200, 'Conductor'], [2400, 'Driver'], [4000, 'Signaller'], [6000, 'Dispatcher'], [8500, 'Network controller']];
 UI.rank = xp => { let r = RANKS[0], n = null; for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i][0]) { r = RANKS[i]; n = RANKS[i + 1] || null; } return { name: r[1], at: r[0], next: n }; };
@@ -311,7 +313,7 @@ UI.win = function () {
   const lineLv = ML.LEVELS.filter(l => l.line === d.line), lineWas = S.kind === 'level' && lineLv.every(l => S.profile.done[l.id]), again = S.kind === 'level' && !!S.profile.done[d.id];
   if (S.kind === 'level') {
     const old = S.profile.done[d.id];
-    const base = d.boss ? 300 : 100, val = base + 40 * stars, oldVal = old ? base + 40 * old.stars : 0;
+    const val = UI.stationXP(d, stars), oldVal = old ? UI.stationXP(d, old.stars) : 0;
     xp = Math.max(0, val - oldVal);
     if (!old || stars > old.stars) S.profile.done[d.id] = Object.assign({}, old, { stars, cmds: n, t: Date.now() }); else if (n < old.cmds) old.cmds = n;
     if (d.id === 'identity') { const n = S.w.cfg('user.name'), em = S.w.cfg('user.email'); if (n) S.profile.name = n; if (em) S.profile.email = em; }

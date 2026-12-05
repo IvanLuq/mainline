@@ -136,6 +136,7 @@ UI.renderMap = function () {
   svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
   /* legend & badges */
   $('#legend').innerHTML = ML.LINES.map(L => { const lv = lvOf(L.id), d = lv.filter(l => P.done[l.id]), st = d.reduce((a, l) => a + P.done[l.id].stars, 0); return `<div class="lrow"><span class="bul" style="background:${L.color}">${L.code}</span><span>${esc(L.name)}</span><small>${st}/${lv.length * 3} ★</small><span class="bar"><i style="width:${Math.round(d.length / lv.length * 100)}%;background:${L.color}"></i></span></div>`; }).join('');
+  UI.renderSaves();
   $('#badges').innerHTML = '<h3 style="flex-basis:100%;font-size:20px;margin-bottom:4px">Badges</h3>' + UI.badges().map(b => `<span class="badge${b.got ? ' got' : ''}" title="${esc(b.how)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${b.got ? b.color : 'none'}" stroke="${b.got ? 'var(--ink)' : 'var(--rule)'}" stroke-width="2.5"/>${b.got ? '<path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>${esc(b.name)}<small style="color:var(--muted)">${b.got ? '' : ' · ' + esc(b.how)}</small></span>`).join('');
 };
 function boardLevel(id) { const l = ML.LEVELS.find(x => x.id === id); if (!l) return; if (S().kind === 'level' && S().level && S().level.id === id && S().w && !S().completed) UI.show('play'); else UI.start(l, 'level'); }
@@ -349,4 +350,120 @@ $('#s-guide').addEventListener('click', e => {
   const l = e.target.closest('[data-level]'); if (l) boardLevel(l.dataset.level);
 });
 $('#s-guide').addEventListener('input', e => { if (e.target.id === 'gq') { GS.q = e.target.value; guideBody(); } });
+
+/* ================= Your progress: the save code =================
+   Progress lives in this browser (localStorage). A save code carries it to another device or browser: the profile,
+   minus what belongs to this device, as JSON, deflated where the browser can and written in URL-safe base64. Loading
+   one merges it in, keeping the better result for every station, so a code never takes progress away. */
+const SAVE_KEYS = ['done', 'xp', 'name', 'email', 'quiz', 'yard', 'sandbox', 'lessons', 'warm', 'seen'];
+const b64 = bytes => { let t = ''; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+UI.saveCode = async function () {
+  const P = S().profile, o = { v: 1, at: Date.now() };
+  for (const k of SAVE_KEYS) if (P[k] !== undefined) o[k] = P[k];
+  let bytes = new TextEncoder().encode(JSON.stringify(o)), kind = 'J';
+  if (typeof CompressionStream === 'function') { try { bytes = await pipe(bytes, new CompressionStream('deflate-raw')); kind = 'Z'; } catch (e) { /* keep it plain */ } }
+  return `ML1${kind}.${b64(bytes)}`;
+};
+/* a code comes from outside: keep only fields of the right shape, for stations and lessons that exist */
+const num = (v, max = 1e9) => Number.isFinite(+v) && +v >= 0 ? Math.min(Math.floor(+v), max) : 0;
+const str = v => typeof v === 'string' ? v.slice(0, 120) : '';
+const ids = () => new Set(ML.LEVELS.map(l => l.id));
+function cleanSave(o) {
+  if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('shape');
+  const known = ids(), done = {}, flags = (src, ok) => { const r = {}; if (src && typeof src === 'object') for (const k of Object.keys(src)) if (ok(k) && src[k]) r[k] = 1; return r; };
+  for (const [id, d] of Object.entries(o.done && typeof o.done === 'object' ? o.done : {})) {
+    if (!known.has(id) || !d || typeof d !== 'object') continue;
+    const stars = num(d.stars, 3); if (!stars) continue;
+    done[id] = { stars, cmds: num(d.cmds, 999), t: num(d.t, 4e12) }; if (d.night) done[id].night = 1;
+  }
+  const warm = {}; if (o.warm && typeof o.warm === 'object') for (const [id, w] of Object.entries(o.warm)) if (known.has(id) && Array.isArray(w)) warm[id] = [w[0] ? 1 : 0, w[1] ? 1 : 0];
+  const q = o.quiz || {}, y = o.yard || {};
+  return { at: num(o.at, 4e12), done, xp: num(o.xp, 1e7), name: str(o.name), email: str(o.email),
+    quiz: { rounds: num(q.rounds), best: num(q.best), right: num(q.right), answered: num(q.answered), streakBest: num(q.streakBest) },
+    yard: { solved: num(y.solved), ops: Math.max(1, Math.min(4, num(y.ops, 4) || 2)) }, sandbox: num(o.sandbox),
+    lessons: flags(o.lessons, k => known.has(k)), warm, seen: flags(o.seen, k => /^[a-z]{1,20}$/.test(k)) };
+}
+UI.readSaveCode = async function (text) {
+  const m = String(text || '').replace(/\s+/g, '').match(/^ML1([JZ])\.([A-Za-z0-9_-]+)$/);
+  if (!m) throw new Error('shape');
+  let bytes = unb64(m[2]);
+  if (m[1] === 'Z') { if (typeof DecompressionStream !== 'function') throw new Error('old'); bytes = await pipe(bytes, new DecompressionStream('deflate-raw')); }
+  return cleanSave(JSON.parse(new TextDecoder().decode(bytes)));
+};
+/* the better of the two, station by station. The xp is the larger of the two totals plus what the other side earned
+   that it lacks: better stars, night stars and warm-up answers (the rest, like quiz and yard xp, keeps the larger). */
+UI.mergeSave = function (A, B) {
+  const stationXP = (l, e) => e ? UI.stationXP(l, e.stars) + (e.night ? UI.NIGHT_XP(l) : 0) : 0;
+  const big = (B.xp || 0) > (A.xp || 0) ? B : A, out = Object.assign({}, A), done = {};
+  let gain = 0;
+  for (const l of ML.LEVELS) {
+    const a = A.done && A.done[l.id], b = B.done && B.done[l.id]; if (!a && !b) continue;
+    const both = [a, b].filter(Boolean), m = { stars: Math.max(...both.map(e => e.stars || 0)), cmds: Math.min(...both.map(e => e.cmds == null ? 999 : e.cmds)), t: Math.max(...both.map(e => e.t || 0)) };
+    if (both.some(e => e.night)) m.night = 1;
+    done[l.id] = Object.assign({}, a, m);
+    gain += Math.max(0, stationXP(l, m) - stationXP(l, big.done && big.done[l.id]));
+  }
+  const warm = Object.assign({}, B.warm, A.warm);
+  for (const id of Object.keys(Object.assign({}, A.warm, B.warm))) {
+    const a = (A.warm || {})[id] || [0, 0], b = (B.warm || {})[id] || [0, 0], w = [a[0] || b[0] ? 1 : 0, a[1] || b[1] ? 1 : 0], g = (big.warm || {})[id] || [0, 0];
+    warm[id] = w; gain += UI.WARM_XP * ((w[0] && !g[0] ? 1 : 0) + (w[1] && !g[1] ? 1 : 0));
+  }
+  const max2 = (x, y, keys) => { const r = Object.assign({}, x); for (const k of keys) r[k] = Math.max(+(x || {})[k] || 0, +(y || {})[k] || 0); return r; };
+  out.done = done; out.warm = warm; out.xp = (big.xp || 0) + gain;
+  out.quiz = max2(A.quiz, B.quiz, ['rounds', 'best', 'right', 'answered', 'streakBest']);
+  out.yard = Object.assign({}, A.yard, { solved: Math.max((A.yard || {}).solved || 0, (B.yard || {}).solved || 0) });
+  out.sandbox = Math.max(A.sandbox || 0, B.sandbox || 0);
+  out.lessons = Object.assign({}, B.lessons, A.lessons); out.seen = Object.assign({}, B.seen, A.seen);
+  out.name = A.name || B.name || ''; out.email = A.email || B.email || '';
+  return out;
+};
+const cleared = P => Object.keys(P.done || {}).length;
+const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+UI.renderSaves = function () {
+  const box = $('#saves'); if (!box) return;
+  const P = S().profile, n = cleared(P);
+  box.innerHTML = `<div class="svtext"><h3>Your progress</h3><p>Mainline saves as you play, in this browser on this device${n ? `: ${plural(n, 'station', 'stations')} cleared and ${plural(P.xp, 'xp', 'xp')} so far` : ''}. There is no account and nothing is sent anywhere. To play on another device or browser, or to keep a backup, copy your save code and load it there.</p></div>
+    <div class="svbtns"><button class="btn" data-save="copy">Copy save code</button><button class="btn" data-save="load">Load a save code</button><button class="btn" data-guide>How Mainline works</button></div>`;
+};
+async function showCode() {
+  let code = '';
+  try { code = await UI.saveCode(); } catch (e) { UI.modal('<h3>No save code this time</h3><p>This browser could not write a save code. Try again, or in another browser.</p><div class="row"><button class="btn" data-act="close">Close</button></div>'); return; }
+  UI.modal(`<div class="svmodal"><h3>Your save code</h3><p>Copy it, then on the other device or browser open Mainline and choose <b>Load a save code</b>, under Your progress on the home page.</p>
+    <textarea id="svcode" readonly spellcheck="false" aria-label="Your save code">${esc(code)}</textarea>
+    <p class="note">It holds your stations, stars, xp and badges, and the name and email you gave Git in the game. It does not hold the station you are on right now.</p><p class="svmsg" id="svmsg" role="status"></p>
+    <div class="row"><button class="btn" data-act="close">Done</button><button class="btn red" data-save="clip">Copy</button></div></div>`);
+  const ta = $('#svcode'); ta.focus(); ta.select();
+}
+function askCode() {
+  UI.modal(`<div class="svmodal"><h3>Load a save code</h3><p>Paste the code you copied on another device or browser. Nothing is lost: for every station, this browser keeps the better result of the two.</p>
+    <textarea id="svin" spellcheck="false" autocomplete="off" aria-label="Save code" placeholder="ML1Z.…"></textarea><p class="svmsg" id="svmsg" role="alert"></p>
+    <div class="row"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-save="read">Load</button></div></div>`);
+}
+async function loadCode() {
+  const msg = $('#svmsg'), text = $('#svin').value;
+  if (!text.trim()) { msg.textContent = 'Paste your save code into the box first.'; return; }
+  let got;
+  try { got = await UI.readSaveCode(text); }
+  catch (e) { msg.textContent = e.message === 'old' ? 'This browser is too old to read save codes. Update it, or load the code in another browser.' : 'That is not a whole Mainline save code. Copy all of it, from ML1 to the end, and paste it again.'; return; }
+  const before = cleared(S().profile), xpBefore = S().profile.xp;
+  S().profile = Object.assign(S().profile, UI.mergeSave(S().profile, got));
+  UI.save(); UI.renderMe(true); if (S().screen === 'map') UI.renderMap();
+  const P = S().profile, more = cleared(P) - before, when = got.at ? new Date(got.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  UI.modal(`<div class="svmodal"><h3>Save code loaded</h3>${UI.hedSay(`<p>${more || P.xp > xpBefore ? `Welcome back! ${more ? `That adds ${plural(more, 'station', 'stations')}. ` : ''}You now have ${plural(cleared(P), 'station', 'stations')} cleared and ${plural(P.xp, 'xp', 'xp')}.` : 'This browser already had everything in that code, so nothing changed.'}</p>`, 'cheer')}
+    ${when ? `<p class="note">The code was made on ${esc(when)}.</p>` : ''}<div class="row"><button class="btn red" data-act="close">Back to the map</button></div></div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-save]'); if (!b) return;
+  const a = b.dataset.save;
+  if (a === 'copy') showCode();
+  else if (a === 'load') askCode();
+  else if (a === 'read') loadCode();
+  else if (a === 'clip') {
+    const ta = $('#svcode'), msg = $('#svmsg'), manual = () => { ta.focus(); ta.select(); msg.textContent = 'Press Ctrl+C (⌘C on a Mac) to copy the selected code.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => { msg.textContent = 'Copied. Now load it on the other device or browser.'; b.textContent = 'Copied'; }, manual);
+    else manual();
+  }
+});
 }

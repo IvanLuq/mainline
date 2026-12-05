@@ -19,6 +19,7 @@ const code = d => UI.levelCode ? UI.levelCode(d) : '';
 const NIGHT_XP = d => d.boss ? 150 : 60;
 const mv = n => `${n} move${n === 1 ? '' : 's'}`;
 const WARM_XP = 10;
+UI.NIGHT_XP = NIGHT_XP; UI.WARM_XP = WARM_XP;
 /* lesson text may hold <p>, <b> and <code>; everything else is shown as text */
 const unent = s => String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const safe = s => esc(unent(s)).replace(/&lt;(\/?)(p|b|code)&gt;/g, '<$1$2>');
