@@ -323,6 +323,7 @@ UI.win = function () {
   const learned = (d.learn || []).filter(CARD).map(id => `<li>${esc(CARD(id).title)}: ${esc(CARD(id).summary)}</li>`).join('');
   const lineNow = S.kind === 'level' && !lineWas && lineLv.every(l => S.profile.done[l.id]);
   const allNow = lineNow && ML.LEVELS.every(l => S.profile.done[l.id]), LN = ML.LINES.find(x => x.id === d.line);
+  if (allNow && !S.profile.complete) { S.profile.complete = Date.now(); UI.save(); }
   const say = S.kind === 'yard' ? 'Neatly done. There is always another train in the yard.'
     : allNow ? 'Every station is cleared and Mainline City is complete. You can run a whole Git network now.'
     : lineNow ? `That’s the whole ${LN ? LN.name : ''} line! I’m cutting the ribbon on its landmark in town.`
@@ -331,7 +332,7 @@ UI.win = function () {
   const hed = UI.hedley ? UI.hedley(lineNow ? 'ribbon' : 'cheer', 'ched') : '';
   const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : 'off'}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" stroke-width="1.2"/></svg>`;
   setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div></div></div>${S.kind === 'level' && UI.nightOffer ? UI.nightOffer(d) : ''}
-    <div class="row">${S.kind === 'yard' ? `<button class="btn red" data-act="yard-next">Next puzzle</button>` : next ? `<button class="btn red" data-act="next" data-id="${next.id}">Next: ${esc(next.title)}</button>` : ''}<button class="btn" data-act="stay">Keep exploring here</button><button class="btn" data-act="map">Network map</button></div>`), 450);
+    <div class="row">${S.kind === 'yard' ? `<button class="btn red" data-act="yard-next">Next puzzle</button>` : allNow && UI.finale ? '<button class="btn red" data-act="finale">See the finale</button>' : next ? `<button class="btn red" data-act="next" data-id="${next.id}">Next: ${esc(next.title)}</button>` : ''}<button class="btn" data-act="stay">Keep exploring here</button><button class="btn" data-act="map">Network map</button></div>`), 450);
 };
 
 /* ---------- graph ---------- */
@@ -518,6 +519,7 @@ function bind() {
     if (act === 'restart') { UI.close(); UI.restart(); return; }
     if (act === 'next') { UI.close(); UI.start(UI.levelById(b.dataset.id), 'level'); return; }
     if (act === 'yard-next') { UI.close(); UI.newPuzzle(); return; }
+    if (act === 'finale') { UI.finale(0); return; }
     if (act === 'stay') return UI.close();
     if (act === 'map') { UI.close(); UI.show('map'); return; }
     if (act === 'go-level') { UI.close(); UI.start(UI.levelById(b.dataset.id), 'level'); return; }

@@ -128,6 +128,7 @@ UI.renderNow = function () {
     : S.kind === 'yard' ? `<button class="btn red ncont" data-go="yard">Next puzzle${arrow}</button>`
     : S.kind !== 'level' ? ''
     : nx ? `<button class="btn red ncont" data-go="${esc(nx.id)}" title="Next: ${esc(nx.title)}">Next station${arrow}</button>`
+    : UI.allDone && UI.allDone() ? `<button class="btn red ncont" data-go="finale">See the finale${arrow}</button>`
     : `<button class="btn red ncont" data-go="map">Network map${arrow}</button>`;
   bar.innerHTML = `<i class="npin" aria-hidden="true"></i><span class="nt"><small>${tag}${done ? 'Station clear' : `Goal ${k + 1} of ${m}`}</small><span>${done ? 'Every goal is met.' : esc(d.goals[Math.max(0, k)][0])}</span></span>`
     + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>${cont}`;
@@ -135,7 +136,7 @@ UI.renderNow = function () {
 document.addEventListener('click', e => {
   const b = e.target.closest('#nowbar [data-go]'); if (!b) return;
   const go = b.dataset.go;
-  if (go === 'yard') UI.newPuzzle(); else if (go === 'map') UI.show('map'); else UI.start(UI.levelById(go), 'level');
+  if (go === 'yard') UI.newPuzzle(); else if (go === 'map') UI.show('map'); else if (go === 'finale') UI.finale(0); else UI.start(UI.levelById(go), 'level');
 });
 const after0 = UI.afterChange;
 UI.afterChange = function () { const r = after0.apply(this, arguments); UI.renderNow(); return r; };

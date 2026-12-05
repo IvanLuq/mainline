@@ -149,6 +149,29 @@ const sv = await evaluate(`
 console.log(`${sv.ok ? 'PASS' : 'FAIL'}  guide and save code ${ticks(sv)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3e. the finale: clearing the last station offers it, its four pages show the city complete, the seven lines, a
+   graduation ticket with the player's name (a real PNG) and where to go next, and the home page offers it again. The
+   ticket's name and the day the network was finished travel in the save code. */
+const fin = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
+  UI.close(); P.seen = { welcome: 1, tour: 1 }; P.lessons = {};
+  ML.LEVELS.forEach(l => { P.lessons[l.id] = 1; if (l.id !== 'init') P.done[l.id] = { stars: 3, cmds: 2, t: 5 }; });
+  const d = ML.LEVELS.find(l => l.id === 'init'); UI.start(d, 'level'); for (const st of d.solution) UI.exec(st);
+  await wait(700);
+  const offer = !!q('#mbox [data-act=finale]') && P.complete > 0;
+  q('#mbox [data-act=finale]').click();
+  const city = /Mainline City is complete/.test(q('#mbox').textContent) && q('.ftiles').textContent.includes('47/47');
+  q('[data-fin=next]').click(); const lines = q('#mbox').querySelectorAll('.fline').length === ML.LINES.length;
+  q('[data-fin=next]').click(); const inp = q('#fnin'); inp.value = 'Ada Lovelace'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  const named = P.ticket === 'Ada Lovelace' && /Ada Lovelace/.test(q('#fticket').getAttribute('aria-label'));
+  const blob = await UI.ticketBlob(), png = !!blob && blob.type === 'image/png' && blob.size > 20000;
+  q('[data-fin=next]').click(); const next = /Where to go from here/.test(q('#mbox').textContent) && q('#mbox').querySelectorAll('a[target=_blank]').length >= 3;
+  q('#mbox [data-fin=map]').click(); const home = q('#modal').hidden && UI.S.screen === 'map' && !!q('#nextcard [data-finale]');
+  const back = await UI.readSaveCode(await UI.saveCode()), code = back.ticket === 'Ada Lovelace' && back.complete === P.complete;
+  return { ok: offer && city && lines && named && png && next && home && code, offer, city, lines, named, png, next, home, code };`);
+console.log(`${fin.ok ? 'PASS' : 'FAIL'}  finale             ${ticks(fin)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -183,7 +206,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

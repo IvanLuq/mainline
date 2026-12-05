@@ -91,7 +91,7 @@ UI.renderMap = function () {
     $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span class="nd" style="font-size:15px"><code>${esc(topic(next))}</code> <span class="nds">${esc(first)}</span></span>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}${Object.keys(P.done).length ? '' : '<button class="btn" data-primer>New to Git? How it works</button>'}</div>`;
   } else {
-    $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button></div>`;
+    $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button><button class="btn" data-finale>See the finale</button></div>`;
   }
   /* the map */
   let s = '', W, H;
@@ -355,7 +355,7 @@ $('#s-guide').addEventListener('input', e => { if (e.target.id === 'gq') { GS.q 
    Progress lives in this browser (localStorage). A save code carries it to another device or browser: the profile,
    minus what belongs to this device, as JSON, deflated where the browser can and written in URL-safe base64. Loading
    one merges it in, keeping the better result for every station, so a code never takes progress away. */
-const SAVE_KEYS = ['done', 'xp', 'name', 'email', 'quiz', 'yard', 'sandbox', 'lessons', 'warm', 'seen'];
+const SAVE_KEYS = ['done', 'xp', 'name', 'email', 'quiz', 'yard', 'sandbox', 'lessons', 'warm', 'seen', 'ticket', 'complete'];
 const b64 = bytes => { let t = ''; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64 = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -383,7 +383,8 @@ function cleanSave(o) {
   return { at: num(o.at, 4e12), done, xp: num(o.xp, 1e7), name: str(o.name), email: str(o.email),
     quiz: { rounds: num(q.rounds), best: num(q.best), right: num(q.right), answered: num(q.answered), streakBest: num(q.streakBest) },
     yard: { solved: num(y.solved), ops: Math.max(1, Math.min(4, num(y.ops, 4) || 2)) }, sandbox: num(o.sandbox),
-    lessons: flags(o.lessons, k => known.has(k)), warm, seen: flags(o.seen, k => /^[a-z]{1,20}$/.test(k)) };
+    lessons: flags(o.lessons, k => known.has(k)), warm, seen: flags(o.seen, k => /^[a-z]{1,20}$/.test(k)),
+    ticket: str(o.ticket).slice(0, 60), complete: num(o.complete, 4e12) };
 }
 UI.readSaveCode = async function (text) {
   const m = String(text || '').replace(/\s+/g, '').match(/^ML1([JZ])\.([A-Za-z0-9_-]+)$/);
@@ -416,7 +417,8 @@ UI.mergeSave = function (A, B) {
   out.yard = Object.assign({}, A.yard, { solved: Math.max((A.yard || {}).solved || 0, (B.yard || {}).solved || 0) });
   out.sandbox = Math.max(A.sandbox || 0, B.sandbox || 0);
   out.lessons = Object.assign({}, B.lessons, A.lessons); out.seen = Object.assign({}, B.seen, A.seen);
-  out.name = A.name || B.name || ''; out.email = A.email || B.email || '';
+  out.name = A.name || B.name || ''; out.email = A.email || B.email || ''; out.ticket = A.ticket || B.ticket || '';
+  const ends = [A.complete, B.complete].filter(Boolean); out.complete = ends.length ? Math.min(...ends) : 0; /* the first time it was finished */
   return out;
 };
 const cleared = P => Object.keys(P.done || {}).length;
