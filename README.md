@@ -38,6 +38,7 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
 - **Mainline City:** the home screen is a 3D town that grows as you play. Every station you clear raises its building beside its line, a whole line cleared raises its district's landmark, and a crane with the red pin marks the next stop. Click any lot to board its station.
 - **Stations open in order:** the first station of every line is open; each next one opens when you clear the one before it. A locked station shows a padlock, and boarding it tells you which station opens it.
 - **Mayor Hedley:** the mayor of Mainline City is your guide, animated in short loops (still pictures if your system asks for reduced motion). He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
+- **Ask Hedley:** the Ask button in the top bar opens a panel where you ask about Git, GitHub or the game in your own words. Hedley answers from the Field guide, the lessons and his notes on the game, with the commands to try (a click puts one in the terminal), the common mistake and links to the cards he used. "X vs Y" questions get a side-by-side answer. On a station he talks about its idea, never its solution. It all runs offline in the browser: no model, no server. In the terminal, `ask <question>` (or `hedley <question>`) prints his short answer.
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
 - **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
@@ -99,7 +100,7 @@ A first message that works well:
 Engine tests need Node.js 22 or later.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, and checks every lesson and warm-up
+npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, checks every lesson and warm-up, and asks Hedley 87 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
 npm run build     # stamps index.html's links with file hashes and rebuilds dist/mainline.html
 ```
@@ -124,6 +125,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/puzzles.js` | Freight yard puzzle generator (seeded, so a puzzle number always rebuilds the same puzzle). |
 | `js/content.js` | `BL_CONTENT`: the field guide cards, the quiz questions, the command reference. |
 | `js/lessons.js` | `ML.CHAPTERS` (one intro per line) and `ML.LESSONS` (one lesson and two-question warm-up per station). |
+| `js/ask.js` | `ML.ask(question, { levelId })`, Ask Hedley's answers: a BM25 search over the field guide, the command reference, the lessons, the chapter intros and a hand-written FAQ about the game, with Git-aware words, a table of ways to ask, typo correction, "X vs Y" comparisons and an honest "I don't know". Never indexes a level's hints or solution. |
 | `js/graph.js` | Draws a repository as a transit map in SVG, animating between states. |
 | `js/modes.js` | The network map, freight yard menu, rapid fire and field guide screens, and the home page's Your progress panel with the save code. |
 | `js/app.js` | The play screen: terminal, mission and goals, files and GitHub panels, modals (editor, commit message, rebase todo), stars and XP, saving, undo, screen links, start-up. |
@@ -132,6 +134,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/coach.js` | The coach, Mayor Hedley: the plain-English explanation after each step (a snapshot of the world before and after it), the tour of the play screen, Hedley's guide (the welcome) and the "How Git works" primer. |
 | `js/finale.js` | The finale once every station is cleared: the city complete, the seven lines' outcomes, the graduation ticket (drawn on a canvas, saved as PNG) and the next steps. |
 | `js/theory.js` | Theory first: the chapter intro, each station's lesson and warm-up, the now bar above the terminal, and the night run with its night star. |
+| `js/askpanel.js` | Ask Hedley's panel (a drawer, a sheet on phones) and the terminal's `ask` and `hedley` commands. |
 | `assets/3d/` | The welcome's and primer's pictures, WebP with transparency, feathered at the edges. |
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |
 | `art/town/` | The town's source: `mainline-town.blend`, the scripts that rebuild it, `layout.json` (every lot's place on screen) and `BRIEF.md`. Renders go to `art/town/renders/` (not in git). |

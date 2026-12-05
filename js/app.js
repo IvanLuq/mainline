@@ -186,6 +186,7 @@ UI.exec = function (line, opt = {}) {
   if (low === 'solution') return UI.showSolution();
   if (low === 'undo') return UI.undo();
   if (low === 'restart' || low === 'reset level') return UI.restart();
+  if (/^(ask|hedley)(\s|$)/.test(low) && UI.askTerm) return UI.askTerm(line.replace(/^\S+\s*/, ''));
   if (low === 'explain on' || low === 'explain off') { S.profile.explain = low === 'explain on'; UI.print([[['c-say', S.profile.explain ? '(Mainline: After each step, a line like this one says what changed. Type “explain off” to hide them.)' : '(Mainline: Explanations off. Type “explain on” to bring them back.)']]]); UI.chips(); UI.save(); return; }
   UI.record(line);
   let before = null; try { before = UI.snap ? UI.snap(S.w) : null; } catch (e) { /* no snapshot, no explanation */ }
@@ -476,7 +477,7 @@ UI.helpModal = function () {
     <p><b>Git:</b> init, config, status, add, commit, rm, mv, restore, diff, log, show, branch, switch, checkout, merge, rebase (and -i), cherry-pick, revert, reset, stash, tag, reflog, bisect, blame, shortlog, describe, clean, remote, clone, fetch, pull, push, rev-parse, ls-files. Add <code>--help</code> to open its Field Guide entry.</p>
     <p><b>GitHub CLI:</b> gh auth, repo (create, clone, fork, view, sync), issue (create, list, view, close), pr (create, list, view, checks, checkout, review, merge, status), release (create, list), run (list, view, rerun), workflow, browse.</p>
     <p><b>Shell:</b> ls, cat, echo "text" &gt; file, echo "more" &gt;&gt; file, touch, rm, mv, cp, mkdir, cd, pwd, edit &lt;file&gt; (also nano, vim, code), npm test, history, clear. Chain with <code>&amp;&amp;</code>.</p>
-    <p><b>Game:</b> hint, solution, undo, restart, help, explain on, explain off. Click a station to inspect it, a file to edit it. Keys: ↑ ↓ history, Tab completes, Ctrl+L clears, / jumps to the terminal.</p>
+    <p><b>Game:</b> hint, solution, undo, restart, help, explain on, explain off, ask &lt;question&gt; (or hedley &lt;question&gt;) for Mayor Hedley’s answer. Click a station to inspect it, a file to edit it. Keys: ↑ ↓ history, Tab completes, Ctrl+L clears, / jumps to the terminal.</p>
     <div class="row"><button class="btn" data-coach="tour">Show me around this screen</button><button class="btn" data-coach="primer">How Git works</button><button class="btn pri" data-act="close">Got it</button></div>`);
 };
 
