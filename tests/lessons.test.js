@@ -1,0 +1,45 @@
+// Checks the theory before each station (js/lessons.js): every line has a chapter intro, every level a lesson, every
+// lesson its fields and a two-question warm-up, and the text holds only the HTML the game lets through.
+const ML = require('./load.js');
+let fails = 0;
+const bad = (where, why) => { fails++; console.log(`FAIL  ${where}: ${why}`); };
+const ARTS = ['network', 'three-areas', 'commits', 'branch', 'merge', 'remote'];
+const html = (where, s) => {
+  if (typeof s !== 'string' || !s.trim()) return bad(where, 'empty');
+  const tags = (s.match(/<\/?([a-z0-9]+)[^>]*>/gi) || []).map(t => t.replace(/[<>/]/g, '').split(/\s/)[0].toLowerCase());
+  const odd = tags.filter(t => !['p', 'b', 'code'].includes(t));
+  if (odd.length) bad(where, 'tags other than <p>, <b>, <code>: ' + [...new Set(odd)].join(', '));
+  if (/\$\{/.test(s)) bad(where, 'a ${…} left in the text');
+};
+const words = s => s.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+
+if (!ML.CHAPTERS || !ML.LESSONS) { console.log('FAIL  js/lessons.js did not load'); process.exit(1); }
+for (const L of ML.LINES) {
+  const c = ML.CHAPTERS[L.id], at = `chapter ${L.id}`;
+  if (!c) { bad(at, 'missing'); continue; }
+  html(at + ' idea', c.idea); html(at + ' analogy', c.analogy);
+  if (!Array.isArray(c.youWill) || c.youWill.length !== 3) bad(at, 'youWill needs three outcomes');
+  else c.youWill.forEach((t, i) => html(`${at} youWill ${i + 1}`, t));
+  if (!ARTS.includes(c.art)) bad(at, `art "${c.art}" is not one of ${ARTS.join(', ')}`);
+}
+for (const l of ML.LEVELS) {
+  const s = ML.LESSONS[l.id], at = `lesson ${l.id}`;
+  if (!s) { bad(at, 'missing'); continue; }
+  html(at + ' idea', s.idea);
+  if (words(s.idea) > 100) bad(at, `idea is ${words(s.idea)} words (keep it under 100)`);
+  if (s.analogy) html(at + ' analogy', s.analogy);
+  html(at + ' watch', s.watch);
+  if (!Array.isArray(s.commands) || !s.commands.length || s.commands.length > 3) bad(at, 'needs 1 to 3 commands');
+  else s.commands.forEach(([c, t], i) => { if (!c || !t) bad(`${at} command ${i + 1}`, 'needs a command and what it does'); else html(`${at} command ${i + 1}`, t); });
+  if (!Array.isArray(s.warmup) || s.warmup.length !== 2) { bad(at, 'needs exactly two warm-up questions'); continue; }
+  s.warmup.forEach((q, i) => {
+    const w = `${at} warm-up ${i + 1}`;
+    html(w + ' question', q.q); html(w + ' explain', q.explain);
+    if (!Array.isArray(q.choices) || q.choices.length !== 3) bad(w, 'needs three choices');
+    else { q.choices.forEach((c, k) => html(`${w} choice ${k + 1}`, c)); if (new Set(q.choices).size !== 3) bad(w, 'two choices are the same'); }
+    if (![0, 1, 2].includes(q.answer)) bad(w, `answer ${q.answer} is not 0, 1 or 2`);
+  });
+}
+for (const id of Object.keys(ML.LESSONS)) if (!ML.LEVELS.find(l => l.id === id)) bad(`lesson ${id}`, 'no level has this id');
+console.log(fails ? `\n${fails} problem(s) in the lessons` : `lessons: ${ML.LINES.length} chapters and ${ML.LEVELS.length} lessons, each with a two-question warm-up`);
+process.exit(fails ? 1 : 0);

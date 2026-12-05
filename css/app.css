@@ -4,7 +4,7 @@
    COLOUR  white ground (night: deep slate), near-black ink, line colours as the working palette, signal red for HEAD
    TYPE    Barlow Semi Condensed for signage, Barlow for text, JetBrains Mono for the terminal
    LAYOUT  play: mission rail left, map centre, terminal below it, files/GitHub right; phone: title, map, terminal, panels */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1419);--ink:light-dark(#14161a,#eef1f4);--muted:light-dark(#5b6670,#9aa4ae);--rule:light-dark(#e2e5e9,#25303a);--panel:light-dark(#f4f5f7,#151c23);--panel2:light-dark(#eceef1,#1b242d);--term:#101318;--tink:#e6eaef;--red:#e4002b;--blue:#0057b8;--green:#00a651;--amber:#f39200;--sel:light-dark(#fff3c4,#3a3212);--shadow:light-dark(0 1px 2px rgba(20,22,26,.08),0 1px 2px rgba(0,0,0,.4))}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1419);--surface:light-dark(#ffffff,#151c23);--ink:light-dark(#14161a,#eef1f4);--muted:light-dark(#5b6670,#9aa4ae);--rule:light-dark(#e3e7ec,#242e38);--panel:light-dark(#f1f3f6,#1a222b);--panel2:light-dark(#e8ebef,#222c36);--term:#101318;--tink:#e6eaef;--red:#e4002b;--blue:#0057b8;--green:#00a651;--amber:#f39200;--sel:light-dark(#fff3c4,#3a3212);--shadow:light-dark(0 1px 2px rgba(20,22,26,.08),0 1px 2px rgba(0,0,0,.4));--ring:light-dark(rgb(15 23 42/.09),rgb(255 255 255/.09));--ring2:light-dark(rgb(15 23 42/.16),rgb(255 255 255/.16));--shc:light-dark(rgb(15 23 42/.07),rgb(0 0 0/.35));--shc2:light-dark(rgb(15 23 42/.12),rgb(0 0 0/.5));--sh-1:0 0 0 1px var(--ring),0 1px 2px -1px var(--shc),0 2px 4px var(--shc);--sh-1h:0 0 0 1px var(--ring2),0 1px 2px -1px var(--shc),0 3px 6px var(--shc);--sh-2:0 0 0 1px var(--ring),0 2px 4px -1px var(--shc),0 10px 28px -8px var(--shc2);--sh-3:0 0 0 1px var(--ring),0 8px 16px -6px var(--shc),0 28px 70px -14px var(--shc2);--ease:cubic-bezier(.2,0,0,1);--night:light-dark(#3346c8,#9aa8ff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -433,9 +433,9 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .has-hed .hhead{display:inline-block;flex:none;width:44px;height:44px;border-radius:50%;background:var(--h) 50% 7%/160% no-repeat,radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--blue) 16%,var(--panel)) 0%,var(--panel2) 75%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 30%,var(--rule))}
 .hname{display:block;font:700 13px/1.2 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);margin-bottom:2px}
 .hsay{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}
-.hbub{position:relative;flex:1;background:var(--panel);border:1.5px solid var(--rule);border-radius:12px;padding:9px 14px 10px}
+.hbub{position:relative;flex:1;background:var(--panel);border:1px solid var(--ring);border-radius:14px;padding:10px 15px 11px}
 .hbub p{margin:0}
-.has-hed .hbub::before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;background:inherit;border:inherit;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+.has-hed .hbub::before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;background:inherit;border:inherit;border-width:0 0 1px 1px;transform:rotate(45deg)}
 /* the welcome: the mayor waves in front of the network */
 .whero{position:relative}
 .welcome:has(.whed:not(.gone)) .hsay .hhead{display:none}
@@ -466,13 +466,193 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .tguide{position:absolute;left:0;bottom:0;width:min(44%,560px);display:flex;align-items:flex-end;gap:0;pointer-events:none;z-index:3}
 .tgfig{flex:none;width:36%}
 .tghed{width:100%;animation:hbreath 3.8s ease-in-out infinite;transform-origin:50% 94%}
-.tsay{pointer-events:auto;align-self:flex-end;margin:0 0 9% -2%;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid var(--ink);border-radius:14px;padding:10px 14px 11px;box-shadow:0 10px 30px rgb(0 0 0/.18);font-size:15px;position:relative}
+.tsay{pointer-events:auto;align-self:flex-end;margin:0 0 9% -2%;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--ring2);border-radius:16px;padding:11px 15px 12px;box-shadow:0 2px 4px -1px var(--shc),0 14px 36px -10px var(--shc2);font-size:15px;position:relative}
 .tsay p{margin:0}
 .tsay code{white-space:nowrap}
-.tsay::before{content:"";position:absolute;left:-9px;bottom:22px;width:15px;height:15px;background:inherit;border:inherit;border-width:0 0 2px 2px;transform:rotate(45deg);backdrop-filter:none}
+.tsay::before{content:"";position:absolute;left:-8px;bottom:22px;width:14px;height:14px;background:inherit;border:inherit;border-width:0 0 1px 1px;transform:rotate(45deg);backdrop-filter:none}
 .tguide:has(.tghed.gone) .tsay::before,.tguide:not(:has(.tghed)) .tsay::before{display:none}
 .tguide .hhead{display:none}
 /* where the town is small, the card keeps to the empty corner: no description, narrower */
+/* ================= refined transit: surfaces, depth and controls =================
+   Quiet surfaces on an off-white (night: slate) ground, depth from layered soft shadows instead of ink outlines,
+   hairlines only where they separate, one radius scale (8, 10, 12, 16, 20), and press feedback on every control. */
+.eyebrow{display:block;font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule);padding-block:10px}
+.modes button{border-radius:8px;transition-property:color,background-color;transition-duration:.15s}
+.modes button.on{background:var(--surface);box-shadow:var(--sh-1),inset 0 -2px 0 var(--red)}
+.modes button.how{border:0;box-shadow:var(--sh-1);background:var(--surface)}
+.modes button.how:hover{box-shadow:var(--sh-1h)}
+.xpbar{height:6px;border-radius:3px}
+.xpbar i{border-radius:3px;background:linear-gradient(90deg,#ff3355,var(--red))}
+/* buttons */
+.btn,.mbtns button,.go,.run,.chips button,.opts button,.gtabs button,.learn button,.ycard,.choices button,.badge,.glist button,.sol button,.hcmd{transition-property:background-color,box-shadow,color,scale;transition-duration:.15s;transition-timing-function:ease-out}
+.btn:active:not(:disabled),.mbtns button:active:not(:disabled),.go:active,.run:active,.chips button:active,.opts button:active,.ycard:active,.choices button:active:not(:disabled){scale:.96}
+.mbtns button,.btn{border:0;background:var(--surface);box-shadow:var(--sh-1);border-radius:10px;padding:9px 14px;font-weight:600}
+.mbtns button:hover:not(:disabled),.btn:hover{background:var(--surface);box-shadow:var(--sh-1h)}
+.btn.pri{background:var(--ink);color:var(--bg);box-shadow:0 1px 2px var(--shc),0 4px 12px -4px var(--shc2)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 88%,var(--bg));box-shadow:0 1px 2px var(--shc),0 6px 16px -4px var(--shc2)}
+.btn.red,.go{background:var(--red);color:#fff;border:0;border-radius:10px;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 1px 2px rgb(228 0 43/.3),0 6px 16px -6px rgb(228 0 43/.55)}
+.btn.red:hover,.go:hover{background:#f00a35;filter:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 1px 2px rgb(228 0 43/.3),0 8px 20px -6px rgb(228 0 43/.6)}
+/* pills and chips */
+.opts button,.gtabs button,.badge,.wsteps li{border:0;background:var(--surface);box-shadow:var(--sh-1)}
+.opts button:hover,.gtabs button:hover{box-shadow:var(--sh-1h);color:var(--ink)}
+.opts button.on,.gtabs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.badge.got{box-shadow:0 0 0 1px var(--ring2),0 1px 2px var(--shc)}
+.learn button{background:var(--surface);box-shadow:var(--sh-1);border-radius:999px}
+.learn button:hover{background:var(--surface);box-shadow:var(--sh-1h)}
+code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
+/* cards */
+.next{border:0;border-radius:16px;background:var(--surface);box-shadow:var(--sh-2)}
+.has-town .next{background:color-mix(in srgb,var(--surface) 86%,transparent)}
+.ycard{border:0;border-radius:16px;background:var(--surface);box-shadow:var(--sh-1);position:relative;overflow:hidden}
+.ycard:hover{background:var(--surface);box-shadow:var(--sh-2)}
+.ycard::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--c1,#5b6670),var(--c2,#5b6670))}
+.qcard,.gcard{border:0;border-radius:20px;background:var(--surface);box-shadow:var(--sh-2)}
+.choices button{border:0;background:var(--surface);box-shadow:var(--sh-1);border-radius:12px}
+.choices button:hover:not(:disabled){box-shadow:var(--sh-1h)}
+.choices button.right{box-shadow:0 0 0 2px var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
+.choices button.wrong{box-shadow:0 0 0 2px var(--red);background:color-mix(in srgb,var(--red) 8%,var(--surface))}
+.explain{border-radius:12px}
+.target,.inspect{border:0;border-radius:14px;background:var(--surface);box-shadow:var(--sh-2)}
+.ghrepo{border:0;border-radius:14px;background:var(--surface);box-shadow:var(--sh-1)}
+.ttip{border:0;border-radius:12px;background:var(--surface);box-shadow:var(--sh-3)}
+.gtop input,.field,.todo select,.todo input{border:0;box-shadow:inset 0 0 0 1px var(--ring2);border-radius:10px;background:var(--surface)}
+.gtop input:focus,.field:focus,.todo select:focus,.todo input:focus{outline:0;box-shadow:inset 0 0 0 1px var(--blue),0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.todo .it{border:0;border-radius:12px;background:var(--surface);box-shadow:var(--sh-1)}
+.glist button.on{background:var(--ink);color:var(--bg)}
+.glist button:hover:not(.on){background:var(--panel)}
+/* modals */
+.modal{background:rgb(8 12 16/.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mbox{border:0;border-radius:20px;background:var(--surface);box-shadow:var(--sh-3);padding:22px 24px 22px;animation:mopen .22s var(--ease) both}
+@keyframes mopen{from{opacity:0;transform:translateY(8px) scale(.985)}}
+#coach .bubble{border:0;border-radius:16px;background:var(--surface);box-shadow:var(--sh-3)}
+#coach .hole{border-radius:14px;outline:2px solid var(--red)}
+.ticket{border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;background:var(--panel)}
+.mbox textarea{border:0;box-shadow:inset 0 0 0 1px var(--ring2);border-radius:12px}
+/* play screen: the rails are surfaces, the map sits on the ground */
+.mission,.side{background:var(--surface)}
+.mission{border-right-color:var(--rule)}
+.code{border-radius:8px}
+.hint,.sol,.opbanner,.review div,.gcard .pit{border-radius:10px;border-left:0;box-shadow:inset 3px 0 0 var(--amber)}
+.sol,.review div{box-shadow:inset 3px 0 0 var(--red)}
+.tin input{border-radius:10px}
+.chips button{border-radius:999px}
+.toast{border-radius:12px;box-shadow:0 10px 30px -8px rgb(0 0 0/.35)}
+/* Rapid fire: the round's settings sit on one card */
+.qsetup{margin-top:22px;padding:20px 22px;border-radius:20px;background:var(--surface);box-shadow:var(--sh-2)}
+.qsetup h3.eyebrow{margin:0}
+.qsetup .opts{margin:8px 0 18px}
+.qsetup .opts button{background:var(--panel);box-shadow:none}
+.qsetup .opts button:hover{background:var(--panel2);box-shadow:none}
+.qsetup .opts button.on{background:var(--ink);color:var(--bg)}
+.qgo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:4px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
+.qgo span{color:var(--muted);font-size:15px}
+.qgo .go{min-height:44px;padding:0 20px}
+.qend{padding:22px}
+/* Freight yard: each card carries the colours of its moves */
+.ycard[data-ops="1"]{--c1:#0057b8;--c2:#0057b8}.ycard[data-ops="2"]{--c1:#0057b8;--c2:#00a651}.ycard[data-ops="3"]{--c1:#00a651;--c2:#8e3fa8}.ycard[data-ops="4"]{--c1:#8e3fa8;--c2:#e4002b}
+/* ================= theory first (js/theory.js): chapter intro, lesson, warm-up ================= */
+.mbox:has(.lesson){width:min(880px,100%);padding:24px clamp(18px,3vw,30px)}
+.lesson h3{font-size:clamp(26px,3vw,34px);margin:0;line-height:1.1}
+.lesson h4.eyebrow{margin:0 0 8px}
+.lesson .row.spread{margin-top:20px}
+/* the three steps as a little line: done stations in the line colour, the one you are at wears the red ring */
+.lsteps{display:flex;list-style:none;margin:-4px 0 20px;padding:0;max-width:420px}
+.lsteps li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 14px/1.2 Barlow,sans-serif;color:var(--muted)}
+.lsteps li::before{content:"";position:absolute;top:8px;right:50%;width:100%;height:4px;background:var(--rule)}
+.lsteps li:first-child::before{display:none}
+.lsteps li.done::before,.lsteps li.on::before{background:var(--lc)}
+.lsteps i{position:relative;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 4px var(--rule)}
+.lsteps li.done i{box-shadow:inset 0 0 0 4px var(--lc)}
+.lsteps li.on i{box-shadow:inset 0 0 0 4px var(--red),0 0 0 4px color-mix(in srgb,var(--red) 20%,transparent)}
+.lsteps li.on{color:var(--ink)}
+.lhead{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.lhead .code{height:34px;min-width:46px;font-size:17px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.lidea{font-size:17px;line-height:1.55}
+.lidea>p{margin:0 0 12px;text-wrap:pretty}
+.lidea .hsay{margin:16px 0 0}
+.lside{display:grid;gap:16px}
+.lcmds{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lcmds li{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--panel)}
+.lcmds code{justify-self:start;font-size:14px;background:var(--surface)}
+.lcmds span{font-size:15px;color:var(--muted);line-height:1.35}
+.lwatch{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--lc) 8%,var(--surface));box-shadow:inset 3px 0 0 var(--lc)}
+.lwatch p{margin:0;font-size:15px;line-height:1.45}
+.wq .q{font:600 clamp(20px,2.4vw,25px)/1.3 Barlow,sans-serif;margin:6px 0 18px;text-wrap:pretty}
+.wq .choices button span:first-child{font-size:14px}
+.explain.ok{box-shadow:inset 3px 0 0 var(--green)}
+.explain.no{box-shadow:inset 3px 0 0 var(--red)}
+.explain .gain{display:inline-block;margin-left:4px;color:var(--green);font-weight:700;white-space:nowrap}
+/* the chapter intro */
+.chgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center;margin-bottom:12px}
+.chgrid:has(.pimg.none){grid-template-columns:1fr}
+.chap h3{font-size:clamp(34px,4.4vw,48px);margin:4px 0 12px}
+.chap h3::after{content:"";display:block;width:56px;height:5px;border-radius:3px;background:var(--lc);margin-top:10px}
+.chtext p{font-size:17px;line-height:1.55;margin:0}
+.ldot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--lc);margin-right:7px;vertical-align:0}
+.chcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:16px}
+.youwill{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.youwill li{position:relative;padding-left:28px;font-size:16px;line-height:1.4}
+.youwill li::before{content:"";position:absolute;left:2px;top:3px;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--lc)}
+/* the stations ahead, drawn as a line */
+.chstops{list-style:none;margin:0;padding:0;display:grid}
+.chstops li{position:relative;display:grid;grid-template-columns:18px 30px 1fr;gap:8px;align-items:center;min-height:30px;font-size:15px}
+.chstops li::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:4px;background:var(--lc)}
+.chstops li:first-child::before{top:50%}.chstops li:last-child::before{bottom:50%}
+.chstops i{position:relative;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 4px var(--lc)}
+.chstops li.on i{box-shadow:inset 0 0 0 4px var(--red),0 0 0 4px color-mix(in srgb,var(--red) 20%,transparent)}
+.chstops li.done i{background:var(--lc)}
+.chstops small{font:700 14px "Barlow Semi Condensed",sans-serif;color:var(--muted)}
+.chstops li.on span{font-weight:600}
+
+/* ================= the now bar, above the terminal ================= */
+.nowbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;background:#171c23;border-bottom:1px solid rgb(255 255 255/.08);font:15px/1.3 Barlow,sans-serif;color:#eef1f4;min-height:52px}
+.nowbar[hidden]{display:none}
+.npin{flex:none;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgb(228 0 43/.28)}
+.nowbar.done .npin{background:var(--green);box-shadow:0 0 0 4px rgb(0 166 81/.28)}
+.nowbar .nt{flex:1;min-width:0;display:grid;gap:1px}
+.nowbar .nt small{font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa4ae}
+.nowbar .nt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.nowbar .nmv{flex:none;color:#9aa4ae;font-size:14px;white-space:nowrap}
+.nowbar button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:rgb(255 255 255/.08);color:#fff;font:600 14.5px Barlow,sans-serif;transition-property:background-color,scale;transition-duration:.15s;transition-timing-function:ease-out}
+.nowbar button:hover{background:rgb(255 255 255/.15)}
+.nowbar button:active{scale:.96}
+.nowbar button:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
+#s-play.night .nowbar .nt small{color:#aab6ff}
+
+/* ================= Night run: the map and the Files panel go dark ================= */
+.nightsky{display:none}
+#s-play.night .stage{background:radial-gradient(1.5px 1.5px at 12% 22%,#fff8 50%,transparent),radial-gradient(1px 1px at 28% 64%,#fff6 50%,transparent),radial-gradient(1.5px 1.5px at 47% 18%,#fff9 50%,transparent),radial-gradient(1px 1px at 66% 42%,#fff7 50%,transparent),radial-gradient(1.5px 1.5px at 83% 26%,#fff8 50%,transparent),radial-gradient(1px 1px at 90% 70%,#fff6 50%,transparent),radial-gradient(1px 1px at 8% 82%,#fff5 50%,transparent),radial-gradient(120% 90% at 50% 0%,#1d2a5e 0%,#0c1230 55%,#070a1a 100%)}
+#s-play.night .gbox,#s-play.night .legendmini,#s-play.night .inspect,#s-play.night .toasts{visibility:hidden}
+#s-play.night .nightsky{display:grid;position:absolute;inset:0;place-items:center;padding:20px;pointer-events:none}
+.nsbox{max-width:460px;text-align:center;color:#dfe5ff;display:grid;justify-items:center;gap:6px}
+.nsbox .moon{width:46px;height:46px;fill:#f6e7a6;filter:drop-shadow(0 0 14px rgb(246 231 166/.45));margin-bottom:4px}
+.nsbox b{font:700 28px/1.1 "Barlow Semi Condensed",sans-serif;color:#fff}
+.nsbox p{margin:0;font-size:15.5px;line-height:1.5;color:#b9c3ea}
+.nsbox p.par{color:#dfe5ff}
+.nsbox code{background:rgb(255 255 255/.1);color:#fff;box-shadow:none}
+#s-play.night #p-files{visibility:hidden}
+#s-play.night .side{position:relative}
+#s-play.night .side:has(#p-files:not([hidden]))::after{content:"The Files panel is dark tonight. Ask Git instead: git status.";position:absolute;inset:64px 18px auto;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
+#s-play.night #lhints,#s-play.night #b-hint,#s-play.night .learn{display:none}
+#s-play.night .mtitle .code{box-shadow:0 0 0 3px var(--night)}
+/* the offer on the clear ticket, the night ticket, and the night star everywhere */
+.nightoff{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#141c44,#0b1027);color:#dfe5ff;font-size:15px;line-height:1.4;box-shadow:0 0 0 1px rgb(255 255 255/.06)}
+.nightoff b{color:#fff}
+.nightoff .moon{flex:none;width:30px;height:30px;fill:#f6e7a6}
+.nightoff span{flex:1}
+.nightoff .btn{flex:none;background:#fff;color:#0b1027;box-shadow:none}
+.nightoff .btn:hover{background:#e8ecff;box-shadow:none}
+.nightoff.got .nstar{flex:none;width:30px;height:30px}
+.nstar.on path{fill:#aab6ff;stroke:#5a69d6}
+.nstar.off path{fill:var(--panel2);stroke:var(--rule)}
+.ticket.night{background:linear-gradient(160deg,#141c44,#0b1027);color:#dfe5ff;border-color:rgb(170 182 255/.35)}
+.ticket.night h3{color:#fff}
+.ticket.night .stamp{border-color:#aab6ff;color:#aab6ff}
+.ticket.night .stars svg{width:46px;height:46px}
+.ticket.night .xp{color:#fff}
+#net .nst,.ttip .nst{fill:var(--night);color:var(--night)}
 @media (min-width:861px) and (max-width:1180px){.has-town .maphead .lede{display:none}.tguide{width:min(40%,440px)}.tgfig{width:31%}.tsay{margin-bottom:2%;font-size:14px;padding:8px 12px 9px}}
 @media (min-width:861px) and (max-width:1400px),(min-width:861px) and (max-height:860px){.has-town .next{max-width:272px;justify-self:end;padding:12px 14px}.has-town .next .nds{display:none}}
 @media (max-width:1180px){
@@ -509,6 +689,8 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
   .side{min-height:320px}
   .maphead{grid-template-columns:1fr}
   .primer{grid-template-columns:1fr;gap:12px}
+  .lgrid,.chgrid,.chcols{grid-template-columns:1fr;gap:16px}
+  .chgrid .pimg{max-height:200px;aspect-ratio:auto;height:200px}
   .gcols{grid-template-columns:1fr}
   .glist{position:static;max-height:220px;border:1.5px solid var(--rule);border-radius:10px;padding:6px}
   .me .xpbar{display:none}
@@ -534,5 +716,8 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
   .fkey{grid-template-columns:1fr}
   .todo .it{grid-template-columns:auto 1fr auto}
   .todo .h{display:none}
+  .nowbar .nmv{display:none}
+  .nightoff{flex-wrap:wrap}.nightoff .btn{width:100%}
+  .lsteps{max-width:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

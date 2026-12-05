@@ -50,7 +50,7 @@ const S = UI.S = {
   ui: { view: 'local', side: 'files', sel: null, rebase: null, ghSig: '', ghDot: false }
 };
 const store = (() => { try { const k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } })();
-UI.snapshot = () => ({ profile: S.profile, screen: S.screen, sess: S.kind && S.w ? { kind: S.kind, id: S.level.id, seed: S.level.seed, ops: S.level.ops, history: S.history, times: S.times, now: S.w.fakeNow, hints: S.hints, sol: S.sol, completed: S.completed } : null });
+UI.snapshot = () => ({ profile: S.profile, screen: S.screen, sess: S.kind && S.w ? { kind: S.kind, id: S.level.id, seed: S.level.seed, ops: S.level.ops, history: S.history, times: S.times, now: S.w.fakeNow, hints: S.hints, sol: S.sol, completed: S.completed, night: !!S.night } : null });
 UI.save = function () {
   const data = UI.snapshot();
   try { if (store) store.setItem('mainline.v1', JSON.stringify(data)); } catch (e) { /* full or blocked */ }
@@ -58,9 +58,9 @@ UI.save = function () {
 };
 UI.addXP = function (n) { if (!n) return; S.profile.xp += n; UI.renderMe(true); };
 UI.renderMe = function (bump) {
-  const p = S.profile, r = UI.rank(p.xp), stars = Object.values(p.done).reduce((a, d) => a + (d.stars || 0), 0);
+  const p = S.profile, r = UI.rank(p.xp), stars = Object.values(p.done).reduce((a, d) => a + (d.stars || 0) + (d.night ? 1 : 0), 0);
   const pct = r.next ? Math.round((p.xp - r.at) / (r.next[0] - r.at) * 100) : 100;
-  $('#me').innerHTML = `<span title="Stars earned">★ <b>${stars}</b></span><span><b>${esc(r.name)}</b> · ${p.xp} xp</span><span class="xpbar" title="${r.next ? (r.next[0] - p.xp) + ' xp to ' + r.next[1] : 'Top rank'}"><i style="width:${pct}%"></i></span>`;
+  $('#me').innerHTML = `<span title="Stars earned, night stars included">★ <b>${stars}</b></span><span><b>${esc(r.name)}</b> · ${p.xp} xp</span><span class="xpbar" title="${r.next ? (r.next[0] - p.xp) + ' xp to ' + r.next[1] : 'Top rank'}"><i style="width:${pct}%"></i></span>`;
 };
 
 /* ---------- screens ---------- */
@@ -306,7 +306,7 @@ UI.win = function () {
     const old = S.profile.done[d.id];
     const base = d.boss ? 300 : 100, val = base + 40 * stars, oldVal = old ? base + 40 * old.stars : 0;
     xp = Math.max(0, val - oldVal);
-    if (!old || stars > old.stars) S.profile.done[d.id] = { stars, cmds: n, t: Date.now() }; else if (n < old.cmds) old.cmds = n;
+    if (!old || stars > old.stars) S.profile.done[d.id] = Object.assign({}, old, { stars, cmds: n, t: Date.now() }); else if (n < old.cmds) old.cmds = n;
     if (d.id === 'identity') { const n = S.w.cfg('user.name'), em = S.w.cfg('user.email'); if (n) S.profile.name = n; if (em) S.profile.email = em; }
   } else if (S.kind === 'yard') { xp = 30 * (d.ops || 1) + 15 * stars; S.profile.yard.solved++; }
   UI.addXP(xp); UI.save(); UI.checkBadges(badgesBefore);
@@ -321,7 +321,7 @@ UI.win = function () {
     : 'Station cleared! Its building is going up in town: come and see it on the network map.';
   const hed = UI.hedley ? UI.hedley(lineNow ? 'ribbon' : 'cheer', 'ched') : '';
   const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : 'off'}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" stroke-width="1.2"/></svg>`;
-  setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div></div></div>
+  setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div></div></div>${S.kind === 'level' && UI.nightOffer ? UI.nightOffer(d) : ''}
     <div class="row">${S.kind === 'yard' ? `<button class="btn red" data-act="yard-next">Next puzzle</button>` : next ? `<button class="btn red" data-act="next" data-id="${next.id}">Next: ${esc(next.title)}</button>` : ''}<button class="btn" data-act="stay">Keep exploring here</button><button class="btn" data-act="map">Network map</button></div>`), 450);
 };
 

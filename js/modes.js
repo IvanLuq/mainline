@@ -44,6 +44,7 @@ const BADGES = [
   ['quiz', 'Quick draw', 'Score 2,000 in one rapid-fire round', p => p.quiz.best >= 2000, '#14161a'],
   ['streak', 'On a roll', 'Answer 10 in a row correctly', p => p.quiz.streakBest >= 10, '#14161a'],
   ['yard', 'Yard master', 'Solve 5 freight yard puzzles', p => p.yard.solved >= 5, '#5b6670'],
+  ['night', 'Night owl', 'Earn five night stars', p => Object.values(p.done).filter(d => d.night).length >= 5, '#2b3a8f'],
   ['all', 'Network controller', 'Clear every station on the map', p => ML.LEVELS.every(l => p.done[l.id]), '#e4002b']
 ];
 UI.badges = () => BADGES.map(([id, name, how, test, color]) => ({ id, name, how, color, got: (() => { try { return test(S().profile); } catch (e) { return false; } })() }));
@@ -60,7 +61,7 @@ UI.flash = function (text) {
 
 function stationSvg(l, i, x, y, L, dir, chars, next, P) {
   const d = P.done[l.id], isNext = next && next.id === l.id, lk = UI.locked(l);
-  let g = `<g class="stn${lk ? ' locked' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? `, cleared, ${d.stars} of 3 stars` : isNext ? ', next station' : lk ? ', locked' : ''}`)}">`;
+  let g = `<g class="stn${lk ? ' locked' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? `, cleared, ${d.stars} of 3 stars${d.night ? ', night star' : ''}` : isNext ? ', next station' : lk ? ', locked' : ''}`)}">`;
   g += `<rect x="${x - 40}" y="${y - 22}" width="80" height="44" fill="transparent"/>`;
   if (isNext) g += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#e4002b" stroke-width="3" class="pulse"/>`;
   if (l.boss) g += `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="9" fill="${d ? L.color : 'var(--bg)'}" stroke="var(--ink)" stroke-width="4.5" class="o"/>`;
@@ -68,7 +69,7 @@ function stationSvg(l, i, x, y, L, dir, chars, next, P) {
   if (d) g += `<path d="M${x - 5} ${y}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (isNext) g += `<circle cx="${x}" cy="${y}" r="5.5" fill="#e4002b"/>`;
   if (lk) g += LOCK(x, y);
-  const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>` : '';
+  const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}` : '';
     if (dir === 'down') {
     if (st) g += `<text x="${x}" y="${y + 30}" text-anchor="middle" style="font-size:13px">${st}</text>`;
     lines.forEach((t, k) => { g += `<text x="${x}" y="${y + 47 + k * 16}" text-anchor="middle">${esc(t)}</text>`; });
@@ -124,7 +125,7 @@ UI.renderMap = function () {
         if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="5" fill="#e4002b"/>`;
         if (lk) s += LOCK(lx, yy);
         s += `<text x="${lx + 26}" y="${yy - 1}">${esc(wrap(l.title, chars, 1)[0])}</text><text x="${lx + 26}" y="${yy + 15}" class="tp">${esc(topic(l))}</text>`;
-        if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan></text>`;
+        if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}</text>`;
         else if (isNext) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" class="sub" style="fill:#e4002b">next</text>`;
         s += '</g>';
       });
@@ -223,15 +224,15 @@ UI.renderQuiz = function () {
     const n = quizPool().length, acc = P.quiz.answered ? Math.round(P.quiz.right / P.quiz.answered * 100) + '%' : '–';
     box.innerHTML = `<div class="qwrap"><div class="qtop"><div><h2>Rapid fire</h2><p class="lede" style="max-width:52ch">Sixty seconds on the clock. Answer right three, six and ten times in a row to raise the multiplier to ×2, ×3 and ×4. Typed commands score more than picks.</p></div>
       <div class="qstats"><span><b>${P.quiz.best || 0}</b>best score</span><span><b>${P.quiz.streakBest || 0}</b>best streak</span><span><b>${acc}</b>accuracy</span></div></div>
-      <h3 style="font-size:18px;margin-top:14px">Topic</h3><div class="opts" data-k="line"><button data-v="all" class="${Q.line === 'all' ? 'on' : ''}">Everything</button>${ML.LINES.map(L => `<button data-v="${L.id}" class="${Q.line === L.id ? 'on' : ''}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${L.color};margin-right:6px"></span>${esc(L.name)}</button>`).join('')}</div>
-      <h3 style="font-size:18px">Level</h3><div class="opts" data-k="tier">${TIERS.map(([v, t]) => `<button data-v="${v}" class="${Q.tier === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <h3 style="font-size:18px">Mode</h3><div class="opts" data-k="mode"><button data-v="sprint" class="${Q.mode === 'sprint' ? 'on' : ''}">60-second sprint</button><button data-v="practice" class="${Q.mode === 'practice' ? 'on' : ''}">Practice: 12 questions, no clock</button></div>
-      <p style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px"><button class="go" data-q="start">Start the clock</button><span style="color:var(--muted)">${n} questions in this set. Keys 1 to 4 pick an answer, Enter moves on.</span></p></div>`;
+      <div class="qsetup"><h3 class="eyebrow">Topic</h3><div class="opts" data-k="line"><button data-v="all" class="${Q.line === 'all' ? 'on' : ''}">Everything</button>${ML.LINES.map(L => `<button data-v="${L.id}" class="${Q.line === L.id ? 'on' : ''}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${L.color};margin-right:6px"></span>${esc(L.name)}</button>`).join('')}</div>
+      <h3 class="eyebrow">Level</h3><div class="opts" data-k="tier">${TIERS.map(([v, t]) => `<button data-v="${v}" class="${Q.tier === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <h3 class="eyebrow">Mode</h3><div class="opts" data-k="mode"><button data-v="sprint" class="${Q.mode === 'sprint' ? 'on' : ''}">60-second sprint</button><button data-v="practice" class="${Q.mode === 'practice' ? 'on' : ''}">Practice: 12 questions, no clock</button></div>
+      <p class="qgo"><button class="go" data-q="start">Start the clock</button><span>${n} questions in this set. Keys 1 to 4 pick an answer, Enter moves on.</span></p></div></div>`;
     return;
   }
   if (Q.phase === 'over') {
     const acc = Q.answered ? Math.round(Q.right / Q.answered * 100) : 0;
-    box.innerHTML = `<div class="qwrap"><div class="ticket" style="border:2px solid var(--ink);border-radius:14px;padding:20px">${Q.newBest ? '<div class="stamp">NEW BEST</div>' : ''}<h3>${Q.mode === 'sprint' ? 'Time!' : 'Practice done'}</h3>
+    box.innerHTML = `<div class="qwrap"><div class="ticket qend">${Q.newBest ? '<div class="stamp">NEW BEST</div>' : ''}<h3>${Q.mode === 'sprint' ? 'Time!' : 'Practice done'}</h3>
       <div class="qstats" style="margin:10px 0"><span><b>${Q.score}</b>score</span><span><b>${Q.right}/${Q.answered}</b>right (${acc}%)</span><span><b>${Q.best}</b>best streak</span><span><b class="xp">+${Q.xp}</b>xp</span></div></div>
       <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-q="start">Go again</button><button class="btn" data-q="menu">Change topic</button></p>
       ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${qtext(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;

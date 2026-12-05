@@ -83,7 +83,7 @@ function build(T) {
   /* hit areas: over the building once it stands, a ring on the empty lot before */
   const show = id => {
     const l = ML.LEVELS.find(x => x.id === id), L = LINE(l.line), d = S.profile.done[id], next = UI.nextLevel && UI.nextLevel();
-    const state = d ? `<span class="tstars">${'★'.repeat(d.stars)}<i>${'★'.repeat(3 - d.stars)}</i></span> built` : next && next.id === id ? '<b class="nx">Next stop</b> · builds when you clear it' : UI.locked(l) ? 'Locked · clear the stations before it' : 'Not built yet';
+    const state = d ? `<span class="tstars">${'★'.repeat(d.stars)}<i>${'★'.repeat(3 - d.stars)}</i>${d.night ? '<b class="nst" title="Night star"> ★</b>' : ''}</span> built` : next && next.id === id ? '<b class="nx">Next stop</b> · builds when you clear it' : UI.locked(l) ? 'Locked · clear the stations before it' : 'Not built yet';
     tip.innerHTML = `<span class="tcode" style="background:${L.color}">${esc(UI.levelCode(l))}</span><b>${esc(l.title)}</b><code>${esc(UI.TOPIC[l.id] || '')}</code><small>${state}</small>`;
     const lot = T.lots[id];
     tip.style.left = pct(Math.min(Math.max(lot.at[0], W * 0.12), W * 0.88), W);

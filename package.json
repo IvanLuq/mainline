@@ -6,7 +6,7 @@
   "scripts": {
     "start": "python3 -m http.server 8000",
     "build": "node tools/build-single.mjs",
-    "test": "node tests/levels.test.js && node tests/puzzles.test.js",
+    "test": "node tests/levels.test.js && node tests/puzzles.test.js && node tests/lessons.test.js",
     "test:ui": "node tests/ui.test.mjs"
   },
   "engines": { "node": ">=22" }

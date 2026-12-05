@@ -74,6 +74,29 @@ const lock = await evaluate(`
 console.log(`${lock.ok ? 'PASS' : 'FAIL'}  locked stations    offer ${lock.offer}, B1 open ${lock.open}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3b. theory first: a fresh player boarding S1 gets the Snapshots chapter intro, the lesson and its two-question warm-up,
+   then the exercise with the now bar. Then the night run: the map goes dark, hints are refused, and clearing it within
+   par gives the night star and turns the lights back on. */
+const th = await evaluate(`
+  const UI = ML.UI, L = id => ML.LEVELS.find(l => l.id === id), q = s => document.querySelector(s); UI.close();
+  UI.S.profile.seen = Object.assign(UI.S.profile.seen || {}, { tour: 1, welcome: 1 });
+  UI.start(L('init'), 'level');
+  const chap = !!q('#mbox .chap'); q('[data-ls=learn]').click();
+  const learn = !!q('#mbox .lcmds'); q('[data-ls=q0]').click();
+  q('[data-wq="' + ML.LESSONS.init.warmup[0].answer + '"]').click();
+  const right = !!q('#mbox .choices .right') && /Right/.test(q('#mbox .explain').textContent);
+  q('[data-ls=q1]').click(); q('[data-ls=go]').click();
+  const closed = q('#modal').hidden, now = !q('#nowbar').hidden && /Goal 1 of/.test(q('#nowbar').textContent);
+  for (const st of L('init').solution) { UI.close(); UI.exec(st); }
+  UI.close();
+  const dark = UI.nightRun(L('init')) !== false && q('#s-play').classList.contains('night') && getComputedStyle(q('#gbox')).visibility === 'hidden';
+  UI.exec('hint'); const nohint = /No hints on a night run/.test(q('#tout').textContent);
+  for (const st of L('init').solution) UI.exec(st);
+  const star = !!(UI.S.profile.done.init && UI.S.profile.done.init.night) && !q('#s-play').classList.contains('night');
+  return { ok: chap && learn && right && closed && now && dark && nohint && star, chap, learn, right, closed, now, dark, nohint, star };`);
+console.log(`${th.ok ? 'PASS' : 'FAIL'}  theory and night   ${Object.entries(th).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ')}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -108,7 +131,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = lock.ok ? 0 : 1;
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

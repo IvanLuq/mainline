@@ -71,6 +71,7 @@
         <button id="b-hint" title="Hints are free: only showing the full solution limits your stars">Hint</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
+        <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
       </div>
       <div class="hints" id="lhints"></div>
       <div class="learn" id="llearn"></div>
@@ -83,8 +84,10 @@
       <div class="gbox" id="gbox"><svg id="graph"></svg></div>
       <div class="toasts" id="toasts" aria-live="polite"></div>
       <div class="inspect" id="inspect" hidden></div>
+      <div class="nightsky" id="nightsky" aria-live="polite"></div>
     </div>
     <div class="term" id="term">
+      <div class="nowbar" id="nowbar" hidden></div>
       <div class="tout" id="tout" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
       <form class="tin" id="tform" autocomplete="off">
@@ -122,10 +125,12 @@
 <script src="js/runner.js"></script>
 <script src="js/puzzles.js"></script>
 <script src="js/content.js"></script>
+<script src="js/lessons.js"></script>
 <script src="js/graph.js"></script>
 <script src="js/modes.js"></script>
 <script src="js/app.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/theory.js"></script>
 <script src="js/town-data.js"></script>
 <script src="js/town.js"></script>
 </body>

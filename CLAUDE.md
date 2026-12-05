@@ -4,8 +4,8 @@ Read README.md first: features, file map, mechanics, level format.
 
 ## Commands
 
-- `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable). Run after any engine, level or puzzle change.
-- `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/town.js` or `index.html`.
+- `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable, every level has a complete lesson). Run after any engine, level or puzzle change.
+- `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/theory.js`, `js/town.js` or `index.html`.
 - `npm run build`: regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the single file goes stale.
 - `python3 tools/town.py`: after rendering the town in `art/town`, cuts its pictures into `assets/town/` and regenerates `js/town-data.js` (needs Pillow and cwebp).
 - `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`, and his animation frames (`renders/anim/<name>/`) into looping `*-loop.webp`.
@@ -14,12 +14,14 @@ Read README.md first: features, file map, mechanics, level format.
 ## Architecture rules
 
 - No framework, no bundler, no dependencies. Classic scripts load in the order listed in `index.html` and share `window.ML`. Keep it that way: the game must open from `file://` by double-click.
-- The engine (`core`, `repo`, `history`, `inspect`, `remote`, `world`, `gh`, `levels*`, `runner`, `puzzles`, `content`) must stay DOM-free: tests load it in Node through `tests/load.js`.
-- The UI (`graph.js`, `modes.js`, `app.js`, `coach.js`, `town.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
+- The engine (`core`, `repo`, `history`, `inspect`, `remote`, `world`, `gh`, `levels*`, `runner`, `puzzles`, `content`, `lessons`) must stay DOM-free: tests load it in Node through `tests/load.js`.
+- The UI (`graph.js`, `modes.js`, `app.js`, `coach.js`, `theory.js`, `town.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
 - Determinism matters. Hashes come from content plus a sequence number, and time comes from the virtual clock (`w.fakeNow` in the game, `instant` mode in tests). Do not add `Date.now()` or `Math.random()` to the engine (`World.now()` is the one place time is read), or undo and restore stop reproducing the same state. Puzzles use their own seeded generator.
 - Every player action that changes the world must go through `UI.record(step)` so undo and restore can replay it.
 - Stations open one at a time along their line (`UI.locked` in `modes.js`); `UI.start` refuses a locked station and shows `UI.lockedNote`. Anything that boards a station goes through `UI.start`, so the rule holds everywhere.
 - Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
+- Theory comes before practice (`js/theory.js`). A line's first station opens with its chapter (`ML.CHAPTERS`), and every station's first boarding with its lesson and two-question warm-up (`ML.LESSONS` in `js/lessons.js`); the Theory button reopens it. A new level needs its lesson, or `npm test` fails. Lessons teach the idea and the key command; they never give away the exercise's full solution.
+- The night run replays a cleared station with the map, the Files panel, hints and the coach's explanations off; clearing it within par sets `done[id].night`, the bonus star. Anything that rewrites `done[id]` keeps `night`.
 - `js/coach.js` explains each step by comparing a snapshot of the world before and after it (`UI.snap`, `UI.explainStep`). It only reads the world. A new kind of change gets its sentence there, checked against every level with the solutions played through the interface.
 
 ## Design rules
