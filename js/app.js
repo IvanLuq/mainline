@@ -39,6 +39,19 @@ UI.parOf = function (d) {
   }
   return d._par;
 };
+/* the shortest route, as the moves the official solution makes (replayed off screen, like par), for the clear ticket */
+const stepText = st => typeof st === 'string' ? st : st.write ? `edit ${st.write}` : st.plan ? `git rebase -i (todo: ${st.plan.map(p => p[0]).join(', ')})` : null;
+UI.routeOf = function (d) {
+  if (d._route == null) {
+    const out = [];
+    try {
+      const w = ML.boot(d, { instant: true }), ctx = { level: d };
+      for (let st of d.solution || []) { if (typeof st === 'function') st = st(ML.goalCtx(w, d)); const o = ML.step(w, st, ctx); if (isMove(st) && !(o && o.ok === false) && stepText(st)) out.push(stepText(st)); }
+    } catch (e) { out.length = 0; }
+    d._route = out;
+  }
+  return d._route;
+};
 /* what a station is worth: a save code that is merged in recounts the xp with it */
 UI.stationXP = (d, stars) => (d.boss ? 300 : 100) + 40 * stars;
 UI.moves = () => S.history.filter((h, i) => isMove(h) && !S.fails[i]).length;
@@ -348,8 +361,13 @@ UI.win = function () {
     : again ? 'Cleared again. Its building already stands in town.'
     : 'Station cleared! Its building is going up in town: come and see it on the network map.';
   const hed = UI.hedley ? UI.hedley(lineNow ? 'ribbon' : 'cheer', 'ched') : '';
+  /* over par: the shortest route beside the player's own, so par teaches something (the station is cleared, so no secret) */
+  const best = S.kind === 'level' && n > par && !S.sol && !S.night ? UI.routeOf(d) : [];
+  const mine = S.history.filter((h, i) => typeof h === 'string' && isMove(h) && !S.fails[i]);
+  const route = best.length && best.length < n ? `<div class="route"><div><b>The shortest route: ${best.length} move${best.length === 1 ? '' : 's'}</b><ol>${best.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ol></div>
+    <details><summary>Your route: ${n} moves</summary><ol>${mine.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ol></details><p class="note">Looking around (status, log, diff, show) is always free: only moves count.</p></div>` : '';
   const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : 'off'}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" stroke-width="1.2"/></svg>`;
-  setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}</div></div></div>${S.kind === 'level' && UI.nightOffer ? UI.nightOffer(d) : ''}
+  setTimeout(() => UI.modal(`<div class="clear">${hed}<div class="cbody">${UI.hedSay ? UI.hedSay(`<p>${esc(say)}</p>`, 'cheer', 'cfig') : ''}<div class="ticket"><div class="stamp">${S.kind === 'yard' ? 'YARD CLEAR' : d.boss ? 'NETWORK CLEAR' : 'STATION CLEAR'}</div><h3>${esc(d.title)}</h3><div class="stars">${[1, 2, 3].map(i => star(i <= stars)).join('')}</div><div><span class="xp">+${xp} xp</span> · ${n} move${n === 1 ? '' : 's'}, par ${par}${S.sol ? ' · solution shown' : ''}</div>${learned ? `<div><b>What you can now explain</b><ul>${learned}</ul></div>` : ''}${route}</div></div></div>${S.kind === 'level' && UI.nightOffer ? UI.nightOffer(d) : ''}
     <div class="row">${S.kind === 'yard' ? `<button class="btn red" data-act="yard-next">Next puzzle</button>` : allNow && UI.finale ? '<button class="btn red" data-act="finale">See the finale</button>' : next ? `<button class="btn red" data-act="next" data-id="${next.id}">Next: ${esc(next.title)}</button>` : ''}<button class="btn" data-act="stay">Keep exploring here</button><button class="btn" data-act="map">Network map</button></div>`), 450);
 };
 

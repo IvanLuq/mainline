@@ -1044,3 +1044,8 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 }
 @keyframes askup{from{transform:translateY(36px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.askd{animation:none}}
+/* the clear ticket's shortest route, beside the player's own */
+.ticket .route{border-top:1px dashed var(--rule);padding-top:10px;margin-top:4px;display:grid;gap:6px}
+.ticket .route ol{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
+.ticket .route summary{cursor:pointer;font-weight:600;padding:8px 0;list-style-position:inside}
+.ticket .route .note{margin:0;color:var(--muted);font-size:14px}
