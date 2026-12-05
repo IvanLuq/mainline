@@ -1,0 +1,342 @@
+/* Mainline: the network map, the freight yard, rapid fire and the field guide. */
+{
+const ML = window.ML, UI = ML.UI = ML.UI || {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const strip = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const BL = () => window.BL_CONTENT;
+const LINE = id => ML.LINES.find(l => l.id === id) || { id, name: id, color: '#5b6670', code: '?' };
+const lvOf = id => ML.LEVELS.filter(l => l.line === id);
+const S = () => UI.S;
+const wrap = (text, n, max = 2) => {
+  const out = []; let cur = '';
+  for (const w of String(text).split(' ')) { if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+  if (cur) out.push(cur);
+  if (out.length > max) { out.length = max; out[max - 1] = out[max - 1].replace(/\s*\S*$/, '') + '…'; }
+  return out;
+};
+UI.TOPIC = { init: 'git init', identity: 'git config', stage: 'git add', 'first-commit': 'git commit', diff: 'git diff', restore: 'git restore', ignore: '.gitignore', history: 'git log', 'mv-rm': 'git mv · git rm',
+  branch: 'git switch -c', 'branch-commit': 'commit on a branch', 'ff-merge': 'fast-forward', 'three-way': 'three-way merge', conflict: 'merge conflicts', 'branch-cleanup': 'branch -d · -m', detached: 'detached HEAD', relative: 'HEAD~2 · main^2',
+  amend: 'commit --amend', rebase: 'git rebase', 'rebase-conflict': 'rebase conflicts', squash: 'rebase -i: squash', drop: 'rebase -i: drop', 'cherry-pick': 'git cherry-pick',
+  'reset-soft': 'reset --soft', 'reset-hard': 'reset --hard', revert: 'git revert', stash: 'git stash', reflog: 'git reflog', bisect: 'git bisect', blame: 'git blame', 'alias-tag': 'aliases · tags',
+  clone: 'git clone', push: 'git push', 'fetch-pull': 'fetch · pull', rejected: 'pull --rebase', upstream: 'push -u', 'remote-add': 'git remote add', 'force-lease': '--force-with-lease',
+  issue: 'gh issue', 'pull-request': 'pull requests', review: 'code review', strategies: 'merge · squash · rebase', 'ci-fail': 'Actions CI', fork: 'forks', 'sync-fork': 'sync a fork', release: 'tags · releases', 'rush-hour': 'everything at once' };
+const topic = l => UI.TOPIC[l.id] || '';
+const levelCode = l => LINE(l.line).code + (lvOf(l.line).indexOf(l) + 1);
+UI.levelCode = levelCode;
+
+/* ================= network map ================= */
+UI.nextLevel = () => ML.LEVELS.find(l => !S().profile.done[l.id]);
+const BADGES = [
+  ['first', 'First station', 'Make your first commit', p => !!p.done['first-commit'], '#0057b8'],
+  ['basics', 'Snapshot taker', 'Clear the Snapshots line', p => lvOf('basics').every(l => p.done[l.id]), '#0057b8'],
+  ['branches', 'Line builder', 'Clear the Branches line', p => lvOf('branches').every(l => p.done[l.id]), '#00a651'],
+  ['rewrite', 'Time tailor', 'Clear Rewriting history', p => lvOf('rewrite').every(l => p.done[l.id]), '#8e3fa8'],
+  ['undo', 'Safety net', 'Clear Undo & rescue', p => lvOf('undo').every(l => p.done[l.id]), '#f39200'],
+  ['pro', 'Detective', 'Clear the Pro toolkit', p => lvOf('pro').every(l => p.done[l.id]), '#7a5c3e'],
+  ['remote', 'Long-distance', 'Clear the Remotes line', p => lvOf('remote').every(l => p.done[l.id]), '#00a0b0'],
+  ['github', 'Collaborator', 'Clear GitHub collaboration', p => lvOf('github').every(l => p.done[l.id]), '#e4007c'],
+  ['perfect', 'Perfectionist', 'Earn three stars on ten stations', p => Object.values(p.done).filter(d => d.stars === 3).length >= 10, '#e4002b'],
+  ['quiz', 'Quick draw', 'Score 2,000 in one rapid-fire round', p => p.quiz.best >= 2000, '#14161a'],
+  ['streak', 'On a roll', 'Answer 10 in a row correctly', p => p.quiz.streakBest >= 10, '#14161a'],
+  ['yard', 'Yard master', 'Solve 5 freight yard puzzles', p => p.yard.solved >= 5, '#5b6670'],
+  ['all', 'Network controller', 'Clear every station on the map', p => ML.LEVELS.every(l => p.done[l.id]), '#e4002b']
+];
+UI.badges = () => BADGES.map(([id, name, how, test, color]) => ({ id, name, how, color, got: (() => { try { return test(S().profile); } catch (e) { return false; } })() }));
+UI.checkBadges = function (before) {
+  const now = UI.badges();
+  for (const b of now) if (b.got && before && !before.find(x => x.id === b.id).got) UI.flash(`Badge earned: ${b.name}`);
+};
+UI.flash = function (text) {
+  const t = document.createElement('div'); t.className = 'toast pass'; t.innerHTML = `<i></i><span>${esc(text)}</span>`;
+  const box = S().screen === 'play' ? $('#toasts') : document.body;
+  if (box === document.body) { t.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:30'; }
+  box.appendChild(t); setTimeout(() => t.remove(), 5000);
+};
+
+function stationSvg(l, i, x, y, L, dir, chars, next, P) {
+  const d = P.done[l.id], isNext = next && next.id === l.id;
+  let g = `<g class="stn" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? `, cleared, ${d.stars} of 3 stars` : isNext ? ', next station' : ''}`)}">`;
+  g += `<rect x="${x - 40}" y="${y - 22}" width="80" height="44" fill="transparent"/>`;
+  if (isNext) g += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#e4002b" stroke-width="3" class="pulse"/>`;
+  if (l.boss) g += `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="9" fill="${d ? L.color : 'var(--bg)'}" stroke="var(--ink)" stroke-width="4.5" class="o"/>`;
+  else g += `<circle cx="${x}" cy="${y}" r="12" fill="${d ? L.color : 'var(--bg)'}" stroke="${d ? 'var(--ink)' : L.color}" stroke-width="${d ? 3.5 : 5}" class="o"/>`;
+  if (d) g += `<path d="M${x - 5} ${y}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (isNext) g += `<circle cx="${x}" cy="${y}" r="5.5" fill="#e4002b"/>`;
+  const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>` : '';
+    if (dir === 'down') {
+    if (st) g += `<text x="${x}" y="${y + 30}" text-anchor="middle" style="font-size:13px">${st}</text>`;
+    lines.forEach((t, k) => { g += `<text x="${x}" y="${y + 47 + k * 16}" text-anchor="middle">${esc(t)}</text>`; });
+    g += `<text x="${x}" y="${y + 47 + lines.length * 16}" text-anchor="middle" class="tp">${esc(topic(l))}</text>`;
+  } else {
+    if (st) g += `<text x="${x}" y="${y - 22}" text-anchor="middle" style="font-size:13px">${st}</text>`;
+    g += `<text x="${x}" y="${y - 37}" text-anchor="middle" class="tp">${esc(topic(l))}</text>`;
+    lines.slice().reverse().forEach((t, k) => { g += `<text x="${x}" y="${y - 53 - k * 16}" text-anchor="middle">${esc(t)}</text>`; });
+  }
+  return g + '</g>';
+}
+UI.renderMap = function () {
+  const P = S().profile, svg = $('#net'), box = $('.netwrap'), next = UI.nextLevel();
+  const Wd = Math.max(300, box.clientWidth || 1000);
+  /* the next card */
+  const cur = S().kind && S().w && !S().completed && S().level ? S().level : null;
+  if (next) {
+    const L = LINE(next.line), first = strip(next.brief).split(/(?<=[.!?])\s/)[0];
+    $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span style="font-size:15px"><code>${esc(topic(next))}</code> ${esc(first)}</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}</div>`;
+  } else {
+    $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button></div>`;
+  }
+  /* the map */
+  let s = '', W, H;
+  if (Wd >= 720) {
+    const G = 200, maxN = Math.max(...ML.LINES.map(L => lvOf(L.id).length));
+    const step = Math.max(96, Math.min(136, (Wd - G - 30) / maxN)), alt = step < 124, rowH = alt ? 200 : 140;
+    W = Math.max(Wd, G + step * maxN + 20); H = ML.LINES.length * rowH + 16;
+    ML.LINES.forEach((L, li) => {
+      const lv = lvOf(L.id), y = 8 + li * rowH + rowH / 2, done = lv.filter(l => P.done[l.id]).length;
+      const nm = wrap(L.name, 13);
+      s += `<g><circle cx="24" cy="${y}" r="18" fill="${L.color}"/><text x="24" y="${y + 6}" text-anchor="middle" class="ln" style="fill:#fff">${L.code}</text>`;
+      nm.forEach((t, k) => { s += `<text x="52" y="${y - 4 - (nm.length - 1) * 9 + k * 18}" class="ln">${esc(t)}</text>`; });
+      s += `<text x="52" y="${y + 14 + (nm.length - 1) * 9}" class="sub">${done} of ${lv.length} cleared</text></g>`;
+      const x0 = G + step / 2, x1 = x0 + (lv.length - 1) * step;
+      s += `<path d="M${G - 16} ${y}H${x1 + 22}" stroke="${L.color}" stroke-width="10" stroke-linecap="round"/>`;
+      lv.forEach((l, i) => { s += stationSvg(l, i, x0 + i * step, y, L, alt && i % 2 ? 'up' : 'down', Math.floor((alt ? step * 2 - 14 : step - 8) / 7.3), next, P); });
+    });
+  } else {
+    W = Wd; let y = 26; const lx = 30, chars = Math.floor((W - 70 - 56) / 7.6);
+    ML.LINES.forEach(L => {
+      const lv = lvOf(L.id), done = lv.filter(l => P.done[l.id]).length;
+      s += `<circle cx="${lx - 6}" cy="${y}" r="16" fill="${L.color}"/><text x="${lx - 6}" y="${y + 6}" text-anchor="middle" class="ln" style="fill:#fff">${L.code}</text><text x="${lx + 20}" y="${y + 6}" class="ln">${esc(L.name)}</text><text x="${W - 8}" y="${y + 5}" text-anchor="end" class="sub">${done}/${lv.length}</text>`;
+      y += 40;
+      s += `<path d="M${lx} ${y - 14}V${y + (lv.length - 1) * 50 + 14}" stroke="${L.color}" stroke-width="10" stroke-linecap="round"/>`;
+      lv.forEach((l, i) => {
+        const d = P.done[l.id], isNext = next && next.id === l.id, yy = y + i * 50;
+        s += `<g class="stn" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? ', cleared' : ''}`)}"><rect x="0" y="${yy - 24}" width="${W}" height="48" fill="transparent"/>`;
+        if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="15" fill="none" stroke="#e4002b" stroke-width="3" class="pulse"/>`;
+        s += l.boss ? `<rect x="${lx - 14}" y="${yy - 14}" width="28" height="28" rx="8" fill="${d ? L.color : 'var(--bg)'}" stroke="var(--ink)" stroke-width="4.5" class="o"/>` : `<circle cx="${lx}" cy="${yy}" r="11" fill="${d ? L.color : 'var(--bg)'}" stroke="${d ? 'var(--ink)' : L.color}" stroke-width="${d ? 3.5 : 5}" class="o"/>`;
+        if (d) s += `<path d="M${lx - 5} ${yy}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+        if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="5" fill="#e4002b"/>`;
+        s += `<text x="${lx + 26}" y="${yy - 1}">${esc(wrap(l.title, chars, 1)[0])}</text><text x="${lx + 26}" y="${yy + 15}" class="tp">${esc(topic(l))}</text>`;
+        if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan></text>`;
+        else if (isNext) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" class="sub" style="fill:#e4002b">next</text>`;
+        s += '</g>';
+      });
+      y += lv.length * 50 + 6;
+    });
+    H = y;
+  }
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+  /* legend & badges */
+  $('#legend').innerHTML = ML.LINES.map(L => { const lv = lvOf(L.id), d = lv.filter(l => P.done[l.id]), st = d.reduce((a, l) => a + P.done[l.id].stars, 0); return `<div class="lrow"><span class="bul" style="background:${L.color}">${L.code}</span><span>${esc(L.name)}</span><small>${st}/${lv.length * 3} ★</small><span class="bar"><i style="width:${Math.round(d.length / lv.length * 100)}%;background:${L.color}"></i></span></div>`; }).join('');
+  $('#badges').innerHTML = '<h3 style="flex-basis:100%;font-size:20px;margin-bottom:4px">Badges</h3>' + UI.badges().map(b => `<span class="badge${b.got ? ' got' : ''}" title="${esc(b.how)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${b.got ? b.color : 'none'}" stroke="${b.got ? 'var(--ink)' : 'var(--rule)'}" stroke-width="2.5"/>${b.got ? '<path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>${esc(b.name)}<small style="color:var(--muted)">${b.got ? '' : ' · ' + esc(b.how)}</small></span>`).join('');
+};
+function boardLevel(id) { const l = ML.LEVELS.find(x => x.id === id); if (!l) return; if (S().kind === 'level' && S().level && S().level.id === id && S().w && !S().completed) UI.show('play'); else UI.start(l, 'level'); }
+UI.boardLevel = boardLevel;
+$('#net').addEventListener('click', e => { const g = e.target.closest('.stn'); if (g) boardLevel(g.dataset.id); });
+$('#net').addEventListener('keydown', e => { const g = e.target.closest('.stn'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); boardLevel(g.dataset.id); } });
+$('#nextcard').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.level) boardLevel(b.dataset.level);
+  if (b.hasAttribute('data-resume')) UI.show('play');
+  if (b.dataset.go2) UI.show(b.dataset.go2);
+});
+
+/* ================= freight yard ================= */
+const YARD = [[1, 'Shunting', 'One change to spot and make. A warm-up.'], [2, 'Freight', 'Two changes. Sometimes on the same line.'], [3, 'Express', 'Three changes. The order you make them in matters.'], [4, 'Night freight', 'Four changes. Plan before you type.']];
+UI.renderYard = function () {
+  const P = S().profile, cur = S().kind === 'yard' && S().w && !S().completed ? S().level : null;
+  $('#s-yard').innerHTML = `<div class="ywrap"><div class="qtop"><div><h2>Freight yard</h2><p class="lede">Endless shunting puzzles. Your yard starts in one layout and the target drawing shows how the lines must end up. Get there with <code>merge</code>, <code>rebase</code>, <code>cherry-pick</code>, <code>reset</code> and <code>branch</code>, in as few moves as you can.</p></div><div class="qstats"><span><b>${P.yard.solved}</b>puzzles solved</span></div></div>
+    ${cur ? `<p><button class="btn red" data-resume>Resume ${esc(cur.title)}</button></p>` : ''}
+    <div class="ycards">${YARD.map(([n, t, d]) => `<button class="ycard" data-ops="${n}"><b>${t}</b><small>${n} change${n > 1 ? 's' : ''} · ${[0, 45, 75, 105, 135][n]} xp and up</small><span>${d}</span></button>`).join('')}</div>
+    <h3 style="margin:28px 0 8px;font-size:22px">Shunting moves</h3>
+    <table class="reftab"><tbody>
+      <tr><td><code>git merge &lt;line&gt;</code></td><td>Joins another line into the one you are on. A fast-forward just slides your branch along; otherwise a junction (merge commit) appears.</td></tr>
+      <tr><td><code>git merge --no-ff &lt;line&gt;</code></td><td>Always builds a junction, even when a fast-forward was possible.</td></tr>
+      <tr><td><code>git rebase &lt;line&gt;</code></td><td>Lifts the stations of your line and rebuilds them on top of another line. Old stations become ghosts.</td></tr>
+      <tr><td><code>git cherry-pick &lt;station&gt;</code></td><td>Copies one station onto your line. Name it by line and distance: <code>east~1</code>.</td></tr>
+      <tr><td><code>git reset --hard HEAD~1</code></td><td>Pulls your line back one station.</td></tr>
+      <tr><td><code>git branch &lt;name&gt; &lt;where&gt;</code></td><td>Opens a new line starting at any station. <code>git switch</code> moves you between lines.</td></tr>
+    </tbody></table></div>`;
+};
+UI.newPuzzle = function (ops) {
+  ops = ops || (S().level && S().level.ops) || S().profile.yard.ops || 2; S().profile.yard.ops = ops;
+  const seed = 1 + Math.floor(Math.random() * 99998);
+  UI.start(ML.puzzle(seed, ops), 'yard');
+};
+$('#s-yard').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ops) UI.newPuzzle(+b.dataset.ops); if (b.hasAttribute('data-resume')) UI.show('play'); });
+
+/* ================= rapid fire ================= */
+const Q = UI.Q = { phase: 'menu', line: 'all', tier: 0, mode: 'sprint', pool: [], cur: null, score: 0, streak: 0, best: 0, right: 0, answered: 0, wrong: [], left: 60000, lock: false, picked: null, typed: '', ok: null, xp: 0, newBest: false };
+const TIERS = [[0, 'Mixed'], [1, 'Basics'], [2, 'Working knowledge'], [3, 'Expert']];
+const mult = () => Q.streak >= 10 ? 4 : Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1;
+const norm = s => String(s).trim().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/'/g, '"').replace(/\s+/g, ' ').replace(/[.;]$/, '').toLowerCase();
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function quizPool() {
+  let p = BL().quiz.filter(q => (Q.line === 'all' || q.line === Q.line) && (!Q.tier || q.tier === Q.tier));
+  if (p.length < 5) p = BL().quiz.filter(q => Q.line === 'all' || q.line === Q.line);
+  return p;
+}
+function quizStart() {
+  Object.assign(Q, { phase: 'run', pool: shuffle(quizPool()), score: 0, streak: 0, best: 0, right: 0, answered: 0, wrong: [], left: 60000, lock: false, xp: 0, newBest: false });
+  if (Q.mode === 'practice') Q.pool = Q.pool.slice(0, 12);
+  quizNext();
+}
+function quizNext() {
+  if (!Q.pool.length) return quizOver();
+  const q = Q.pool.shift();
+  Q.cur = q.type === 'choice' ? Object.assign({}, q, { order: shuffle(q.choices.map((c, i) => i)) }) : q;
+  Q.lock = false; Q.picked = null; Q.typed = ''; Q.ok = null;
+  UI.renderQuiz();
+}
+function quizAnswer(ok, picked, typed) {
+  if (Q.lock) return;
+  Q.lock = true; Q.ok = ok; Q.picked = picked; Q.typed = typed || ''; Q.answered++;
+  const q = Q.cur;
+  if (ok) { Q.score += (q.type === 'type' ? 150 : 100) * mult() + (Q.mode === 'sprint' ? 0 : 0); Q.streak++; Q.right++; Q.best = Math.max(Q.best, Q.streak); }
+  else { Q.streak = 0; Q.wrong.push({ q, typed: Q.typed, picked }); }
+  UI.renderQuiz();
+  if (ok && Q.mode === 'sprint') setTimeout(() => { if (Q.phase === 'run' && Q.cur === q) quizNext(); }, 750);
+}
+function quizOver() {
+  const P = S().profile, before = UI.badges();
+  Q.phase = 'over';
+  Q.xp = Q.mode === 'sprint' ? Math.min(250, Math.round(Q.score / 40)) : Q.right * 5;
+  Q.newBest = Q.mode === 'sprint' && Q.score > (P.quiz.best || 0);
+  P.quiz.rounds++; P.quiz.right += Q.right; P.quiz.answered += Q.answered; P.quiz.streakBest = Math.max(P.quiz.streakBest || 0, Q.best);
+  if (Q.mode === 'sprint') P.quiz.best = Math.max(P.quiz.best || 0, Q.score);
+  UI.addXP(Q.xp); UI.save(); UI.checkBadges(before);
+  UI.renderQuiz();
+}
+UI.renderQuiz = function () {
+  const P = S().profile, box = $('#s-quiz');
+  if (Q.phase === 'menu') {
+    const n = quizPool().length, acc = P.quiz.answered ? Math.round(P.quiz.right / P.quiz.answered * 100) + '%' : '–';
+    box.innerHTML = `<div class="qwrap"><div class="qtop"><div><h2>Rapid fire</h2><p class="lede" style="max-width:52ch">Sixty seconds on the clock. Answer right three, six and ten times in a row to raise the multiplier to ×2, ×3 and ×4. Typed commands score more than picks.</p></div>
+      <div class="qstats"><span><b>${P.quiz.best || 0}</b>best score</span><span><b>${P.quiz.streakBest || 0}</b>best streak</span><span><b>${acc}</b>accuracy</span></div></div>
+      <h3 style="font-size:18px;margin-top:14px">Topic</h3><div class="opts" data-k="line"><button data-v="all" class="${Q.line === 'all' ? 'on' : ''}">Everything</button>${ML.LINES.map(L => `<button data-v="${L.id}" class="${Q.line === L.id ? 'on' : ''}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${L.color};margin-right:6px"></span>${esc(L.name)}</button>`).join('')}</div>
+      <h3 style="font-size:18px">Level</h3><div class="opts" data-k="tier">${TIERS.map(([v, t]) => `<button data-v="${v}" class="${Q.tier === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <h3 style="font-size:18px">Mode</h3><div class="opts" data-k="mode"><button data-v="sprint" class="${Q.mode === 'sprint' ? 'on' : ''}">60-second sprint</button><button data-v="practice" class="${Q.mode === 'practice' ? 'on' : ''}">Practice: 12 questions, no clock</button></div>
+      <p style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px"><button class="go" data-q="start">Start the clock</button><span style="color:var(--muted)">${n} questions in this set. Keys 1 to 4 pick an answer, Enter moves on.</span></p></div>`;
+    return;
+  }
+  if (Q.phase === 'over') {
+    const acc = Q.answered ? Math.round(Q.right / Q.answered * 100) : 0;
+    box.innerHTML = `<div class="qwrap"><div class="ticket" style="border:2px solid var(--ink);border-radius:14px;padding:20px">${Q.newBest ? '<div class="stamp">NEW BEST</div>' : ''}<h3>${Q.mode === 'sprint' ? 'Time!' : 'Practice done'}</h3>
+      <div class="qstats" style="margin:10px 0"><span><b>${Q.score}</b>score</span><span><b>${Q.right}/${Q.answered}</b>right (${acc}%)</span><span><b>${Q.best}</b>best streak</span><span><b class="xp">+${Q.xp}</b>xp</span></div></div>
+      <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-q="start">Go again</button><button class="btn" data-q="menu">Change topic</button></p>
+      ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${esc(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;
+    return;
+  }
+  const q = Q.cur, L = LINE(q.line), pct = Q.mode === 'sprint' ? Math.max(0, Q.left / 600) : (Q.answered / (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))) * 100;
+  let body;
+  if (q.type === 'choice') {
+    body = `<div class="choices">${q.order.map((ci, k) => { const cls = Q.lock ? (ci === q.answer ? 'right' : ci === Q.picked ? 'wrong' : '') : ''; return `<button data-ci="${ci}" class="${cls}"${Q.lock ? ' disabled' : ''}><span>${k + 1}</span><span>${esc(q.choices[ci])}</span></button>`; }).join('')}</div>`;
+  } else {
+    body = `<form class="qtype" id="qform" autocomplete="off"><input id="qin" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Your command" placeholder="type the command" value="${esc(Q.typed)}"${Q.lock ? ' disabled' : ''}><button class="btn pri"${Q.lock ? ' disabled' : ''}>Check</button>${Q.lock ? '' : '<button type="button" class="btn" data-q="skip">Skip</button>'}</form>`;
+  }
+  const fb = Q.lock ? `<div class="explain" style="border-left:4px solid ${Q.ok ? 'var(--green)' : 'var(--red)'}"><b>${Q.ok ? 'Right.' : 'Not quite.'}</b> ${q.type === 'type' && !Q.ok ? `One answer: <code>${esc(q.accept[0])}</code>. ` : ''}${esc(q.explain)}${!Q.ok || Q.mode === 'practice' ? `<div style="margin-top:10px"><button class="btn pri" data-q="next">${Q.pool.length ? 'Next question' : 'See results'}</button></div>` : ''}</div>` : '';
+  box.innerHTML = `<div class="qwrap"><div class="qtop"><div class="qstats"><span><b>${Q.score}</b>score</span><span><b>×${mult()}</b>${Q.streak} in a row</span><span><b>${Q.mode === 'sprint' ? Math.ceil(Q.left / 1000) + 's' : Q.answered + 1 + '/' + (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))}</b>${Q.mode === 'sprint' ? 'left' : 'question'}</span></div><button class="btn" data-q="end">End round</button></div>
+    <div class="qbar"><i id="qtime" style="width:${pct}%"></i></div>
+    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${esc(q.q)}</p>${body}${fb}</div></div>`;
+  if (q.type === 'type' && !Q.lock) setTimeout(() => { const i = $('#qin'); if (i) i.focus(); }, 20);
+  if (Q.lock) setTimeout(() => { const n = box.querySelector('[data-q="next"]'); if (n) n.focus(); }, 20);
+};
+$('#s-quiz').addEventListener('click', e => {
+  const o = e.target.closest('.opts button'); if (o) { const k = o.parentNode.dataset.k; Q[k] = k === 'tier' ? +o.dataset.v : o.dataset.v; UI.renderQuiz(); return; }
+  const c = e.target.closest('[data-ci]'); if (c && !Q.lock) { quizAnswer(+c.dataset.ci === Q.cur.answer, +c.dataset.ci); return; }
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const a = b.dataset.q;
+  if (a === 'start') quizStart();
+  if (a === 'menu') { Q.phase = 'menu'; UI.renderQuiz(); }
+  if (a === 'next') quizNext();
+  if (a === 'skip') quizAnswer(false, null, '');
+  if (a === 'end') { if (Q.answered) quizOver(); else { Q.phase = 'menu'; UI.renderQuiz(); } }
+});
+$('#s-quiz').addEventListener('submit', e => { e.preventDefault(); const v = $('#qin').value; if (!v.trim() || Q.lock) return; const ok = Q.cur.accept.some(a => norm(a) === norm(v)); quizAnswer(ok, null, v.trim()); });
+document.addEventListener('keydown', e => {
+  if (S().screen !== 'quiz' || Q.phase !== 'run' || !$('#modal').hidden) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (!Q.lock && Q.cur.type === 'choice' && /^[1-4]$/.test(e.key)) { const ci = Q.cur.order[+e.key - 1]; if (ci != null) { e.preventDefault(); quizAnswer(ci === Q.cur.answer, ci); } }
+  else if (Q.lock && e.key === 'Enter' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); quizNext(); }
+});
+let qlast = performance.now();
+setInterval(() => {
+  const t = performance.now(), dt = t - qlast; qlast = t;
+  if (Q.phase !== 'run' || Q.mode !== 'sprint' || Q.lock || S().screen !== 'quiz' || document.hidden || !$('#modal').hidden) return;
+  Q.left -= dt;
+  const bar = $('#qtime'); if (bar) bar.style.width = Math.max(0, Q.left / 600) + '%';
+  const sec = document.querySelector('#s-quiz .qstats span:nth-child(3) b'); if (sec) sec.textContent = Math.max(0, Math.ceil(Q.left / 1000)) + 's';
+  if (Q.left <= 0) quizOver();
+}, 100);
+
+/* ================= field guide ================= */
+const GS = UI.GS = { tab: 'concepts', card: null, q: '' };
+const practised = id => ML.LEVELS.some(l => (l.learn || []).includes(id) && S().profile.done[l.id]);
+const matches = (c, q) => !q || [c.title, c.summary, strip(c.body), (c.commands || []).join(' ')].join(' ').toLowerCase().includes(q);
+UI.renderGuide = function () {
+  const box = $('#s-guide');
+  if (!GS.card) GS.card = BL().cards[0].id;
+  box.innerHTML = `<div class="gwrap"><div class="gtop"><div><h2>Field guide</h2><p class="lede" style="margin-top:4px">${BL().cards.length} concepts and ${BL().commands.length} commands, each with the mistake people make most.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="opts" style="margin:0" role="tablist"><button data-gt="concepts" class="${GS.tab === 'concepts' ? 'on' : ''}">Concepts</button><button data-gt="ref" class="${GS.tab === 'ref' ? 'on' : ''}">Command reference</button></div>
+    <input type="search" id="gq" placeholder="Search: rebase, upstream, stash…" value="${esc(GS.q)}" aria-label="Search the field guide"></div></div>
+    <div id="gbody"></div></div>`;
+  guideBody();
+};
+function guideBody() {
+  const q = GS.q.trim().toLowerCase(), el = $('#gbody'); if (!el) return;
+  if (GS.tab === 'ref') {
+    const groups = [...new Set(BL().commands.map(c => c.group))];
+    const hit = c => !q || [c.cmd, c.desc, c.example, (c.flags || []).map(f => f.join(' ')).join(' ')].join(' ').toLowerCase().includes(q);
+    el.innerHTML = `<div class="scroll"><table class="reftab"><thead><tr><th>Command</th><th>What it does</th><th>Flags worth knowing</th></tr></thead><tbody>${groups.map(g => { const list = BL().commands.filter(c => c.group === g && hit(c)); return list.length ? `<tr><th colspan="3" style="padding-top:18px;font:700 18px 'Barlow Semi Condensed',sans-serif;color:var(--ink)">${esc(g)}</th></tr>` + list.map(c => `<tr><td><code>${esc(c.cmd)}</code></td><td>${esc(c.desc)}<div class="fl" style="margin-top:4px"><code>${esc(c.example)}</code></div></td><td class="fl">${(c.flags || []).map(f => `<div><code>${esc(f[0])}</code> ${esc(f[1])}</div>`).join('')}</td></tr>`).join('') : ''; }).join('') || '<tr><td colspan="3">Nothing matches that search.</td></tr>'}</tbody></table></div>`;
+    return;
+  }
+  const cards = BL().cards.filter(c => matches(c, q));
+  if (cards.length && !cards.find(c => c.id === GS.card)) GS.card = cards[0].id;
+  const lines = Object.keys(BL().lines);
+  el.innerHTML = `<div class="gcols"><nav class="glist" aria-label="Concepts">${lines.map(id => { const list = cards.filter(c => c.line === id); return list.length ? `<h4><i style="background:${LINE(id).color}"></i>${esc(BL().lines[id])}</h4>` + list.map(c => `<button data-card="${c.id}" class="${c.id === GS.card ? 'on' : ''}"><span>${esc(c.title)}</span>${practised(c.id) ? '<small title="Practised in a station">✓</small>' : ''}</button>`).join('') : ''; }).join('') || '<p>Nothing matches that search.</p>'}</nav>
+    <article class="gcard" id="gcard">${cards.length ? '' : ''}</article></div>`;
+  if (cards.length) cardInto($('#gcard'), BL().cards.find(c => c.id === GS.card), true);
+  else $('#gcard').innerHTML = '<p>Try another word, or clear the search.</p>';
+}
+function cardHtml(c, full) {
+  const L = LINE(c.line), lv = ML.LEVELS.filter(l => (l.learn || []).includes(c.id));
+  const all = BL().cards, i = all.indexOf(c);
+  return `<div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${L.color};font-weight:700">● ${esc(BL().lines[c.line] || L.name)}</span></div>
+    <h3>${esc(c.title)}</h3><p class="sum">${esc(c.summary)}</p><div class="body">${c.body}</div>
+    ${c.commands && c.commands.length ? `<div class="cmds">${c.commands.map(x => `<code>${esc(x)}</code>`).join('')}</div>` : ''}
+    ${c.pitfall ? `<div class="pit"><b>Common mistake.</b> ${c.pitfall}</div>` : ''}
+    ${c.demo ? `<div class="demo"><div><h5>Before</h5><div class="mini"><svg data-demo="before"></svg></div><div class="cm">${c.demo.before.map(esc).join('<br>')}</div></div><span class="ar" aria-hidden="true">→</span><div><h5>After</h5><div class="mini"><svg data-demo="after"></svg></div><div class="cm">${c.demo.after.map(esc).join('<br>')}</div></div></div>` : ''}
+    ${lv.length ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Practise it:</b>${lv.map(l => `<button class="btn" data-level="${l.id}"><span style="color:${LINE(l.line).color};font-weight:700">${levelCode(l)}</span> ${esc(l.title)}${S().profile.done[l.id] ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+    ${full ? `<div style="margin-top:18px;display:flex;justify-content:space-between;gap:8px">${i > 0 ? `<button class="btn" data-card="${all[i - 1].id}">← ${esc(all[i - 1].title)}</button>` : '<span></span>'}${i < all.length - 1 ? `<button class="btn" data-card="${all[i + 1].id}">${esc(all[i + 1].title)} →</button>` : ''}</div>` : ''}`;
+}
+function cardInto(el, c, full) { el.innerHTML = cardHtml(c, full); if (c.demo) demo(c, el); }
+function demo(c, el) {
+  const w = new ML.World({ instant: true, salt: 'demo-' + c.id });
+  w.gconfig['user.name'] = 'You'; w.gconfig['user.email'] = 'you@example.com';
+  w.mkdir('~/demo'); w.shell.cwd = '~/demo';
+  const draw = which => { const svg = el.querySelector(`[data-demo="${which}"]`); const r = w.shell.repo; ML.graph.draw(svg, r && r.initialized ? r : null, { mini: true, noAnim: true, minH: 90 }); if (!svg.querySelector('.st')) svg.innerHTML += `<text x="50%" y="50%" text-anchor="middle" style="font:13px Barlow,sans-serif;fill:var(--muted)">no commits yet</text>`; };
+  const run = list => { for (const x of list) { try { w.shell.run(x); } catch (e) { /* demo step skipped */ } } };
+  try { run(c.demo.before); draw('before'); run(c.demo.after); draw('after'); } catch (e) { console.warn('demo failed', c.id, e); }
+}
+UI.cardModal = function (id) {
+  const c = BL().cards.find(x => x.id === id); if (!c) return;
+  UI.modal(`<div class="gcard" style="border:0;padding:0" id="mcard"></div><div class="row"><button class="btn" data-act="guide" data-id="${c.id}">Open in the field guide</button><button class="btn pri" data-act="close">Back to the terminal</button></div>`);
+  cardInto($('#mcard'), c, false);
+};
+UI.openGuide = function (key) {
+  key = String(key).trim();
+  const cmd = BL().commands.find(c => c.cmd === key) || BL().commands.find(c => key.startsWith(c.cmd + ' '));
+  const rel = BL().cards.filter(c => (c.commands || []).some(x => x === key || x.startsWith(key + ' '))).slice(0, 4);
+  if (!cmd && !rel.length) { UI.helpModal(); return; }
+  UI.modal(`${cmd ? `<h3 class="mono" style="font-size:24px">${esc(cmd.cmd)}</h3><p style="font-size:17px">${esc(cmd.desc)}</p><p><code>${esc(cmd.example)}</code></p>${(cmd.flags || []).length ? `<table class="reftab"><tbody>${cmd.flags.map(f => `<tr><td><code>${esc(f[0])}</code></td><td>${esc(f[1])}</td></tr>`).join('')}</tbody></table>` : ''}` : `<h3>${esc(key)}</h3>`}
+    ${rel.length ? `<h4 style="margin-top:14px">Related concepts</h4><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${rel.map(c => `<button class="btn" data-act="card" data-id="${c.id}">${esc(c.title)}</button>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn pri" data-act="close">Back to the terminal</button></div>`);
+};
+$('#s-guide').addEventListener('click', e => {
+  const t = e.target.closest('[data-gt]'); if (t) { GS.tab = t.dataset.gt; UI.renderGuide(); return; }
+  const c = e.target.closest('[data-card]'); if (c) { GS.card = c.dataset.card; guideBody(); const g = $('#gcard'); if (g && matchMedia('(max-width: 860px)').matches) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); else $('#s-guide').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const l = e.target.closest('[data-level]'); if (l) boardLevel(l.dataset.level);
+});
+$('#s-guide').addEventListener('input', e => { if (e.target.id === 'gq') { GS.q = e.target.value; guideBody(); } });
+}

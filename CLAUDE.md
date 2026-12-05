@@ -1,0 +1,33 @@
+# Mainline (Git learning game): notes for Claude
+
+Read README.md first: features, file map, mechanics, level format.
+
+## Commands
+
+- `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable). Run after any engine, level or puzzle change.
+- `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js` or `index.html`.
+- `npm run build`: regenerates `dist/mainline.html` (single-file build). Run before committing, or the single file goes stale.
+- `node tests/levels.test.js <levelId>` with `V=1` prints the full terminal transcript of one level.
+
+## Architecture rules
+
+- No framework, no bundler, no dependencies. Classic scripts load in the order listed in `index.html` and share `window.ML`. Keep it that way: the game must open from `file://` by double-click.
+- The engine (`core`, `repo`, `history`, `inspect`, `remote`, `world`, `gh`, `levels*`, `runner`, `puzzles`, `content`) must stay DOM-free: tests load it in Node through `tests/load.js`.
+- The UI (`graph.js`, `modes.js`, `app.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
+- Determinism matters. Hashes come from content plus a sequence number, and time comes from the virtual clock (`w.fakeNow` in the game, `instant` mode in tests). Do not add `Date.now()` or `Math.random()` to the engine (`World.now()` is the one place time is read), or undo and restore stop reproducing the same state. Puzzles use their own seeded generator.
+- Every player action that changes the world must go through `UI.record(step)` so undo and restore can replay it.
+- Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
+
+## Design rules
+
+- The idea is a transit map. Signal red `#e4002b` is HEAD and "you are here". Main line blue is `#0057b8`. Line colours: basics `#0057b8`, branches `#00a651`, rewrite `#8e3fa8`, undo `#f39200`, pro `#7a5c3e`, remote `#00a0b0`, github `#e4007c`.
+- Fonts: Barlow Semi Condensed for headings, Barlow for text, JetBrains Mono for the terminal and code.
+- Light and dark themes come from `light-dark()` variables in `css/app.css`. Check both.
+- No text below 13 px, controls at least 40–44 px tall, nothing wider than a 360 px screen. Layout breakpoints are 1180, 860 and 600 px.
+- No emoji icons. No imitation of GitHub's branding: name only, own design.
+- Never use the browser's dialogs (`alert`, `confirm`, `prompt`): the game has its own modal (`UI.modal`).
+- Escape any text that goes into HTML (`esc()` in `app.js` and `modes.js`).
+
+## Content voice
+
+Plain English, short sentences, second person. Briefs say what is happening and what to do; hints escalate from a nudge to the exact command; goals are checkable statements.

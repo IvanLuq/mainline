@@ -1,0 +1,104 @@
+// Plays every level's official solution through the real interface, in headless Google Chrome.
+// Usage: node tests/ui.test.mjs [levelId]
+// Needs Node 22 or later (global WebSocket) and Google Chrome. Set CHROME=/path/to/chrome to use another browser binary.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const only = process.argv[2] || '';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const say = m => { if (process.env.DEBUG) console.error('· ' + m); };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+
+/* 1. a static server for the game folder */
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p === '/') p = '/index.html';
+  const f = path.join(root, p);
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/index.html`;
+
+/* 2. headless Chrome with the DevTools protocol */
+const CHROME = process.env.CHROME || ({
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+})[process.platform] || 'google-chrome';
+const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mainline-chrome-'));
+const dport = 9300 + Math.floor(Math.random() * 600);
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+chrome.on('error', e => { console.error(`Could not start Chrome at "${CHROME}". Set CHROME=/path/to/chrome.\n${e.message}`); process.exit(2); });
+const cleanup = () => { try { chrome.kill(); } catch (e) {} server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} };
+
+let up = false;
+for (let i = 0; i < 75 && !up; i++) { await sleep(200); try { await (await fetch(`http://127.0.0.1:${dport}/json/version`)).json(); up = true; } catch (e) {} }
+if (!up) { console.error('Chrome did not open its DevTools port.'); cleanup(); process.exit(2); }
+const target = await (await fetch(`http://127.0.0.1:${dport}/json/new?about:blank`, { method: 'PUT' })).json();
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+say('devtools connected');
+let id = 0; const pending = {}; const errors = [];
+ws.onmessage = ev => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pending[m.id]) { pending[m.id](m); delete pending[m.id]; return; }
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+};
+const send = (method, params = {}) => new Promise(res => { const i = ++id; pending[i] = res; ws.send(JSON.stringify({ id: i, method, params })); });
+const evaluate = async expr => {
+  const r = await send('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true, });
+  if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+  return r.result.result.value;
+};
+await send('Runtime.enable'); await send('Page.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url }); await sleep(1500);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
+/* 3. play each level the way a person would: typed commands, the editor, the rebase todo list */
+const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
+const results = [];
+for (const lid of ids) {
+  say(lid);
+  results.push(await evaluate(`
+  const UI = ML.UI, level = ML.LEVELS.find(l => l.id === ${JSON.stringify(lid)});
+  UI.close(); UI.start(level, 'level');
+  let err = '';
+  for (let st of level.solution) {
+    try {
+      if (typeof st === 'function') st = st(ML.goalCtx(UI.S.w, level));
+      if (typeof st === 'string') { UI.close(); UI.exec(st); }
+      else if (st.write) {
+        UI.exec('edit ' + st.write);
+        const ta = document.querySelector('#ed'); if (!ta) { err += ' editor did not open;'; break; }
+        ta.value = st.text; document.querySelector('[data-act=save]').click();
+      } else if (st.plan) {
+        if (!UI._todo) { err += ' rebase todo did not open;'; break; }
+        st.plan.forEach((p, i) => { const r = UI._todo.rows[i]; r.action = p[0]; if (p[1]) r.newMsg = p[1]; });
+        document.querySelector('[data-act=todo]').click();
+      } else if (st.wait) { for (let k = 0; k < 30; k++) { UI.S.w.fakeNow += 1000; UI.S.w.pump(); } UI.afterChange(); }
+    } catch (e) { err += ' ' + e.message; }
+  }
+  /* let CI and teammates finish, as the clock would while you watch */
+  for (let k = 0; k < 20 && !UI.S.completed; k++) { UI.S.w.fakeNow += 1000; UI.S.w.pump(); UI.afterChange(); }
+  const moves = UI.moves(), par = UI.parOf(level);
+  UI.close();
+  return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
+}
+
+let fails = 0;
+for (const r of results) {
+  if (!r.ok) fails++;
+  console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);
+}
+if (errors.length) { fails++; console.log('\nPage errors:\n' + errors.join('\n')); }
+console.log(fails ? `\n${fails} problem(s)` : `\nall ${results.length} levels clear through the interface, no page errors`);
+ws.close(); cleanup();
+process.exit(fails ? 1 : 0);

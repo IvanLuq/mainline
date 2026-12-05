@@ -1,0 +1,156 @@
+# Mainline: learn Git and GitHub by running the network
+
+A browser game that teaches Git and GitHub through real commands. Every commit is a station, every branch a coloured line, and the red marker is HEAD ("you are here"). You type `git` and `gh` commands into a terminal and the map redraws live.
+
+There is no server and no install. It is plain HTML, CSS and JavaScript, and it runs offline (only the Google Fonts need a connection; without one it falls back to system fonts).
+
+## What's in it
+
+- **47 levels on 7 lines**
+  - Snapshots: init, config, add, commit, diff, restore, .gitignore, log, mv/rm.
+  - Branches: switch, fast-forward and three-way merges, conflicts, branch cleanup, detached HEAD, `HEAD~2` and `main^2`.
+  - Rewriting history: amend, rebase, rebase conflicts, interactive squash and drop, cherry-pick.
+  - Undo & rescue: reset `--soft` and `--hard`, revert, stash, reflog.
+  - Pro toolkit: bisect, blame, aliases and tags.
+  - Remotes: clone, push, fetch and pull, rejected pushes, upstreams, `remote add`, `--force-with-lease`.
+  - GitHub collaboration: issues, pull requests, code review, merge strategies, failing CI, forks, syncing a fork, releases, and a final "rush hour" level.
+- **A simulated GitHub**
+  - Hosted repositories with issues and pull requests.
+  - CI runs that take a few seconds, and teammates who review, approve and push.
+  - Protected branches, forks, releases, and the three merge methods.
+  - A `gh` command line.
+- **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
+- **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
+- **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
+- **Sandbox:** free play with a GitHub repository. Buttons make a teammate push or open a pull request.
+- **Progress**
+  - Stars per level against par. Commands that only look around (`status`, `log`, `diff`…) are free.
+  - XP, ranks and badges.
+  - Undo, restart, hints and a solution you can reveal.
+  - Saved in the browser (localStorage, key `mainline.v1`).
+
+## Run it on your Mac
+
+Pick one:
+
+1. **Double-click `dist/mainline.html`.** The whole game is in that one file. You can copy it anywhere, even email it.
+2. **Double-click `index.html`.** This is the same game loaded from the separate source files. Use it while you edit the code.
+3. **Local web server:** run `npm start` (or `python3 -m http.server 8000`) in this folder, then open http://localhost:8000.
+
+Progress is saved per address. The file version and the localhost version each keep their own progress.
+
+## Put it online with GitHub Pages (good first exercise)
+
+This is exactly what the game teaches. In Terminal, from this folder:
+
+```sh
+git init -b main
+git add .
+git commit -m "Mainline Git game"
+gh auth login                                   # once: signs the gh CLI in to your GitHub account
+gh repo create mainline --public --source . --push
+```
+
+Then on github.com open the repository and go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, and Save.
+
+After a minute the game is live at `https://<your-username>.github.io/mainline/`. On a free account, Pages needs the repository to be public.
+
+You can also turn Pages on from the terminal:
+
+```sh
+gh api -X POST "repos/{owner}/{repo}/pages" -f "source[branch]=main" -f "source[path]=/"
+```
+
+Every later `git push` to main republishes the site.
+
+## Continue with Claude on your personal account
+
+- **Claude Code (recommended):** install Claude Code on the Mac, sign in with your personal account, then run `claude` inside this folder. `CLAUDE.md` loads automatically and gives Claude the architecture, the conventions and the test commands, so you can ask for changes right away.
+- **Publishing as a Claude artifact:** if your personal account can publish artifacts from Claude Code, ask Claude to publish this folder: `index.html` plus `css/` and `js/`. The files are ready as they are. Otherwise, GitHub Pages above gives you a public link.
+- **claude.ai chat:** the full game is about 550 KB, more than Claude can rewrite in one reply. In a chat, work on one file at a time: upload `CLAUDE.md` and the file you want to change.
+
+A first message that works well:
+
+> This folder is Mainline, a Git learning game. Read CLAUDE.md and README.md, run `npm test`, then [what you want: e.g. "add a level about git worktree"].
+
+## Tests
+
+Engine tests need Node.js 22 or later.
+
+```sh
+npm test          # plays all 47 level solutions in the engine, and checks 900 generated puzzles
+npm run test:ui   # plays every level through the real interface in headless Google Chrome
+npm run build     # rebuilds dist/mainline.html after you change the source
+```
+
+`npm run test:ui` looks for Chrome at `/Applications/Google Chrome.app`. Set `CHROME=/path/to/browser` to use another Chromium-based browser.
+
+## How it is built
+
+Plain scripts that load in order and share one global, `window.ML`. There is no framework and no build step; the single-file version is just these files inlined.
+
+| File | What it does |
+|---|---|
+| `js/core.js` | Helpers: hashing, line diff (LCS), three-way merge with conflict markers, shell tokenizer, argument parser, output lines, dates, the cast (Maya, Sam, Priya, Leo, Rosa). |
+| `js/repo.js` | The `Repo` class: objects, staging area, working tree, refs, HEAD, `status`, `add`, `rm`, `mv`, `restore`, `commit`, `branch`, `switch`, `checkout`. |
+| `js/history.js` | `merge`, `rebase` (with `-i`), `cherry-pick`, `revert`, `reset`, `stash`, `tag`. |
+| `js/inspect.js` | `log` (with `--graph`), `diff`, `show`, `reflog`, `shortlog`, `ls-files`, `rev-parse`, `describe`, `clean`, `blame`, `bisect`, `config`. |
+| `js/remote.js` | `fetch`, `pull`, `push`, `remote`, and the simulated GitHub: hosted repos, PRs, CI runs, reviews, branch protection, forks, releases. |
+| `js/world.js` | `World` (folders of repos, clock, timers, toasts) and `Shell` (`ls`, `cat`, `echo >`, `cd`, `edit`, `npm test`, aliases, `&&`). |
+| `js/gh.js` | The `gh` CLI: auth, repo, issue, pr, release, run, workflow, browse. |
+| `js/levels1.js`, `js/levels2.js` | The 47 levels, and `ML.goalCtx`, the helpers goals are written with. |
+| `js/runner.js` | `ML.boot`, `ML.check`, `ML.step`, shared by the game and the tests. |
+| `js/puzzles.js` | Freight yard puzzle generator (seeded, so a puzzle number always rebuilds the same puzzle). |
+| `js/content.js` | `BL_CONTENT`: the field guide cards, the quiz questions, the command reference. |
+| `js/graph.js` | Draws a repository as a transit map in SVG, animating between states. |
+| `js/modes.js` | The network map, freight yard menu, rapid fire and field guide screens. |
+| `js/app.js` | The play screen: terminal, mission and goals, files and GitHub panels, modals (editor, commit message, rebase todo), stars and XP, saving, undo, screen links, start-up. |
+| `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |
+
+### Mechanics worth knowing
+
+- **Virtual clock.** The game world runs on `w.fakeNow`, not the real clock. It moves only while the play screen is open, in 400 ms ticks. CI runs and teammates' actions are scheduled on that clock.
+- **Undo is replay.** Every step is recorded with its clock time: a command line, a file save, a rebase todo plan, or a sandbox event. Undo rebuilds the level from scratch and replays every step but the last, which is exact. Reloading the page restores a game the same way.
+- **Par and stars.** Par is counted by playing the official solution off screen. Look-only commands and failed commands do not count as moves. Stars: 3 if moves ≤ par + 1, 2 if ≤ 2 × par + 2, otherwise 1. Showing the solution caps the level at 1 star.
+- **XP and ranks.** A level gives 100 + 40 per star (300 base for the final level), and only an improvement on your best counts again. Ranks: Passenger 0, Ticket inspector 400, Conductor 1,200, Driver 2,400, Signaller 4,000, Dispatcher 6,000, Network controller 8,500.
+- **Screen links:** `#network`, `#freight-yard`, `#rapid-fire`, `#field-guide`, `#sandbox`, `#play`.
+
+### Adding a level
+
+Add an `L({...})` block in `js/levels1.js` or `js/levels2.js` (levels are sorted by line), then a short map label in `UI.TOPIC` in `js/modes.js`:
+
+```js
+L({ id: 'my-level', line: 'branches', title: 'Short station name',
+  brief: `<p>What is going on and what to do, in HTML.</p>`,
+  setup(w) { const r = H.site(w); /* build the starting repos and GitHub state */ },
+  goals: [['Goal text the player sees', g => g.branch() === 'main' && g.clean()]],
+  hints: ['First nudge', 'Stronger nudge with <code>a command</code>'],
+  solution: ['git switch main'],     // strings, { write, text }, { plan: [[action, msg]] }, { wait: true }, or g => 'command'
+  learn: ['branches'] });            // field guide card ids shown under the mission
+```
+
+Optional fields: `cwd` (default `~/website`), `start` (folder the shell starts in), `hooks` (react to `prCreated`, `prUpdated`, `prComment`, `prMerged`, `pushed`, `ciDone`, `reviewed`, `issueCreated`, `release`), `test` (what `npm test` does in that level), `watch` (runs before each goal check), `boss`.
+
+Run `npm test` afterwards. It fails if the solution does not reach every goal.
+
+### Adding quiz questions or guide cards
+
+In `js/content.js`:
+
+- **Quiz question:** `{ type: 'choice', line, tier: 1-3, q, choices: [4], answer: index, explain }` or `{ type: 'type', line, tier, q, accept: ['every accepted spelling'], explain }`.
+- **Card:** `{ id, line, title, summary, body: '<p>HTML</p>', commands: [...], pitfall, demo: { before: [commands], after: [commands] } }`. The demo runs in a fresh repository and is drawn as two small maps.
+
+## Known limits
+
+- It is a simulation. Pipes (`|`), `git submodule`, `git worktree`, `git lfs` and some rare flags are not simulated; the terminal says so when you try them, and the field guide still explains them. Editors open as the game's own text box.
+- Progress lives in one browser on one device.
+- Hashes look real but are computed by the game, not by Git.
+
+## Ideas for next steps
+
+- Levels for `git worktree`, `git switch --detach`, `restore --source` and signed commits.
+- A daily freight yard puzzle (seed from the date) with a shared leaderboard.
+- Export and import of progress as a code, to move between devices.
+- Spanish translation (the texts live in `levels*.js`, `content.js` and `modes.js`).
+
+All code and text were written with Claude. No third-party code. Fonts: Barlow, Barlow Semi Condensed and JetBrains Mono from Google Fonts (SIL Open Font License).

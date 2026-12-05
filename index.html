@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mainline Git Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <button class="brand" id="home" aria-label="Back to the network map">
+    <svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true"><path d="M4 22H14C20 22 20 6 26 6H36" fill="none" stroke="#0057b8" stroke-width="5" stroke-linecap="round"/><path d="M4 22H36" fill="none" stroke="#00a651" stroke-width="5" stroke-linecap="round"/><circle cx="14" cy="22" r="4.2" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="29" cy="6" r="4.2" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="30" cy="22" r="3" fill="#e4002b"/></svg>
+    <span>Mainline</span>
+  </button>
+  <nav class="modes" id="modes">
+    <button data-go="map" class="on">Network</button>
+    <button data-go="yard">Freight yard</button>
+    <button data-go="quiz">Rapid fire</button>
+    <button data-go="sandbox">Sandbox</button>
+    <button data-go="guide">Field guide</button>
+  </nav>
+  <div class="me" id="me"></div>
+</header>
+
+<main id="app">
+  <!-- network map -->
+  <section class="screen" id="s-map">
+    <div class="maphead">
+      <div>
+        <h1>Learn Git and GitHub by running the network</h1>
+        <p class="lede">Every commit is a station, every branch a line, and the red marker is where you are. Type real commands, watch the map change, clear each station’s goals.</p>
+      </div>
+      <div class="next" id="nextcard"></div>
+    </div>
+    <div class="netwrap"><svg id="net" role="img" aria-label="Map of all levels, grouped in lines"></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <!-- play -->
+  <section class="screen play" id="s-play" hidden>
+    <aside class="mission" id="mission">
+      <div class="mtitle"><span class="code" id="lcode"></span><h2 id="ltitle"></h2></div>
+      <div class="brief" id="lbrief"></div>
+      <h3>Goals</h3>
+      <ul class="goals" id="lgoals"></ul>
+      <div class="target" id="target" hidden><h4>Target layout</h4><div class="tbox"><svg id="tgraph"></svg></div><p class="note">Match these lines: same stations, same shape, same branch names.</p></div>
+      <div class="mstat" id="lstat"></div>
+      <div class="mbtns">
+        <button id="b-hint">Hint</button>
+        <button id="b-undo" title="Rewind the last command">Undo</button>
+        <button id="b-reset">Restart</button>
+      </div>
+      <div class="hints" id="lhints"></div>
+      <div class="learn" id="llearn"></div>
+    </aside>
+    <div class="stage">
+      <div class="graphbar">
+        <div class="gtabs" id="gtabs"></div>
+        <div class="legendmini"><span><i class="lg-you"></i>you are here</span><span><i class="lg-ghost"></i>unreachable</span><span><i class="lg-remote"></i>only on remote</span></div>
+      </div>
+      <div class="gbox" id="gbox"><svg id="graph"></svg></div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+      <div class="inspect" id="inspect" hidden></div>
+    </div>
+    <div class="term" id="term">
+      <div class="tout" id="tout" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="tin" id="tform" autocomplete="off">
+        <label for="tinput" class="prompt" id="prompt"></label>
+        <input id="tinput" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command">
+      </form>
+    </div>
+    <aside class="side">
+      <div class="stabs" role="tablist"><button data-tab="files" class="on">Files</button><button data-tab="github" id="ghtab">GitHub</button></div>
+      <div class="pane" id="p-files"></div>
+      <div class="pane" id="p-github" hidden></div>
+    </aside>
+  </section>
+
+  <!-- quiz -->
+  <section class="screen" id="s-quiz" hidden></section>
+  <!-- field guide -->
+  <section class="screen" id="s-guide" hidden></section>
+  <!-- yard menu -->
+  <section class="screen" id="s-yard" hidden></section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script src="js/core.js"></script>
+<script src="js/repo.js"></script>
+<script src="js/history.js"></script>
+<script src="js/inspect.js"></script>
+<script src="js/remote.js"></script>
+<script src="js/world.js"></script>
+<script src="js/gh.js"></script>
+<script src="js/levels1.js"></script>
+<script src="js/levels2.js"></script>
+<script src="js/runner.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/content.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
