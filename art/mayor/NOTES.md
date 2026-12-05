@@ -13,13 +13,21 @@ The mayor is built from nothing by scripts, in steps (like `art/3d`):
 | `s3_materials` | palette on matte vinyl, skin with rosy cheeks, brass, steel, the contact shadow |
 | `s4_light` | the dioramas' studio plus a second rim light, world, hidden bounce floor, shadow, both cameras, Cycles settings, scene `Mayor Hedley head` |
 | `s5_rig` | armature `Rig`; rigid parts parented to bones; sleeves skinned |
-| `s6_poses` | every pose and expression keyed on its own frame, with a marker |
-| `s7_render` | `renders/full-*.png`, `renders/head-*.png` |
+| `s5b_anim_parts` | the parts that move in the loops: `Scissors B` (the lower half of the scissors), `Eye glints` (the eyes' highlights), the ribbon's two flutter shape keys, the talking mouth on its own frame, the head and arms keeping their size as the body breathes, the shadow's base size |
+| `s6_poses` | every pose and expression keyed as a still on the first frame of its loop, with a marker |
+| `s9_anim` | every frame of every loop, keyed |
+| `s7_render` | `renders/full-*.png`, `renders/head-*.png` (each loop's frame 1) |
+| `s10_anim_render` | `renders/anim/full-<pose>/0001.png …` and `renders/anim/head-<expression>/0001.png …` |
 | `s8_save` | `mayor.blend` |
 
+`parts/posing.py` holds the poses, the faces, the timeline's layout and the code that puts a pose on the rig; steps 6 and 9 run after it.
+
 - **Live Blender** (MCP, safe mode): send `common.py` followed by one step per call, in order. `show()` frames the step's work from the cameras' angle, in Material Preview with the scene's light, with the 3D cursor hidden.
-- **Headless**: run `blender -b --python build.py -- --render --save`. Both modes run the same text.
+  - From step 5b on, the first part of `common.py` (down to the line `# ==== modelling ====`) is enough. Steps 6 and 9 also need `parts/posing.py` between that and the step.
+  - Step 9 plays each loop in the camera view when it is keyed (`watch()` in `common.py`). Set `ONLY = ['full-wave']` in `s9_anim.py` to key one loop per call; `s10_anim_render.py` takes `ONLY` and `FRAMES` the same way.
+- **Headless**: run `blender -b --python build.py -- --render --anim --save`. Both modes run the same text.
 - **Check sheet**: `python3 checksheet.py` writes `renders/check-sheet.png`, with every picture over white and over #0f1419. It also prints the edge alpha and the figure's box for each picture.
+- **Loop check**: `python3 animcheck.py [tag …]` checks the loops (see Loops below) and writes `renders/anim-check/<tag>.png`.
 
 ## Measures (metres; Z up, the mayor faces −Y, his left is +X, feet on z = 0)
 
@@ -61,20 +69,20 @@ Both cameras use the same angle.
 
 ## Poses
 
-Each pose is a frame on the timeline, named by a marker:
+Each pose's still is the first frame of its loop, named by a marker:
 
 | Scene | Frames | Markers |
 |---|---|---|
-| `Mayor Hedley` | 1–7 | wave, point, explain, think, cheer, ribbon, oops |
-| `Mayor Hedley head` | 11–14 | smile, think, oops, cheer |
+| `Mayor Hedley` | 101, 201, 301 … 701 (pose *i* from 0 starts on 100 (*i* + 1) + 1) | wave, point, explain, think, cheer, ribbon, oops |
+| `Mayor Hedley head` | 1101, 1201, 1301, 1401 | smile, think, oops, cheer |
 
-Go to a frame to see its pose. The bones, the face parts and the props carry constant keys. Gloves, mouths, eyes and props are switched by keyed visibility.
+Go to a marker to see its pose. Each loop runs on from there (101–148 is the wave). The bones, the face parts, the props, the shadow and the ribbon's shape keys carry a key on every frame, all held constant. Gloves, mouths, eyes, highlights and props are switched by keyed visibility.
 
 **Rendering a frame from a script**: call `goto(frame)` (in `common.py`), which sets every scene to that frame. A render reads the pose data that the open scene last evaluated, so the two scenes must agree.
 
 ## Adding a pose
 
-1. In `parts/s6_poses.py`, add `('name', {...})` to `POSES`. It gets the next frame and a marker. Each entry gives:
+1. In `parts/posing.py`, add `('name', {...})` to `POSES` and its length to `LOOP`. It gets the next hundred on the timeline and a marker. Each entry gives:
    - `lean` and `head`: degrees about x (nod forward), y (tip toward his left) and z (turn toward his left).
    - For each arm `L` / `R`:
      - `w`: the wrist position.
@@ -90,12 +98,46 @@ Go to a frame to see its pose. The bones, the face parts and the props carry con
      - `gaze`: (sideways, up).
      - `brows`: ((rise, tilt) right, then left). A positive tilt lifts the inner end.
    - `props`: (name, hand, rough handle direction, prop axis, where that axis points).
-2. Run step 6 again (live: `common.py` + `s6_poses.py`; headless: `build.py`). It rekeys every pose and prints each one's left, right, top and bottom in the frame. Keep left, right and top inside 0.04–0.96.
-3. Render the new pose. Live: `s7_render.py` with `ONLY = ['full-name']`. Headless: `build.py -- --render`.
-4. Run `python3 checksheet.py` and look at the sheet.
+2. Run step 6 again (live: the first part of `common.py` + `posing.py` + `s6_poses.py`; headless: `build.py`). It rekeys every still, clears the loops, and prints each still's left, right, top and bottom in the frame. Keep left, right and top inside 0.04–0.96. Then run step 9 again, so every loop is keyed afresh (give the new pose its moves in `motion()` first: see Loops).
+3. Render the new pose. Live: `s7_render.py` with `ONLY = ['full-name']`, then `s10_anim_render.py` with the same `ONLY`. Headless: `build.py -- --render --anim`.
+4. Run `python3 checksheet.py` and `python3 animcheck.py full-name`, and look at the sheets.
 5. Before the game can use the picture, `tools/mayor.py` must list the new name.
 
-To add a portrait expression, add its face to `FACES` and its name to `HEADS`.
+To add a portrait expression, add its face to `FACES`, its name to `HEADS` and its length to `HEAD_LOOP`.
+
+## Loops
+
+Every pose and portrait moves in a seamless loop of 48 frames at 24 fps (2 s). The loops are rendered into `renders/anim/<tag>/0001.png … 0048.png`: full figures at 800 × 1000 and portraits at 384 × 384, with the stills' cameras, light, exposure, contact shadow and Cycles settings. `tools/mayor.py` turns them into `assets/mayor/<tag>-loop.webp`.
+
+- **Frame 0001 is the still.** Every move in `motion()` (`parts/s9_anim.py`) is nothing at the loop's start and comes back to nothing at its end, so the frame after 0048 is 0001 again; it is not rendered twice. Step 9 prints each loop's seam (the largest difference between the pose one frame past the end and the first frame; 0 for every loop) and where the mayor reaches over all its frames.
+- **Every loop**: breathing (once per loop the body swells 1.8% across and front to back and 0.6% in height, about the body bone's root at z 0.10, and rises 1.5 mm; the head and arms ride along without growing), one blink over five frames, and the head tipping ±2° to his left and right once (oops tilts its own way instead).
+- **Blinks**: the open eyes close onto their middle; their highlights go out while they are more than half shut. The happy (closed) eyes of cheer and ribbon squeeze a little instead.
+- **Per pose**:
+
+| Loop | Moves |
+|---|---|
+| wave | the forearm and hand swing about the elbow three times, further toward his head than out; the body sways 1.2° |
+| point | leans 1.2° in toward where he points and back, one 6° nod, the brows lift once |
+| explain | the mouth opens and shuts six times; the open hand rises and turns twice; the map sways ±3.5° in its fist; small nods |
+| think | the eyes glance across and back, the raised brow lifts higher, the fist taps the chin twice |
+| cheer | both arms pump twice; the paddle waves 4 times, more toward his head than out; on each pump a 1.8 cm hop with the feet back on the line, and at the top the shadow shrinks to 73% of its size and 64% of its strength |
+| ribbon | each blade opens 5° wider, they snip shut, hold, and open again; the two ribbon pieces flutter in a wave running down to their ends and settle by the end; the head dips |
+| oops | the glove scratches under the cap five times; the head tilts 4° sheepishly and nods 2°, and the brows tilt up 4° more |
+| head-smile, head-oops | breathing, the tilt and a blink |
+| head-think | as above, and the eyes glance across and back |
+| head-cheer | as above, and the head bobs twice |
+
+- **How the moves are made**: breathing scales the body bone; the hop lifts the `Rig` object; the arms are placed by their wrists through `arm()` in `posing.py` (`dw` moves the wrist, `fore` turns the forearm about the elbow, `hand` turns the hand about the wrist); props turn about their own origin (`props`, the scissors' halves about the screw); the face uses `gaze`, `blink`, `brows` and `jaw`; the ribbon's flutter is two shape keys a quarter-wave apart, driven round a circle that shrinks to nothing.
+- **No shimmer**: a fixed seed (0, not animated), 160 samples with adaptive sampling and the OpenImageDenoise denoiser, persistent data. Over each loop, the shoes and the ground beside them change by at most a few 255ths from frame to frame.
+- **Rendering**: live, `s10_anim_render.py` after the first part of `common.py`. With persistent data a full frame takes about 2.5 s on this Mac, so all eleven loops take about 15 minutes.
+- **Checking**: `python3 animcheck.py` prints, for each loop:
+  - the seam, against the median step between frames (about 1: the wrap is as smooth as the rest)
+  - the difference between frame 0001 and the still (0: the same picture)
+  - shimmer (the shoes' band for full figures, a second difference for portraits)
+  - the edge alpha and the figure's box over all frames
+  
+  It also writes a strip of frames 1, 7 … 43, 48 and 1 again, over white and over #0f1419.
+- **Adding or changing a loop**: give the pose a branch in `motion()` (keep every offset at nothing for u = 0 and u = 1), set its length in `LOOP` or `HEAD_LOOP` (a loop must fit in its hundred frames), run step 9 with `ONLY = ['full-name']`, watch it in the viewport, then render it with step 10 and check it.
 
 ## Changes from the brief, and why
 
@@ -106,3 +148,13 @@ To add a portrait expression, add its face to `FACES` and its name to `HEADS`.
 - **Proportions**: 2.3 heads to the crown, 2.6 counting the cap. The brief's "about 2.4" sits between the two.
 - **Think**: the far glove is a fist propping the chin, so the face stays clear; an open glove there covered the mouth. The near arm crosses under it, but the chibi arms are too short for that hand to reach the other elbow.
 - **Ribbon**: two short pieces of red ribbon fall from the gap between the blades, twisting as they fall. The blades point 42° above level, so the pose stays inside the frame.
+
+### The loops
+
+- **Every loop is 48 frames** (2 s). None felt rushed, so none uses 72.
+- **Happy eyes don't blink.** Cheer, ribbon and the cheer portrait already have their eyes shut in arcs, so their blink is a small squeeze of the arcs.
+- **Two parts were split for the motion**: the scissors into two halves that turn about the screw, and the eyes' white highlights into `Eye glints`. A squashed highlight left a white sliver in the shut eye, so the highlights go out while the eyes are more than half shut.
+- **The wave and the paddle swing further toward his head than out**: the forearm turns 15° one way and 9° the other about the elbow (the hand 9° and 5.4° more), and the paddle 12° and 4° at the wrist. A swing as wide on both sides took the glove within 3% of the left edge and the paddle within 1%.
+- **The snip opens only 5° wider** before it shuts, so the blades stay inside the right margin (95.5%).
+- **The portraits' cap** comes up to 5.4% from the top (cheer, bobbing, 4.7%) at the top of a breath, against 6% in the still.
+- **Frame 0001 of each loop was rendered after splitting the parts**, so it differed from the first stills by a few 255ths of noise. The stills were rendered again from frame 1, so each still is its loop's first frame (they agree to 1/255, the GPU's rounding between two renders of the same frame).

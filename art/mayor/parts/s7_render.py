@@ -1,5 +1,6 @@
 # Step 7, render: the seven full figures (800 x 1000) and the four portraits (384 x 384), Cycles at the dioramas'
-# quality, transparent PNG, into renders/ named after the markers (full-<pose>.png, head-<expression>.png).
+# quality, transparent PNG, into renders/ named after the markers (full-<pose>.png, head-<expression>.png). Each
+# marker is the first frame of its loop, so a still is its loop's frame 0001.
 # ONLY = ['full-wave', ...] renders just those.
 
 ONLY = None
@@ -16,5 +17,5 @@ for s, pre in ((sc, 'full-'), (hs, 'head-')):
         r.filepath = OUT + 'renders/' + name + '.png'
         bpy.ops.render.render(write_still=True, scene=s.name)
         done.append(name)
-goto(1)
+goto(sc.frame_start)
 print('rendered', done)

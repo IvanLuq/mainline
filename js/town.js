@@ -83,7 +83,7 @@ function build(T) {
   /* hit areas: over the building once it stands, a ring on the empty lot before */
   const show = id => {
     const l = ML.LEVELS.find(x => x.id === id), L = LINE(l.line), d = S.profile.done[id], next = UI.nextLevel && UI.nextLevel();
-    const state = d ? `<span class="tstars">${'★'.repeat(d.stars)}<i>${'★'.repeat(3 - d.stars)}</i></span> built` : next && next.id === id ? '<b class="nx">Next stop</b> · builds when you clear it' : 'Not built yet';
+    const state = d ? `<span class="tstars">${'★'.repeat(d.stars)}<i>${'★'.repeat(3 - d.stars)}</i></span> built` : next && next.id === id ? '<b class="nx">Next stop</b> · builds when you clear it' : UI.locked(l) ? 'Locked · clear the stations before it' : 'Not built yet';
     tip.innerHTML = `<span class="tcode" style="background:${L.color}">${esc(UI.levelCode(l))}</span><b>${esc(l.title)}</b><code>${esc(UI.TOPIC[l.id] || '')}</code><small>${state}</small>`;
     const lot = T.lots[id];
     tip.style.left = pct(Math.min(Math.max(lot.at[0], W * 0.12), W * 0.88), W);
@@ -104,7 +104,7 @@ function build(T) {
     if (!b) { if (shown) { hide(shown); shown = null; } return; }
     if (touch && b.classList.contains('tlot') && shown !== b.dataset.id) {
       if (shown) hide(shown);
-      show(b.dataset.id); shown = b.dataset.id; tip.querySelector('small').insertAdjacentHTML('beforeend', ' · tap again to board');
+      show(b.dataset.id); shown = b.dataset.id; tip.querySelector('small').insertAdjacentHTML('beforeend', UI.locked(ML.LEVELS.find(x => x.id === b.dataset.id)) ? '' : ' · tap again to board');
       return;
     }
     shown = null;
@@ -146,8 +146,8 @@ UI.renderTown = function () {
     const l = ML.LEVELS.find(x => x.id === id), L = l ? LINE(l.line) : null;
     if (b && l) {
       const code = UI.levelCode(l);
-      b.setAttribute('aria-label', `${L.name}, ${code}: ${l.title}. ${d ? `Built, ${d.stars} of 3 stars` : next && next.id === id ? 'Next stop, builds when you clear it' : 'Not built yet'}. Board this station.`);
-      b.classList.toggle('is-done', !!d); b.classList.toggle('is-next', !!(next && next.id === id));
+      b.setAttribute('aria-label', `${L.name}, ${code}: ${l.title}. ${d ? `Built, ${d.stars} of 3 stars` : next && next.id === id ? 'Next stop, builds when you clear it' : UI.locked(l) ? 'Locked until you clear the stations before it' : 'Not built yet'}. ${UI.locked(l) ? 'Find out what opens it.' : 'Board this station.'}`);
+      b.classList.toggle('is-done', !!d); b.classList.toggle('is-next', !!(next && next.id === id)); b.classList.toggle('is-locked', UI.locked(l));
       /* the hit area: the standing building, or the empty lot */
       if (d) { const x0 = lot.at[0] - lot.box[2] * 0.36, x1 = lot.at[0] + lot.box[2] * 0.36, y0 = lot.box[1] + lot.box[3] * 0.12, y1 = lot.at[1] + lot.box[3] * 0.06; Object.assign(b.style, { left: pct(x0, W), top: pct(y0, H), width: pct(x1 - x0, W), height: pct(y1 - y0, H) }); }
       else { const r = W * 0.022; Object.assign(b.style, { left: pct(lot.at[0] - r, W), top: pct(lot.at[1] - r * 0.62, H), width: pct(r * 2, W), height: pct(r * 1.24, H) }); }

@@ -100,6 +100,7 @@ UI.sandboxEvent = function (st) {
 UI.levelById = id => ML.LEVELS.find(l => l.id === id);
 UI.boot = def => ML.boot(def, { virt: true, player: { name: S.profile.name, email: S.profile.email } });
 UI.start = function (def, kind, restore) {
+  if (kind === 'level' && !restore && UI.locked && UI.locked(def)) { UI.lockedNote(def); return false; }
   S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = ''; S.ui.fstate = null; S.ui.failRun = 0;
   S.w = UI.boot(def);
   S.keep = def.goals.length ? ML.check(S.w, def).map((v, i) => v ? i : -1).filter(i => i >= 0) : [];
@@ -131,6 +132,14 @@ UI.replay = function (steps, times, now) {
   w.pump(); w.events = []; S.history = steps.slice(); S.times = times.slice(0, steps.length);
 };
 UI.restart = function () { UI.start(S.level, S.kind); };
+/* a station that is not open yet: say which one opens it, and offer the line's next open station */
+UI.lockedNote = function (def) {
+  const lv = ML.LEVELS.filter(l => l.line === def.line), before = lv[lv.indexOf(def) - 1], open = UI.lineNext(def) || lv[0];
+  const code = l => esc(UI.levelCode ? UI.levelCode(l) : ''), name = l => `<b>${esc(l.title)}</b> (${code(l)})`;
+  const words = `<p>${name(def)} is still locked. Stations open one at a time along their line, so ${open === before ? `clear ${name(before)} first and it opens.` : `clear the stations before it first, starting with ${name(open)}.`}</p>`;
+  UI.modal(`<h3>Station locked</h3>${UI.hedSay ? UI.hedSay(words, 'think') : words}
+    <div class="row"><button class="btn" data-act="close">Not now</button><button class="btn red" data-act="go-level" data-id="${open.id}">Board ${code(open)}: ${esc(open.title)}</button></div>`);
+};
 UI.undo = function () {
   if (!S.history.length) { UI.print([[['c-dim', 'Nothing to undo yet.']]]); return; }
   const last = S.history[S.history.length - 1];

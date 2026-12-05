@@ -8,7 +8,7 @@ Read README.md first: features, file map, mechanics, level format.
 - `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/town.js` or `index.html`.
 - `npm run build`: regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the single file goes stale.
 - `python3 tools/town.py`: after rendering the town in `art/town`, cuts its pictures into `assets/town/` and regenerates `js/town-data.js` (needs Pillow and cwebp).
-- `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`.
+- `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`, and his animation frames (`renders/anim/<name>/`) into looping `*-loop.webp`.
 - `node tests/levels.test.js <levelId>` with `V=1` prints the full terminal transcript of one level.
 
 ## Architecture rules
@@ -18,6 +18,7 @@ Read README.md first: features, file map, mechanics, level format.
 - The UI (`graph.js`, `modes.js`, `app.js`, `coach.js`, `town.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
 - Determinism matters. Hashes come from content plus a sequence number, and time comes from the virtual clock (`w.fakeNow` in the game, `instant` mode in tests). Do not add `Date.now()` or `Math.random()` to the engine (`World.now()` is the one place time is read), or undo and restore stop reproducing the same state. Puzzles use their own seeded generator.
 - Every player action that changes the world must go through `UI.record(step)` so undo and restore can replay it.
+- Stations open one at a time along their line (`UI.locked` in `modes.js`); `UI.start` refuses a locked station and shows `UI.lockedNote`. Anything that boards a station goes through `UI.start`, so the rule holds everywhere.
 - Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
 - `js/coach.js` explains each step by comparing a snapshot of the world before and after it (`UI.snap`, `UI.explainStep`). It only reads the world. A new kind of change gets its sentence there, checked against every level with the solutions played through the interface.
 
@@ -32,7 +33,7 @@ Read README.md first: features, file map, mechanics, level format.
 - Never use the browser's dialogs (`alert`, `confirm`, `prompt`): the game has its own modal (`UI.modal`).
 - The 3D pictures live in `assets/3d/` (WebP with transparency, made from `art/3d/mainline-dioramas.blend`). They must read on white and on deep slate, carry no text, and the game must still work if one is missing (the primer hides a picture that fails to load).
 - The town on the home screen (`js/town.js`) is pictures rendered from `art/town/mainline-town.blend` with one camera, laid over each other far to near at the places `js/town-data.js` gives. Keep the base picture low (nothing on it may stand in front of a lot), render every sprite in place on the full frame, and regenerate the data with `tools/town.py`. Without its data or its base picture the town hides and the home screen falls back to its plain header.
-- Mayor Hedley (`art/mayor`) is the coach's face: full figures where there is room (welcome, town, a cleared station) and round portraits beside his words (tour, brief, hints, the coach's lines in the terminal), all from `UI.hedley`, `UI.hedHead` and `UI.hedSay` in `coach.js`. Every pose is rendered with the same camera, so poses swap without the figure jumping. His pictures are optional: the words must make sense without them. He speaks in the first person, in the same plain voice; the game's own lines in the terminal still start with `(Mainline: …)`.
+- Mayor Hedley (`art/mayor`) is the coach's face: full figures where there is room (welcome, town, a cleared station) and round portraits beside his words (tour, brief, hints, the coach's lines in the terminal), all from `UI.hedley`, `UI.hedHead` and `UI.hedSay` in `coach.js`. Every pose is rendered with the same camera, so poses swap without the figure jumping. Each pose and portrait has a seamless loop whose first frame is the still; the game plays the loop unless the player asks for reduced motion or the loop fails to load, and the terminal's portraits stay still. His pictures are optional: the words must make sense without them. He speaks in the first person, in the same plain voice; the game's own lines in the terminal still start with `(Mainline: …)`.
 - Escape any text that goes into HTML (`esc()` in `app.js` and `modes.js`).
 
 ## Content voice

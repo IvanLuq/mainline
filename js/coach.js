@@ -34,8 +34,19 @@ const HED = {
   oops: 'assets/mayor/full-oops.webp'
 };
 const HEAD = { smile: 'assets/mayor/head-smile.webp', think: 'assets/mayor/head-think.webp', oops: 'assets/mayor/head-oops.webp', cheer: 'assets/mayor/head-cheer.webp' };
-UI.hedley = (pose, cls = '') => HED[pose] ? `<img class="hed ${cls}" src="${HED[pose]}" alt="" decoding="async" draggable="false">` : '';
-UI.hedHead = (expr = 'smile', cls = '') => `<span class="hhead ${cls}" style="--h:var(--hed-${HEAD[expr] ? expr : 'smile'})" aria-hidden="true"></span>`;
+/* he moves: each pose and portrait also has a looping animated picture. A player who asks for less motion, or a loop
+   that fails to load, gets the still. The portraits in the terminal always stay still. */
+const LOOP = {
+  wave: 'assets/mayor/full-wave-loop.webp', point: 'assets/mayor/full-point-loop.webp', explain: 'assets/mayor/full-explain-loop.webp',
+  think: 'assets/mayor/full-think-loop.webp', cheer: 'assets/mayor/full-cheer-loop.webp', ribbon: 'assets/mayor/full-ribbon-loop.webp',
+  oops: 'assets/mayor/full-oops-loop.webp'
+};
+const HEADLOOP = { smile: 'assets/mayor/head-smile-loop.webp', think: 'assets/mayor/head-think-loop.webp', oops: 'assets/mayor/head-oops-loop.webp', cheer: 'assets/mayor/head-cheer-loop.webp' };
+const moving = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+UI.hedley = (pose, cls = '') => !HED[pose] ? '' : moving() && LOOP[pose]
+  ? `<img class="hed loop ${cls}" src="${LOOP[pose]}" data-still="${HED[pose]}" alt="" decoding="async" draggable="false">`
+  : `<img class="hed ${cls}" src="${HED[pose]}" alt="" decoding="async" draggable="false">`;
+UI.hedHead = (expr = 'smile', cls = '') => { const k = HEAD[expr] ? expr : 'smile'; return `<span class="hhead ${cls}" style="--h:var(--hedm-${k},var(--hed-${k}))" aria-hidden="true"></span>`; };
 /* the name with the red HEAD dot on its first i, for big type only; screen readers get the plain word */
 UI.wordmark = () => '<span class="wm"><span aria-hidden="true">Ma<span class="wm-i">ı</span>nline</span><span class="sr">Mainline</span></span>';
 /* a line said by the mayor: portrait, name, words (html) */
@@ -45,7 +56,13 @@ UI.hedSay = (html, expr = 'smile', cls = '') => `<div class="hsay ${cls}">${UI.h
   /* a url() in a variable resolves against the stylesheet that uses it (css/), so give it the full address */
   for (const [k, src] of Object.entries(HEAD)) root.style.setProperty('--hed-' + k, `url("${new URL(src, document.baseURI).href}")`);
   const probe = new Image(); probe.onload = () => root.classList.add('has-hed'); probe.src = HEAD.smile;
-  document.addEventListener('error', e => { if (e.target && e.target.classList && e.target.classList.contains('hed')) e.target.classList.add('gone'); }, true);
+  /* a moving portrait replaces the still only once its loop has loaded */
+  if (moving()) for (const [k, src] of Object.entries(HEADLOOP)) { const im = new Image(); im.onload = () => root.style.setProperty('--hedm-' + k, `url("${im.src}")`); im.src = src; }
+  /* a loop that fails falls back to its still; a still that fails hides the figure */
+  document.addEventListener('error', e => {
+    const t = e.target; if (!t || !t.classList || !t.classList.contains('hed')) return;
+    if (t.dataset.still) { const st = t.dataset.still; delete t.dataset.still; t.classList.remove('loop'); t.src = st; } else t.classList.add('gone');
+  }, true);
 }
 
 /* ================= 1. what changed, in plain words ================= */
@@ -357,6 +374,7 @@ document.addEventListener('keydown', e => {
 const start0 = UI.start;
 UI.start = function (def, kind, restore) {
   const r = start0.apply(this, arguments);
+  if (r === false) return r;
   if (kind === 'level' && !restore && !seen().tour) setTimeout(() => { if (S.screen === 'play' && $('#modal').hidden) UI.tour(0); }, 450);
   return r;
 };

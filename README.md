@@ -25,7 +25,8 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
   - After every command, a plain-English line saying what changed ("Staged index.html…", "New junction station…"), and why a refused command was refused. `explain off` hides them.
   - The goal to work on now is marked, commands in hints are one click from the terminal, and the files panel explains its markers.
 - **Mainline City:** the home screen is a 3D town that grows as you play. Every station you clear raises its building beside its line, a whole line cleared raises its district's landmark, and a crane with the red pin marks the next stop. Click any lot to board its station.
-- **Mayor Hedley:** the mayor of Mainline City is your guide. He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
+- **Stations open in order:** the first station of every line is open; each next one opens when you clear the one before it. A locked station shows a padlock, and boarding it tells you which station opens it.
+- **Mayor Hedley:** the mayor of Mainline City is your guide, animated in short loops (still pictures if your system asks for reduced motion). He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
 - **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
@@ -119,9 +120,9 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |
 | `art/town/` | The town's source: `mainline-town.blend`, the scripts that rebuild it, `layout.json` (every lot's place on screen) and `BRIEF.md`. Renders go to `art/town/renders/` (not in git). |
 | `assets/logo/` | The logo (`mainline.svg`, the HEAD pin), the home-screen icon and the link-preview image (`og.png`, 1200×630). |
-| `assets/mayor/` | Mayor Hedley's poses (`full-*.webp`) and portraits (`head-*.webp`). |
+| `assets/mayor/` | Mayor Hedley's poses (`full-*.webp`) and portraits (`head-*.webp`), each with its animated loop (`*-loop.webp`). |
 | `art/mayor/` | Hedley's source: `mayor.blend`, the scripts that rebuild it and `BRIEF.md`. Renders go to `art/mayor/renders/` (not in git). |
-| `tools/mayor.py` | Turns Hedley's renders into `assets/mayor/`. |
+| `tools/mayor.py` | Turns Hedley's renders and animation frames into `assets/mayor/`. |
 | `tools/town.py` | Turns the town's renders and layout into `assets/town/` and `js/town-data.js`. |
 | `art/3d/` | Their source: `mainline-dioramas.blend` (one scene and camera per picture, a shared kit of stations, crates, flags and the HEAD pin), `build.py` and `parts/`, which rebuild it from nothing in Blender, and `BRIEF.md`. Renders go to `art/3d/renders/` (not in git). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |

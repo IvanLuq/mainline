@@ -10,18 +10,25 @@ parts/common.py holds the measures, palette and helpers; each step runs after it
   s3_materials  the game's palette on matte vinyl, skin with rosy cheeks, brass, the contact shadow
   s4_light      the dioramas' studio turned to this camera, world, bounce floor, shadow, cameras, render settings
   s5_rig        armature, parts parented to bones, sleeves weighted
-  s6_poses      one keyed frame per pose (1-7) and per portrait (11-14), with markers
+  s5b_anim_parts  the scissors in two halves, the eyes' highlights apart, the ribbon's flutter keys, the talking
+                mouth's frame, the head and arms keeping their size as the body breathes, the shadow's base size
+  s6_poses      each pose's still on the first frame of its loop (101, 201, ... and 1101, ...), with markers
+  s9_anim       every frame of every loop (48 frames each), keyed
   s7_render     renders/full-*.png and renders/head-*.png
+  s10_anim_render  renders/anim/<loop>/0001.png ...
   s8_save       mayor.blend
 
-Live Blender (MCP, safe mode): send common.py + one step per call, in this order.
-Headless:  blender -b --python build.py -- [--save] [--render]
+Live Blender (MCP, safe mode): send common.py + one step per call, in this order. From s5b on, the first part of
+common.py (down to '# ==== modelling ====') is enough, and s6 and s9 also need parts/posing.py before them.
+Headless:  blender -b --python build.py -- [--render] [--anim] [--save]
 """
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STEPS = ('s1_blockout', 's2_head', 's2_body', 's2_hands', 's2_props', 's3_materials', 's4_light', 's5_rig', 's6_poses')
+STEPS = ('s1_blockout', 's2_head', 's2_body', 's2_hands', 's2_props', 's3_materials', 's4_light', 's5_rig', 's5b_anim_parts',
+         's6_poses', 's9_anim')
+POSING = ('s6_poses', 's9_anim')       # these run after parts/posing.py
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
 
@@ -31,6 +38,8 @@ def read(name):
 
 
 common = read('common')
-for step in STEPS + (('s7_render',) if '--render' in args else ()) + (('s8_save',) if '--save' in args else ()):
-    exec(compile(common + '\n' + read(step), step, 'exec'), {'__name__': '__main__'})
+steps = STEPS + (('s7_render',) if '--render' in args else ()) + (('s10_anim_render',) if '--anim' in args else ())
+for step in steps + (('s8_save',) if '--save' in args else ()):
+    code = common + '\n' + (read('posing') + '\n' if step in POSING else '') + read(step)
+    exec(compile(code, step, 'exec'), {'__name__': '__main__'})
     print('step done:', step)

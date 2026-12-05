@@ -1,5 +1,7 @@
-# Mayor Hedley: shared measures, palette and helpers. build.py runs this before every step;
-# the live Blender (MCP, safe mode) gets this file followed by one step per call.
+# Mayor Hedley: shared measures, palette and helpers. build.py runs this whole file before every step.
+# The first part (down to the line '# ==== modelling ====') is all the rig, the poses, the loops and the renders
+# need: the live Blender (MCP, safe mode) gets that part plus the step for those (s5b, s6, s9, s10); steps 1-5
+# get the whole file.
 import bpy, bmesh, math
 from mathutils import Vector, Matrix, Euler
 
@@ -81,6 +83,166 @@ def prop_show(name):
     if name == 'Map':
         return Matrix(((0, 0, 1, 0.40), (0, -1, 0, 0.06), (1, 0, 0, 0.14), (0, 0, 0, 1)))
     return Matrix.Translation((0.36, -0.17, 0.0045)) @ Matrix.Rotation(R(-30), 4, 'Z')
+
+
+# ---- the head's surface: the face parts sit on it ----
+def head_n(p):
+    q = p - HC
+    return Vector((q.x / HR.x ** 2, q.y / HR.y ** 2, q.z / HR.z ** 2)).normalized()
+
+
+def head_pt(x, z, off=0.0):
+    """The face at (x, z), pushed out along the head's normal by off."""
+    q = 1 - (x / HR.x) ** 2 - ((z - HC.z) / HR.z) ** 2
+    p = Vector((x, -HR.y * math.sqrt(max(q, 0.0)), z))
+    n = head_n(p)
+    return p + n * off, n
+
+
+def frame(p, n, up=(0.0, 0.0, 1.0)):
+    """A matrix at p: Z along n, Y up along the surface, X to the mayor's left."""
+    z = Vector(n).normalized()
+    u = Vector(up)
+    y = (u - z * z.dot(u)).normalized()
+    x = y.cross(z)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = p
+    return m
+
+
+def zcol(m):
+    """A matrix's Z axis."""
+    return Vector((m[0][2], m[1][2], m[2][2]))
+
+
+def flat(m):
+    return [m[i][j] for i in range(4) for j in range(4)]
+
+
+def unflat(v):
+    v = list(v)
+    return Matrix((v[0:4], v[4:8], v[8:12], v[12:16]))
+
+
+# ---- arms ----
+def bone_frame(head, y, z):
+    """A bone's matrix: Y along y, Z toward z."""
+    Y = Vector(y).normalized()
+    Z = Vector(z) - Y * Y.dot(Vector(z))
+    Z.normalize()
+    X = Y.cross(Z)
+    m = Matrix((X, Y, Z)).transposed().to_4x4()
+    m.translation = head
+    return m
+
+
+def hand_frame(head, f, p):
+    """A hand's matrix: Y along the fingers f, X out of the palm p; Z is the left thumb's side (the right thumb's is -Z)."""
+    Y = Vector(f).normalized()
+    X = Vector(p) - Y * Y.dot(Vector(p))
+    X.normalize()
+    Z = X.cross(Y)
+    m = Matrix((X, Y, Z)).transposed().to_4x4()
+    m.translation = head
+    return m
+
+
+def rest_arm(side):
+    """The rest pose of one arm: shoulder, elbow, wrist, direction, and the matrices of its three bones."""
+    s = 1.0 if side == 'L' else -1.0
+    S = Vector((s * SH.x, SH.y, SH.z))
+    d = Vector((s * math.sin(R(ARM_OUT)), -0.08, -math.cos(R(ARM_OUT)))).normalized()
+    E = S + d * UA
+    W = E + d * FA
+    back = Vector((0.0, 1.0, 0.0))
+    return {'S': S, 'E': E, 'W': W, 'd': d, 'upper': bone_frame(S, d, back), 'fore': bone_frame(E, d, back),
+            'hand': hand_frame(W, d, Vector((-s, 0.0, 0.0)))}
+
+
+# ---- objects ----
+def new_mesh(name, mats):
+    old = bpy.data.meshes.get(name)
+    if old is not None and old.users == 0:
+        bpy.data.meshes.remove(old)
+    me = bpy.data.meshes.new(name)
+    for m in mats:
+        me.materials.append(M(m))
+    return me
+
+
+def remesh(name, mats=None):
+    """The mesh of an object made earlier, emptied for new shapes (its materials kept unless mats is given)."""
+    me = bpy.data.meshes[name]
+    if mats is not None:
+        me.materials.clear()
+        for m in mats:
+            me.materials.append(M(m))
+    return me
+
+
+def obj(co, name, data, mx=None):
+    ob = bpy.data.objects.get(name)
+    if ob is None:
+        ob = bpy.data.objects.new(name, data)
+        co.objects.link(ob)
+    else:
+        ob.data = data
+    if mx is not None:
+        ob.matrix_basis = mx
+    return ob
+
+
+# ---- the live viewport ----
+def goto(fr):
+    """Every scene to frame fr. A render reads the poses the open scene last wrote, so all must agree."""
+    for s in bpy.data.scenes:
+        s.frame_set(fr)
+
+
+def stop_play():
+    """Stop the viewport's playback, so a script never moves frames under it."""
+    win = bpy.context.window
+    if win is not None and win.screen.is_animation_playing:
+        with bpy.context.temp_override(window=win):
+            bpy.ops.screen.animation_cancel(restore_frame=False)
+
+
+def watch(s, lo, hi, play=True):
+    """Show frames lo-hi of scene s through its camera in the live viewport, and play them round as a loop."""
+    win = bpy.context.window
+    if win is None:  # headless: nothing to show
+        return
+    stop_play()
+    win.scene = s
+    s.use_preview_range = True
+    s.frame_preview_start, s.frame_preview_end = lo, hi
+    goto(lo)
+    for a in win.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active
+            sp.shading.type = 'MATERIAL'
+            sp.shading.use_scene_lights = True
+            sp.shading.use_scene_world = True
+            ov = sp.overlay
+            ov.show_extras = False
+            ov.show_bones = False
+            ov.show_relationship_lines = False
+            ov.show_cursor = False
+            sp.region_3d.view_perspective = 'CAMERA'
+            rg = None
+            for r in a.regions:
+                if r.type == 'WINDOW':
+                    rg = r
+            with bpy.context.temp_override(window=win, area=a, region=rg):
+                bpy.ops.view3d.view_center_camera()
+    if play:
+        with bpy.context.temp_override(window=win):
+            bpy.ops.screen.animation_play()
+
+
+
+# ==== modelling ====
+# The rest is for steps 1-5: curves, the body's surfaces, bmesh builders, and framing a step in the viewport.
 
 
 # ---- curves ----
@@ -185,19 +347,6 @@ def coat_ring(phi, z, off=0.0):
     return p + n * off, n
 
 
-def head_n(p):
-    q = p - HC
-    return Vector((q.x / HR.x ** 2, q.y / HR.y ** 2, q.z / HR.z ** 2)).normalized()
-
-
-def head_pt(x, z, off=0.0):
-    """The face at (x, z), pushed out along the head's normal by off."""
-    q = 1 - (x / HR.x) ** 2 - ((z - HC.z) / HR.z) ** 2
-    p = Vector((x, -HR.y * math.sqrt(max(q, 0.0)), z))
-    n = head_n(p)
-    return p + n * off, n
-
-
 def head_ring(phi, z, off=0.0):
     """The head at height z, phi degrees round from the front toward the mayor's left."""
     s = math.sqrt(max(1 - ((z - HC.z) / HR.z) ** 2, 0.0))
@@ -217,66 +366,6 @@ def cap_front(z, off=0.0):
 
 
 CAPM = Matrix.Translation(HC) @ Matrix.Rotation(R(CAP_TILT), 4, 'X') @ Matrix.Translation(-HC)
-
-
-def frame(p, n, up=(0.0, 0.0, 1.0)):
-    """A matrix at p: Z along n, Y up along the surface, X to the mayor's left."""
-    z = Vector(n).normalized()
-    u = Vector(up)
-    y = (u - z * z.dot(u)).normalized()
-    x = y.cross(z)
-    m = Matrix((x, y, z)).transposed().to_4x4()
-    m.translation = p
-    return m
-
-
-def zcol(m):
-    """A matrix's Z axis."""
-    return Vector((m[0][2], m[1][2], m[2][2]))
-
-
-def flat(m):
-    return [m[i][j] for i in range(4) for j in range(4)]
-
-
-def unflat(v):
-    v = list(v)
-    return Matrix((v[0:4], v[4:8], v[8:12], v[12:16]))
-
-
-# ---- arms ----
-def bone_frame(head, y, z):
-    """A bone's matrix: Y along y, Z toward z."""
-    Y = Vector(y).normalized()
-    Z = Vector(z) - Y * Y.dot(Vector(z))
-    Z.normalize()
-    X = Y.cross(Z)
-    m = Matrix((X, Y, Z)).transposed().to_4x4()
-    m.translation = head
-    return m
-
-
-def hand_frame(head, f, p):
-    """A hand's matrix: Y along the fingers f, X out of the palm p; Z is the left thumb's side (the right thumb's is -Z)."""
-    Y = Vector(f).normalized()
-    X = Vector(p) - Y * Y.dot(Vector(p))
-    X.normalize()
-    Z = X.cross(Y)
-    m = Matrix((X, Y, Z)).transposed().to_4x4()
-    m.translation = head
-    return m
-
-
-def rest_arm(side):
-    """The rest pose of one arm: shoulder, elbow, wrist, direction, and the matrices of its three bones."""
-    s = 1.0 if side == 'L' else -1.0
-    S = Vector((s * SH.x, SH.y, SH.z))
-    d = Vector((s * math.sin(R(ARM_OUT)), -0.08, -math.cos(R(ARM_OUT)))).normalized()
-    E = S + d * UA
-    W = E + d * FA
-    back = Vector((0.0, 1.0, 0.0))
-    return {'S': S, 'E': E, 'W': W, 'd': d, 'upper': bone_frame(S, d, back), 'fore': bone_frame(E, d, back),
-            'hand': hand_frame(W, d, Vector((-s, 0.0, 0.0)))}
 
 
 # ---- bmesh builders (sizes in metres) ----
@@ -449,45 +538,7 @@ def to_mesh(bm, me, ang=60):
     return me
 
 
-def new_mesh(name, mats):
-    old = bpy.data.meshes.get(name)
-    if old is not None and old.users == 0:
-        bpy.data.meshes.remove(old)
-    me = bpy.data.meshes.new(name)
-    for m in mats:
-        me.materials.append(M(m))
-    return me
-
-
-def remesh(name, mats=None):
-    """The mesh of an object made earlier, emptied for new shapes (its materials kept unless mats is given)."""
-    me = bpy.data.meshes[name]
-    if mats is not None:
-        me.materials.clear()
-        for m in mats:
-            me.materials.append(M(m))
-    return me
-
-
-def obj(co, name, data, mx=None):
-    ob = bpy.data.objects.get(name)
-    if ob is None:
-        ob = bpy.data.objects.new(name, data)
-        co.objects.link(ob)
-    else:
-        ob.data = data
-    if mx is not None:
-        ob.matrix_basis = mx
-    return ob
-
-
-# ---- the live viewport ----
-def goto(fr):
-    """Every scene to frame fr. A render reads the poses the open scene last wrote, so all must agree."""
-    for s in bpy.data.scenes:
-        s.frame_set(fr)
-
-
+# ---- framing a step in the live viewport ----
 def show(sc, names=None, k=1.2):
     """Show the scene in the live viewport, from the cameras' angle, framed on names (or everything)."""
     win = bpy.context.window

@@ -62,14 +62,29 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, dev
 await send('Page.navigate', { url }); await sleep(1500);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
-/* 3. play each level the way a person would: typed commands, the editor, the rebase todo list */
+/* 3. stations open one at a time along their line: a fresh player can't board S3 or B2, the locked note offers the line's next open station, and B1 is open */
+const lock = await evaluate(`
+  const UI = ML.UI, L = id => ML.LEVELS.find(l => l.id === id); UI.close();
+  const r = UI.start(L('stage'), 'level'), note = document.querySelector('#mbox').textContent, offer = document.querySelector('#mbox [data-act=go-level]')?.dataset.id;
+  UI.close();
+  const r2 = UI.start(L('branch-commit'), 'level'); UI.close();
+  const open = UI.start(L('branch'), 'level') !== false && UI.S.level.id === 'branch'; UI.close();
+  const stn = document.querySelector('#net .stn[data-id="stage"]');
+  return { ok: r === false && r2 === false && /locked/.test(note) && offer === 'init' && open && UI.locked(L('stage')) && !UI.locked(L('init')), note, offer, open };`);
+console.log(`${lock.ok ? 'PASS' : 'FAIL'}  locked stations    offer ${lock.offer}, B1 open ${lock.open}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
+/* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
+   The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
 const results = [];
 for (const lid of ids) {
   say(lid);
   results.push(await evaluate(`
   const UI = ML.UI, level = ML.LEVELS.find(l => l.id === ${JSON.stringify(lid)});
-  UI.close(); UI.start(level, 'level');
+  UI.close();
+  for (const l of ML.LEVELS) if (l.line === level.line && l.index < level.index && !UI.S.profile.done[l.id]) UI.S.profile.done[l.id] = { stars: 1, cmds: 1, t: 0 };
+  if (UI.start(level, 'level') === false) return { id: level.id, ok: false, err: 'locked', moves: 0, par: 0, goals: [] };
   let err = '';
   for (let st of level.solution) {
     try {
@@ -93,7 +108,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = 0;
+let fails = lock.ok ? 0 : 1;
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

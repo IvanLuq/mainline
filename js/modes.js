@@ -27,6 +27,10 @@ UI.levelCode = levelCode;
 
 /* ================= network map ================= */
 UI.nextLevel = () => ML.LEVELS.find(l => !S().profile.done[l.id]);
+/* stations open one at a time along their line: the first of every line is open, each next one opens when the one before it is cleared */
+UI.locked = l => { const lv = lvOf(l.line), i = lv.indexOf(l), P = S().profile; return i > 0 && !P.done[l.id] && !P.done[lv[i - 1].id]; };
+UI.lineNext = l => lvOf(l.line).find(x => !S().profile.done[x.id]);
+const LOCK = (x, y) => `<path class="lk" d="M${x - 2.6} ${y - 1}v-2.1a2.6 2.6 0 0 1 5.2 0v2.1" fill="none" stroke-width="1.8"/><rect class="lk" x="${x - 4.4}" y="${y - 1.2}" width="8.8" height="6.6" rx="1.4" stroke="none"/>`;
 const BADGES = [
   ['first', 'First station', 'Make your first commit', p => !!p.done['first-commit'], '#0057b8'],
   ['basics', 'Snapshot taker', 'Clear the Snapshots line', p => lvOf('basics').every(l => p.done[l.id]), '#0057b8'],
@@ -55,14 +59,15 @@ UI.flash = function (text) {
 };
 
 function stationSvg(l, i, x, y, L, dir, chars, next, P) {
-  const d = P.done[l.id], isNext = next && next.id === l.id;
-  let g = `<g class="stn" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? `, cleared, ${d.stars} of 3 stars` : isNext ? ', next station' : ''}`)}">`;
+  const d = P.done[l.id], isNext = next && next.id === l.id, lk = UI.locked(l);
+  let g = `<g class="stn${lk ? ' locked' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? `, cleared, ${d.stars} of 3 stars` : isNext ? ', next station' : lk ? ', locked' : ''}`)}">`;
   g += `<rect x="${x - 40}" y="${y - 22}" width="80" height="44" fill="transparent"/>`;
   if (isNext) g += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#e4002b" stroke-width="3" class="pulse"/>`;
   if (l.boss) g += `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="9" fill="${d ? L.color : 'var(--bg)'}" stroke="var(--ink)" stroke-width="4.5" class="o"/>`;
   else g += `<circle cx="${x}" cy="${y}" r="12" fill="${d ? L.color : 'var(--bg)'}" stroke="${d ? 'var(--ink)' : L.color}" stroke-width="${d ? 3.5 : 5}" class="o"/>`;
   if (d) g += `<path d="M${x - 5} ${y}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (isNext) g += `<circle cx="${x}" cy="${y}" r="5.5" fill="#e4002b"/>`;
+  if (lk) g += LOCK(x, y);
   const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>` : '';
     if (dir === 'down') {
     if (st) g += `<text x="${x}" y="${y + 30}" text-anchor="middle" style="font-size:13px">${st}</text>`;
@@ -111,12 +116,13 @@ UI.renderMap = function () {
       y += 40;
       s += `<path d="M${lx} ${y - 14}V${y + (lv.length - 1) * 50 + 14}" stroke="${L.color}" stroke-width="10" stroke-linecap="round"/>`;
       lv.forEach((l, i) => {
-        const d = P.done[l.id], isNext = next && next.id === l.id, yy = y + i * 50;
-        s += `<g class="stn" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? ', cleared' : ''}`)}"><rect x="0" y="${yy - 24}" width="${W}" height="48" fill="transparent"/>`;
+        const d = P.done[l.id], isNext = next && next.id === l.id, yy = y + i * 50, lk = UI.locked(l);
+        s += `<g class="stn${lk ? ' locked' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(`${L.name}, station ${i + 1}: ${l.title}${d ? ', cleared' : isNext ? ', next station' : lk ? ', locked' : ''}`)}"><rect x="0" y="${yy - 24}" width="${W}" height="48" fill="transparent"/>`;
         if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="15" fill="none" stroke="#e4002b" stroke-width="3" class="pulse"/>`;
         s += l.boss ? `<rect x="${lx - 14}" y="${yy - 14}" width="28" height="28" rx="8" fill="${d ? L.color : 'var(--bg)'}" stroke="var(--ink)" stroke-width="4.5" class="o"/>` : `<circle cx="${lx}" cy="${yy}" r="11" fill="${d ? L.color : 'var(--bg)'}" stroke="${d ? 'var(--ink)' : L.color}" stroke-width="${d ? 3.5 : 5}" class="o"/>`;
         if (d) s += `<path d="M${lx - 5} ${yy}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
         if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="5" fill="#e4002b"/>`;
+        if (lk) s += LOCK(lx, yy);
         s += `<text x="${lx + 26}" y="${yy - 1}">${esc(wrap(l.title, chars, 1)[0])}</text><text x="${lx + 26}" y="${yy + 15}" class="tp">${esc(topic(l))}</text>`;
         if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan></text>`;
         else if (isNext) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" class="sub" style="fill:#e4002b">next</text>`;
