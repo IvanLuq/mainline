@@ -19,6 +19,11 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
   - CI runs that take a few seconds, and teammates who review, approve and push.
   - Protected branches, forks, releases, and the three merge methods.
   - A `gh` command line.
+- **A coach for newcomers**
+  - A welcome on the first visit and a one-minute "How Git works" primer, illustrated with 3D dioramas rendered in Blender.
+  - A four-stop tour of the play screen the first time you board a station.
+  - After every command, a plain-English line saying what changed ("Staged index.html…", "New junction station…"), and why a refused command was refused. `explain off` hides them.
+  - The goal to work on now is marked, commands in hints are one click from the terminal, and the files panel explains its markers.
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
 - **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
@@ -105,6 +110,8 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/graph.js` | Draws a repository as a transit map in SVG, animating between states. |
 | `js/modes.js` | The network map, freight yard menu, rapid fire and field guide screens. |
 | `js/app.js` | The play screen: terminal, mission and goals, files and GitHub panels, modals (editor, commit message, rebase todo), stars and XP, saving, undo, screen links, start-up. |
+| `js/coach.js` | The coach: the plain-English explanation after each step (a snapshot of the world before and after it), the tour of the play screen, the welcome and the "How Git works" primer. |
+| `assets/3d/` | The primer's pictures, WebP with transparency. Their source is `art/3d/` (the Blender scene and its brief). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |
 
 ### Mechanics worth knowing

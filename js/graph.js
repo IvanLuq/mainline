@@ -104,7 +104,12 @@ function draw(svg, repo, opt = {}) {
     const e = t * (2 - t), P = {};
     for (const n of lay.nodes) { const a = prev[n.id], b = pos[n.id]; P[n.id] = a && moving ? [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e] : b; }
     let s = '';
-    if (!mini && opt.empty && !lay.nodes.length) s += `<text x="${W / 2}" y="${H / 2}" class="empty" text-anchor="middle">${esc(opt.empty)}</text>`;
+    if (!mini && opt.empty && !lay.nodes.length) {
+      /* wrapped to the box, so a phone shows the whole message */
+      const per = Math.max(16, Math.floor((Math.min(W, box.width || W) - 32) / 8.4)), rows = [];
+      for (const word of String(opt.empty).split(' ')) { const last = rows[rows.length - 1]; if (last && (last + ' ' + word).length <= per) rows[rows.length - 1] = last + ' ' + word; else rows.push(word); }
+      s += `<text x="${W / 2}" y="${H / 2 - (rows.length - 1) * 11}" class="empty" text-anchor="middle">${rows.map((t, i) => `<tspan x="${W / 2}" dy="${i ? 22 : 0}">${esc(t)}</tspan>`).join('')}</text>`;
+    }
     for (const ed of lay.edges) {
       const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to]; let d;
       if (Math.abs(y1 - y2) < 0.5) d = `M${x1} ${y1}H${x2}`;

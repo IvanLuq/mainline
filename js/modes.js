@@ -83,7 +83,7 @@ UI.renderMap = function () {
   if (next) {
     const L = LINE(next.line), first = strip(next.brief).split(/(?<=[.!?])\s/)[0];
     $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span style="font-size:15px"><code>${esc(topic(next))}</code> ${esc(first)}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}</div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}${Object.keys(P.done).length ? '' : '<button class="btn" data-primer>New to Git? How it works</button>'}</div>`;
   } else {
     $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button></div>`;
   }
@@ -139,6 +139,7 @@ $('#nextcard').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.level) boardLevel(b.dataset.level);
   if (b.hasAttribute('data-resume')) UI.show('play');
+  if (b.hasAttribute('data-primer') && UI.primer) UI.primer(0);
   if (b.dataset.go2) UI.show(b.dataset.go2);
 });
 
@@ -172,6 +173,8 @@ const TIERS = [[0, 'Mixed'], [1, 'Basics'], [2, 'Working knowledge'], [3, 'Exper
 const mult = () => Q.streak >= 10 ? 4 : Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1;
 const norm = s => String(s).trim().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/'/g, '"').replace(/\s+/g, ' ').replace(/[.;]$/, '').toLowerCase();
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* question text may mark commands with <code>: that tag alone is let through, everything else stays escaped */
+const qtext = t => esc(t).replace(/&lt;(\/?)code&gt;/g, '<$1code>');
 function quizPool() {
   let p = BL().quiz.filter(q => (Q.line === 'all' || q.line === Q.line) && (!Q.tier || q.tier === Q.tier));
   if (p.length < 5) p = BL().quiz.filter(q => Q.line === 'all' || q.line === Q.line);
@@ -225,7 +228,7 @@ UI.renderQuiz = function () {
     box.innerHTML = `<div class="qwrap"><div class="ticket" style="border:2px solid var(--ink);border-radius:14px;padding:20px">${Q.newBest ? '<div class="stamp">NEW BEST</div>' : ''}<h3>${Q.mode === 'sprint' ? 'Time!' : 'Practice done'}</h3>
       <div class="qstats" style="margin:10px 0"><span><b>${Q.score}</b>score</span><span><b>${Q.right}/${Q.answered}</b>right (${acc}%)</span><span><b>${Q.best}</b>best streak</span><span><b class="xp">+${Q.xp}</b>xp</span></div></div>
       <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-q="start">Go again</button><button class="btn" data-q="menu">Change topic</button></p>
-      ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${esc(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;
+      ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${qtext(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;
     return;
   }
   const q = Q.cur, L = LINE(q.line), pct = Q.mode === 'sprint' ? Math.max(0, Q.left / 600) : (Q.answered / (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))) * 100;
@@ -238,7 +241,7 @@ UI.renderQuiz = function () {
   const fb = Q.lock ? `<div class="explain" style="border-left:4px solid ${Q.ok ? 'var(--green)' : 'var(--red)'}"><b>${Q.ok ? 'Right.' : 'Not quite.'}</b> ${q.type === 'type' && !Q.ok ? `One answer: <code>${esc(q.accept[0])}</code>. ` : ''}${esc(q.explain)}${!Q.ok || Q.mode === 'practice' ? `<div style="margin-top:10px"><button class="btn pri" data-q="next">${Q.pool.length ? 'Next question' : 'See results'}</button></div>` : ''}</div>` : '';
   box.innerHTML = `<div class="qwrap"><div class="qtop"><div class="qstats"><span><b>${Q.score}</b>score</span><span><b>×${mult()}</b>${Q.streak} in a row</span><span><b>${Q.mode === 'sprint' ? Math.ceil(Q.left / 1000) + 's' : Q.answered + 1 + '/' + (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))}</b>${Q.mode === 'sprint' ? 'left' : 'question'}</span></div><button class="btn" data-q="end">End round</button></div>
     <div class="qbar"><i id="qtime" style="width:${pct}%"></i></div>
-    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${esc(q.q)}</p>${body}${fb}</div></div>`;
+    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${qtext(q.q)}</p>${body}${fb}</div></div>`;
   if (q.type === 'type' && !Q.lock) setTimeout(() => { const i = $('#qin'); if (i) i.focus(); }, 20);
   if (Q.lock) setTimeout(() => { const n = box.querySelector('[data-q="next"]'); if (n) n.focus(); }, 20);
 };

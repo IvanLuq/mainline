@@ -35,6 +35,8 @@ a{color:var(--blue)}
 .modes button{background:none;border:0;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:600;color:var(--muted)}
 .modes button:hover{color:var(--ink);background:var(--panel)}
 .modes button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.modes button.how{color:var(--ink);border:1.5px solid var(--rule);border-radius:999px;margin-left:6px;padding:6px 14px}
+.modes button.how:hover{border-color:var(--ink)}
 .me{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
 .me b{color:var(--ink);font-family:"Barlow Semi Condensed",sans-serif;font-size:18px}
 .xpbar{width:110px;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
@@ -92,6 +94,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .goals li.keep i{border-color:var(--green);border-style:dashed}
 .goals li.done span{color:var(--muted)}
 .goals li.flash{animation:flash .9s}
+.goals li.now i{border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 22%,transparent)}
+.nowtag{font:600 13px Barlow,sans-serif;font-style:normal;color:var(--red);margin-left:6px;letter-spacing:.04em;text-transform:uppercase}
 @keyframes flash{0%{background:var(--sel)}100%{background:transparent}}
 .mstat{margin-top:10px;font-size:14px;color:var(--muted)}
 .mbtns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
@@ -101,6 +105,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .btn.pri{background:var(--ink);color:var(--bg)}
 .btn.red{background:var(--red);border-color:var(--red);color:#fff}
 .hints{display:grid;gap:8px;margin-top:10px}
+.hcmd{background:none;border:0;padding:0;margin:0;cursor:pointer;font:inherit}
+.hcmd code{border:1px solid color-mix(in srgb,var(--amber) 70%,transparent)}
+.hcmd:hover code{background:var(--sel)}
+.more{display:none;background:none;border:0;padding:4px 0;color:var(--blue);font-weight:600;min-height:40px}
 .hint{background:var(--panel);border-left:4px solid var(--amber);padding:8px 10px;font-size:14.5px;border-radius:0 6px 6px 0}
 .sol{background:var(--panel);border-left:4px solid var(--red);padding:8px 10px;font-size:14px;border-radius:0 6px 6px 0}
 .sol button{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0;font:13.5px "JetBrains Mono",monospace;color:var(--ink)}
@@ -159,14 +167,21 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .tout .l{min-height:1.45em}
 .tout .cmd{color:#fff;margin-top:6px}
 .tout .cmd .pp{color:#7fd4ff}.tout .cmd .pb{color:#ffcf5c}
+.c-say{color:#d4c2ff}
 .c-err{color:#ff8a8a}.c-ok,.c-add{color:#7ee2a2}.c-del{color:#ff8a8a}.c-dim{color:#8d97a3}.c-hash{color:#ffcf5c}.c-info{color:#7fd4ff}.c-head{color:#fff;font-weight:600}.c-hint{color:#e0b860}.c-tip{color:#c9a6ff}.c-remote{color:#ff8a8a}.c-branch{color:#7ee2a2}
 .chips{display:flex;gap:6px;padding:4px 14px 6px;overflow-x:auto;scrollbar-width:none}
 .chips button{flex:none;background:#1d232b;color:#cfd6de;border:1px solid #2c3540;border-radius:999px;padding:4px 10px;font:13px "JetBrains Mono",monospace;min-height:30px}
 .chips button:hover{border-color:#7fd4ff;color:#fff}
+.chips button.hc{border-color:#e0b860;color:#ffe2a0}
+.chips button.tog{margin-left:auto;color:#d4c2ff;border-color:#3a3350}
 .tin{display:flex;align-items:center;gap:8px;padding:8px 14px 10px;border-top:1px solid #222a33}
 .prompt{white-space:nowrap;color:#7fd4ff;flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis}
 .prompt b{color:#ffcf5c;font-weight:400}
-.tin input{flex:1;background:transparent;border:0;color:#fff;font:16px "JetBrains Mono",monospace;outline:none;caret-color:#ff4d6d;min-height:32px}
+.tin input{flex:1;background:#171c23;border:1.5px solid #2c3540;border-radius:8px;padding:6px 10px;color:#fff;font:16px "JetBrains Mono",monospace;outline:none;caret-color:#ff4d6d;min-height:40px}
+.tin input:focus{border-color:#7fd4ff}
+.tin input::placeholder{color:#7b8591}
+.run{flex:none;background:#2c3540;color:#fff;border:0;border-radius:8px;min-height:40px;padding:0 14px;font:600 14px Barlow,sans-serif}
+.run:hover{background:#3a4654}
 
 /* side panels */
 .side{grid-area:side;border-left:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
@@ -186,6 +201,11 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .chip.none{color:var(--muted);background:none}
 .chip.ign{background:none;color:var(--muted);text-decoration:line-through}
 .fstate{font-size:13px;color:var(--muted)}
+.trees tr.chg td{animation:chg 1.8s ease-out}
+@keyframes chg{0%,35%{background:var(--sel)}100%{background:transparent}}
+.fkey{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:13px;color:var(--muted);line-height:1.3}
+.fkey span{display:flex;gap:6px;align-items:flex-start}
+.fkey i{font:600 13px "JetBrains Mono",monospace;font-style:normal;flex:none;min-width:22px;height:20px;border-radius:5px;display:inline-grid;place-items:center;background:var(--panel2);color:var(--ink)}
 .opbanner{background:var(--sel);border-left:4px solid var(--amber);padding:8px 10px;border-radius:0 6px 6px 0;font-size:14px;margin-bottom:10px}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0}
 .shelf{margin-top:14px}
@@ -232,6 +252,39 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .todo .it .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .todo input.m{width:100%}
 .conf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+
+/* tour of the play screen */
+#coach{position:fixed;inset:0;z-index:40}
+#coach .hole{position:fixed;border-radius:12px;box-shadow:0 0 0 200vmax rgba(10,14,18,.62);outline:3px solid var(--red);pointer-events:none}
+#coach .bubble{position:fixed;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3);animation:tin .25s ease-out}
+#coach .bubble small{color:var(--muted);font-size:13px}
+#coach .bubble h3{font-size:24px;margin:2px 0 6px}
+#coach .bubble p{margin:0 0 12px;font-size:15.5px}
+#coach .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* how Git works, welcome */
+.mbox:has(.primer),.mbox:has(.welcome){width:min(960px,100%)}
+.primer{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:center}
+.primer:has(.pimg.none){grid-template-columns:1fr}
+.pimg{aspect-ratio:16/10;border-radius:12px;background:radial-gradient(ellipse at 50% 58%,var(--panel2) 0%,var(--panel) 45%,transparent 75%);display:grid;place-items:center;overflow:hidden}
+.pimg img{width:100%;height:100%;object-fit:contain;display:block}
+.pimg.none{display:none}
+.ptext small{color:var(--muted);font-size:13px}
+.ptext h3{font-size:clamp(26px,3vw,34px);margin:4px 0 8px}
+.ptext p{font-size:16.5px;margin:.45em 0}
+.pcmds{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.pcmds code{font-size:14px;padding:4px 8px}
+.pdots{display:flex;gap:6px;align-items:center}
+.pdots i{width:9px;height:9px;border-radius:5px;background:var(--rule);transition:width .2s}
+.pdots i.on{background:var(--red);width:24px}
+.mbox .row.spread{justify-content:space-between;align-items:center}
+.mbox .row.tight{margin-top:0}
+.welcome .hero{aspect-ratio:16/8;margin:-2px 0 12px}
+.welcome h3{font-size:clamp(28px,4vw,40px)}
+.welcome p{font-size:17px;max-width:62ch}
+.wsteps{display:flex;gap:8px;list-style:none;padding:0;margin:14px 0 4px;counter-reset:s;flex-wrap:wrap}
+.wsteps li{counter-increment:s;display:flex;align-items:center;gap:8px;border:1.5px solid var(--rule);border-radius:999px;padding:5px 14px 5px 5px;font-size:15px}
+.wsteps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 15px "Barlow Semi Condensed",sans-serif}
 
 /* completion ticket */
 .ticket{border:2px dashed var(--ink);border-radius:12px;padding:18px;display:grid;gap:10px;position:relative;background:var(--bg)}
@@ -314,6 +367,12 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 @media (max-width:1180px){
   .play{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(200px,36%) minmax(0,30%);grid-template-areas:"mission stage" "mission term" "mission side"}
   .side{border-left:0;border-top:1px solid var(--rule)}
+  .me .xpbar{display:none}
+  .modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .modes button{flex:none;padding:8px 10px}
+}
+@media (min-width:861px) and (max-width:1020px){
+  .me span:nth-child(2){display:none}
 }
 @media (max-width:860px){
   body{height:auto;min-height:100%}
@@ -324,6 +383,7 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
   .term{height:min(56vh,440px)}
   .side{min-height:320px}
   .maphead{grid-template-columns:1fr}
+  .primer{grid-template-columns:1fr;gap:12px}
   .gcols{grid-template-columns:1fr}
   .glist{position:static;max-height:220px;border:1.5px solid var(--rule);border-radius:10px;padding:6px}
   .me .xpbar{display:none}
@@ -339,6 +399,10 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
   .mtitle h2{font-size:24px}
   .demo{grid-template-columns:1fr}.demo .ar{align-self:center;transform:rotate(90deg);justify-self:center}
   .prompt{max-width:45%}
+  .brief:not(.open){max-height:7.6em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .more{display:inline-block}
+  .run{padding:0 10px}
+  .fkey{grid-template-columns:1fr}
   .todo .it{grid-template-columns:auto 1fr auto}
   .todo .h{display:none}
 }
@@ -358,6 +422,7 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
     <button data-go="quiz">Rapid fire</button>
     <button data-go="sandbox">Sandbox</button>
     <button data-go="guide">Field guide</button>
+    <button data-go="how" class="how">How Git works</button>
   </nav>
   <div class="me" id="me"></div>
 </header>
@@ -382,12 +447,13 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
     <aside class="mission" id="mission">
       <div class="mtitle"><span class="code" id="lcode"></span><h2 id="ltitle"></h2></div>
       <div class="brief" id="lbrief"></div>
+      <button class="more" id="bmore" type="button">Read the whole brief</button>
       <h3>Goals</h3>
       <ul class="goals" id="lgoals"></ul>
       <div class="target" id="target" hidden><h4>Target layout</h4><div class="tbox"><svg id="tgraph"></svg></div><p class="note">Match these lines: same stations, same shape, same branch names.</p></div>
       <div class="mstat" id="lstat"></div>
       <div class="mbtns">
-        <button id="b-hint">Hint</button>
+        <button id="b-hint" title="Hints are free: only showing the full solution limits your stars">Hint</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
       </div>
@@ -408,7 +474,8 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
       <div class="chips" id="chips"></div>
       <form class="tin" id="tform" autocomplete="off">
         <label for="tinput" class="prompt" id="prompt"></label>
-        <input id="tinput" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command">
+        <input id="tinput" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command" placeholder="Type a command and press Enter">
+        <button class="run" type="submit" aria-label="Run the command">Run ↵</button>
       </form>
     </div>
     <aside class="side">
@@ -2049,7 +2116,7 @@ ML.GitHub = GitHub;
 (function (G) {
 'use strict';
 const ML = G.ML;
-const { own, keys, cp, short, first, fail, tokenize, parseArgs, GitError, Out, similar, nl, L } = ML;
+const { own, keys, cp, short, first, fail, tokenize, parseArgs, GitError, Out, similar, lev, nl, L } = ML;
 
 const VALUED = {
   commit: ['-m', '--message', '-C', '-F'], branch: ['-u', '--set-upstream-to'], checkout: ['-b', '-B'], switch: ['-c', '-C', '--create', '--force-create'],
@@ -2240,6 +2307,11 @@ class Shell {
       default: {
         if (c === undefined) return;
         if (/^git[a-z]/.test(c)) fail(`bash: ${c}: command not found\n(Mainline: did you mean "git ${c.slice(3)}"?)`);
+        /* the usual first-day slips: a Git or gh command typed without its prefix, or "git" mistyped */
+        const rest = args.map(x => /[\s"'$]/.test(x) ? JSON.stringify(x) : x).join(' '), whole = p => `${p} ${c}${rest ? ' ' + rest : ''}`;
+        if (GIT_CMDS.includes(c)) fail(`bash: ${c}: command not found\n(Mainline: Git commands start with "git". Try: ${whole('git')})`);
+        if (['pr', 'issue', 'repo', 'release', 'run', 'workflow', 'auth'].includes(c)) fail(`bash: ${c}: command not found\n(Mainline: GitHub commands start with "gh". Try: ${whole('gh')})`);
+        if (c.length <= 4 && c !== 'gh' && lev(c, 'git') <= 1 + (c.length === 3 && [...c].sort().join('') === 'git')) fail(`bash: ${c}: command not found\n(Mainline: did you mean "git${rest ? ' ' + rest : ''}"?)`);
         const s = similar(c, SHELL_CMDS);
         fail(`bash: ${c}: command not found` + (s ? `\n(Mainline: did you mean "${s}"?)` : ''));
       }
@@ -4594,7 +4666,12 @@ function draw(svg, repo, opt = {}) {
     const e = t * (2 - t), P = {};
     for (const n of lay.nodes) { const a = prev[n.id], b = pos[n.id]; P[n.id] = a && moving ? [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e] : b; }
     let s = '';
-    if (!mini && opt.empty && !lay.nodes.length) s += `<text x="${W / 2}" y="${H / 2}" class="empty" text-anchor="middle">${esc(opt.empty)}</text>`;
+    if (!mini && opt.empty && !lay.nodes.length) {
+      /* wrapped to the box, so a phone shows the whole message */
+      const per = Math.max(16, Math.floor((Math.min(W, box.width || W) - 32) / 8.4)), rows = [];
+      for (const word of String(opt.empty).split(' ')) { const last = rows[rows.length - 1]; if (last && (last + ' ' + word).length <= per) rows[rows.length - 1] = last + ' ' + word; else rows.push(word); }
+      s += `<text x="${W / 2}" y="${H / 2 - (rows.length - 1) * 11}" class="empty" text-anchor="middle">${rows.map((t, i) => `<tspan x="${W / 2}" dy="${i ? 22 : 0}">${esc(t)}</tspan>`).join('')}</text>`;
+    }
     for (const ed of lay.edges) {
       const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to]; let d;
       if (Math.abs(y1 - y2) < 0.5) d = `M${x1} ${y1}H${x2}`;
@@ -4721,7 +4798,7 @@ UI.renderMap = function () {
   if (next) {
     const L = LINE(next.line), first = strip(next.brief).split(/(?<=[.!?])\s/)[0];
     $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span style="font-size:15px"><code>${esc(topic(next))}</code> ${esc(first)}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}</div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}${Object.keys(P.done).length ? '' : '<button class="btn" data-primer>New to Git? How it works</button>'}</div>`;
   } else {
     $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button></div>`;
   }
@@ -4777,6 +4854,7 @@ $('#nextcard').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.level) boardLevel(b.dataset.level);
   if (b.hasAttribute('data-resume')) UI.show('play');
+  if (b.hasAttribute('data-primer') && UI.primer) UI.primer(0);
   if (b.dataset.go2) UI.show(b.dataset.go2);
 });
 
@@ -4810,6 +4888,8 @@ const TIERS = [[0, 'Mixed'], [1, 'Basics'], [2, 'Working knowledge'], [3, 'Exper
 const mult = () => Q.streak >= 10 ? 4 : Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1;
 const norm = s => String(s).trim().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/'/g, '"').replace(/\s+/g, ' ').replace(/[.;]$/, '').toLowerCase();
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* question text may mark commands with <code>: that tag alone is let through, everything else stays escaped */
+const qtext = t => esc(t).replace(/&lt;(\/?)code&gt;/g, '<$1code>');
 function quizPool() {
   let p = BL().quiz.filter(q => (Q.line === 'all' || q.line === Q.line) && (!Q.tier || q.tier === Q.tier));
   if (p.length < 5) p = BL().quiz.filter(q => Q.line === 'all' || q.line === Q.line);
@@ -4863,7 +4943,7 @@ UI.renderQuiz = function () {
     box.innerHTML = `<div class="qwrap"><div class="ticket" style="border:2px solid var(--ink);border-radius:14px;padding:20px">${Q.newBest ? '<div class="stamp">NEW BEST</div>' : ''}<h3>${Q.mode === 'sprint' ? 'Time!' : 'Practice done'}</h3>
       <div class="qstats" style="margin:10px 0"><span><b>${Q.score}</b>score</span><span><b>${Q.right}/${Q.answered}</b>right (${acc}%)</span><span><b>${Q.best}</b>best streak</span><span><b class="xp">+${Q.xp}</b>xp</span></div></div>
       <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-q="start">Go again</button><button class="btn" data-q="menu">Change topic</button></p>
-      ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${esc(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;
+      ${Q.wrong.length ? `<h3 style="font-size:22px;margin-top:20px">Worth another look</h3><div class="review">${Q.wrong.map(w => `<div><b>${qtext(w.q.q)}</b><br>Answer: <code>${esc(w.q.type === 'choice' ? w.q.choices[w.q.answer] : w.q.accept[0])}</code>${w.typed ? ` · you typed <code>${esc(w.typed)}</code>` : ''}<br><span style="color:var(--muted)">${esc(w.q.explain)}</span></div>`).join('')}</div>` : Q.answered ? '<p>No mistakes. Try a harder level or another topic.</p>' : ''}</div>`;
     return;
   }
   const q = Q.cur, L = LINE(q.line), pct = Q.mode === 'sprint' ? Math.max(0, Q.left / 600) : (Q.answered / (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))) * 100;
@@ -4876,7 +4956,7 @@ UI.renderQuiz = function () {
   const fb = Q.lock ? `<div class="explain" style="border-left:4px solid ${Q.ok ? 'var(--green)' : 'var(--red)'}"><b>${Q.ok ? 'Right.' : 'Not quite.'}</b> ${q.type === 'type' && !Q.ok ? `One answer: <code>${esc(q.accept[0])}</code>. ` : ''}${esc(q.explain)}${!Q.ok || Q.mode === 'practice' ? `<div style="margin-top:10px"><button class="btn pri" data-q="next">${Q.pool.length ? 'Next question' : 'See results'}</button></div>` : ''}</div>` : '';
   box.innerHTML = `<div class="qwrap"><div class="qtop"><div class="qstats"><span><b>${Q.score}</b>score</span><span><b>×${mult()}</b>${Q.streak} in a row</span><span><b>${Q.mode === 'sprint' ? Math.ceil(Q.left / 1000) + 's' : Q.answered + 1 + '/' + (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))}</b>${Q.mode === 'sprint' ? 'left' : 'question'}</span></div><button class="btn" data-q="end">End round</button></div>
     <div class="qbar"><i id="qtime" style="width:${pct}%"></i></div>
-    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${esc(q.q)}</p>${body}${fb}</div></div>`;
+    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${qtext(q.q)}</p>${body}${fb}</div></div>`;
   if (q.type === 'type' && !Q.lock) setTimeout(() => { const i = $('#qin'); if (i) i.focus(); }, 20);
   if (Q.lock) setTimeout(() => { const n = box.querySelector('[data-q="next"]'); if (n) n.focus(); }, 20);
 };
@@ -5083,7 +5163,7 @@ UI.sandboxEvent = function (st) {
 UI.levelById = id => ML.LEVELS.find(l => l.id === id);
 UI.boot = def => ML.boot(def, { virt: true, player: { name: S.profile.name, email: S.profile.email } });
 UI.start = function (def, kind, restore) {
-  S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = '';
+  S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = ''; S.ui.fstate = null; S.ui.failRun = 0;
   S.w = UI.boot(def);
   S.keep = def.goals.length ? ML.check(S.w, def).map((v, i) => v ? i : -1).filter(i => i >= 0) : [];
   if (restore) { S.hints = restore.hints || 0; S.sol = !!restore.sol; S.completed = !!restore.completed; UI.replay(restore.history || [], restore.times || [], restore.now); }
@@ -5149,10 +5229,13 @@ UI.exec = function (line, opt = {}) {
   if (low === 'solution') return UI.showSolution();
   if (low === 'undo') return UI.undo();
   if (low === 'restart' || low === 'reset level') return UI.restart();
+  if (low === 'explain on' || low === 'explain off') { S.profile.explain = low === 'explain on'; UI.print([[['c-say', S.profile.explain ? '(Mainline: After each step, a line like this one says what changed. Type “explain off” to hide them.)' : '(Mainline: Explanations off. Type “explain on” to bring them back.)']]]); UI.chips(); UI.save(); return; }
   UI.record(line);
+  let before = null; try { before = UI.snap ? UI.snap(S.w) : null; } catch (e) { /* no snapshot, no explanation */ }
   const out = S.w.shell.run(line);
   if (!out.ok) UI.failed();
   UI.print(out.lines);
+  if (UI.narrate) UI.narrate(before, line, out);
   const ui = out.ui || {};
   if (ui.edit) UI.editor(ui.edit);
   if (ui.ask) UI.askMessage(ui.ask, line);
@@ -5190,7 +5273,13 @@ UI.chips = function () {
     else { list.push('git status', 'git log --oneline --graph --all', 'git diff', 'git branch -vv'); if (Object.keys(r.remotes).length) list.push('git fetch', 'git pull', 'git push', 'gh pr list'); }
   }
   list.push('hint');
-  $('#chips').innerHTML = list.map(c => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  /* commands from the hints you opened come first, marked, one click from the input */
+  const fromHints = (UI.hintCmds ? UI.hintCmds() : []).slice(-2);
+  const rest = list.filter(c => !fromHints.includes(c));
+  $('#chips').innerHTML = fromHints.map(c => `<button type="button" class="hc" data-c="${esc(c)}" title="From your hint: click to put it in the terminal">${esc(c)}</button>`).join('') + rest.map(c => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')
+    + `<button type="button" class="tog" data-explain aria-pressed="${UI.explainOn ? UI.explainOn() : true}" title="Plain-words explanation after each step">explain: ${!UI.explainOn || UI.explainOn() ? 'on' : 'off'}</button>`;
+  const first = fromHints[0] || list.find(c => c !== 'hint');
+  $('#tinput').placeholder = S.history.length > 2 ? 'Type a command and press Enter · Tab completes · ↑ repeats' : `Type a command and press Enter${first ? ` (try: ${first})` : ''}`;
 };
 
 /* ---------- after every change ---------- */
@@ -5219,7 +5308,8 @@ UI.renderMission = function () {
   const code = d.line === 'yard' ? 'Y' : d.line === 'sandbox' ? '∞' : L.code + (ML.LEVELS.filter(x => x.line === d.line).indexOf(d) + 1);
   $('#lcode').textContent = code; $('#lcode').style.background = L.color;
   $('#ltitle').innerHTML = `${esc(d.title)}${UI.TOPIC && UI.TOPIC[d.id] ? `<small class="ltopic">${esc(UI.TOPIC[d.id])}</small>` : ''}`;
-  $('#lbrief').innerHTML = d.brief;
+  $('#lbrief').innerHTML = d.brief; $('#lbrief').classList.remove('open');
+  $('#bmore').textContent = 'Read the whole brief';
   $('#llearn').innerHTML = (d.learn || []).filter(CARD).map(id => `<button data-card="${id}">${esc(CARD(id).title)}</button>`).join('');
   $('#b-undo').hidden = false;
   UI.renderHints();
@@ -5227,7 +5317,9 @@ UI.renderMission = function () {
 };
 UI.renderHints = function () {
   const d = S.level, h = d.hints || [];
-  let s = h.slice(0, S.hints).map((t, i) => `<div class="hint"><b>Hint ${i + 1}.</b> ${t}</div>`).join('');
+  /* a command in a hint is a button: one click puts it in the terminal */
+  const runnable = t => String(t).replace(/<code>([^<]+)<\/code>/g, (m, c) => { const cmd = c.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim(); return /^(git|gh|cd|ls|cat|echo|edit|npm|touch|mkdir)\b/.test(cmd) && !/[<>…]/.test(cmd) ? `<button class="hcmd" data-cmd="${esc(cmd)}" title="Put it in the terminal"><code>${c}</code></button>` : m; });
+  let s = h.slice(0, S.hints).map((t, i) => `<div class="hint"><b>Hint ${i + 1}.</b> ${runnable(t)}</div>`).join('');
   if (S.sol && d.solution && d.solution.length) {
     const g = ML.goalCtx(S.w, d);
     s += `<div class="sol"><b>Solution</b> (click a line to put it in the terminal)` + d.solution.map(st => { const t = typeof st === 'function' ? st(g) : st; if (typeof t === 'string') return `<button data-cmd="${esc(t)}">${esc(t)}</button>`; if (t.write) return `<button data-edit="${esc(t.write)}">edit ${esc(t.write)} (see hints for the content)</button>`; if (t.plan) return `<button disabled>todo list: ${esc(t.plan.map(p => p[0]).join(', '))}</button>`; return `<button disabled>wait for GitHub</button>`; }).join('') + '</div>';
@@ -5250,7 +5342,9 @@ UI.showSolution = function () {
 UI.checkGoals = function (quiet) {
   const d = S.level, res = ML.check(S.w, d), prev = S.goals || [];
   S.goals = res;
-  $('#lgoals').innerHTML = d.goals.map(([t], i) => `<li class="${res[i] ? 'done' : ''}${S.keep.includes(i) ? ' keep' : ''}${res[i] && prev.length && !prev[i] && !quiet ? ' flash' : ''}"><i></i><span>${esc(t)}${S.keep.includes(i) ? ' <small style="color:var(--muted)">(keep it that way)</small>' : ''}</span></li>`).join('') || '<li style="display:block;color:var(--muted)">No goals here. Explore.</li>';
+  /* the goal to work on now wears the red “you are here” ring */
+  const now = S.completed ? -1 : res.findIndex(v => !v);
+  $('#lgoals').innerHTML = d.goals.map(([t], i) => `<li class="${res[i] ? 'done' : ''}${S.keep.includes(i) ? ' keep' : ''}${i === now ? ' now' : ''}${res[i] && prev.length && !prev[i] && !quiet ? ' flash' : ''}"><i></i><span>${esc(t)}${S.keep.includes(i) ? ' <small style="color:var(--muted)">(keep it that way)</small>' : ''}${i === now ? ' <em class="nowtag">now</em>' : ''}</span></li>`).join('') || '<li style="display:block;color:var(--muted)">No goals here. Explore.</li>';
   const n = UI.moves();
   $('#lstat').innerHTML = d.goals.length ? `<b>${n}</b> move${n === 1 ? '' : 's'} · par ${UI.parOf(d)} <span title="Looking around (status, log, diff, show, ls, cat…) is free">· looking is free</span>` : `${n} move${n === 1 ? '' : 's'}`;
   if (d.goals.length && res.every(Boolean) && S.history.length && !S.completed) UI.win();
@@ -5317,6 +5411,7 @@ UI.renderInspect = function () {
 
 /* ---------- files: the three trees ---------- */
 const SW = ['#0057b8', '#00a651', '#8e3fa8', '#f39200', '#00a0b0', '#e4007c', '#7a5c3e', '#6d8a00'];
+const CHIPS = { '?': 'Untracked: Git does not follow this file yet', M: 'Modified: differs from the next column', A: 'Added: new in the staging area', '✓': 'Same as the next column' };
 const chipColor = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return SW[h % SW.length]; };
 UI.renderFiles = function () {
   const w = S.w, r = w.shell.repo, box = $('#p-files');
@@ -5328,19 +5423,25 @@ UI.renderFiles = function () {
   }
   const H = r.headTree(), I = r.index, W = r.work, st = r.statusData(), ign = new Set(st.ignored);
   const paths = ML.uni(H, I, W, r.conflicts);
-  const cell = (has, content, label) => has ? `<span class="chip" style="background:${chipColor(content || '')}" title="${esc(label)}">${esc(label)}</span>` : '<span class="chip none">·</span>';
+  const cell = (has, content, label) => has ? `<span class="chip" style="background:${chipColor(content || '')}" title="${esc(CHIPS[label] || label)}">${esc(label)}</span>` : '<span class="chip none">·</span>';
+  /* a row whose state a step just changed flashes, so the eye goes from the command to what it did */
+  const was = S.ui.fstate, now = {};
   const rows = paths.map(p => {
     const inH = p in H, inI = p in I, inW = p in W, conf = r.conflicts[p];
     let state = conf ? 'conflict' : ign.has(p) ? 'ignored' : !inI && inW ? 'untracked' : inI && !inW ? 'deleted' : W[p] !== I[p] ? 'modified' : I[p] !== H[p] ? (inH ? 'staged' : 'new, staged') : 'committed';
     if (inH && !inI && !conf) state = 'deleted, staged';
-    if (ign.has(p)) return `<tr><td><button class="fn" data-file="${esc(p)}" style="opacity:.55">${esc(p)}</button></td><td><span class="chip ign">ign</span></td><td><span class="chip none">·</span></td><td><span class="chip none">·</span></td><td class="fstate">ignored</td></tr>`;
-    return `<tr><td><button class="fn" data-file="${esc(p)}" title="Open ${esc(p)}">${esc(p)}</button></td><td>${conf ? '<span class="chip" style="background:var(--red)">!</span>' : cell(inW, W[p], inW && inI && W[p] !== I[p] ? 'M' : inW && !inI ? '?' : '✓')}</td><td>${cell(inI, I[p], inI && I[p] !== H[p] ? (inH ? 'M' : 'A') : '✓')}</td><td>${cell(inH, H[p], '✓')}</td><td class="fstate"${state === 'conflict' ? ' style="color:var(--red)"' : ''}>${state}</td></tr>`;
+    now[p] = state + '|' + (W[p] || '').length + '|' + (I[p] || '').length + '|' + (H[p] || '').length;
+    const chg = was && was[p] !== now[p] ? ' class="chg"' : '';
+    if (ign.has(p)) return `<tr${chg}><td><button class="fn" data-file="${esc(p)}" style="opacity:.55">${esc(p)}</button></td><td><span class="chip ign" title="Ignored: .gitignore tells Git to leave it alone">ign</span></td><td><span class="chip none">·</span></td><td><span class="chip none">·</span></td><td class="fstate">ignored</td></tr>`;
+    return `<tr${chg}><td><button class="fn" data-file="${esc(p)}" title="Open ${esc(p)}">${esc(p)}</button></td><td>${conf ? '<span class="chip" style="background:var(--red)" title="Conflict: open it and choose what to keep">!</span>' : cell(inW, W[p], inW && inI && W[p] !== I[p] ? 'M' : inW && !inI ? '?' : '✓')}</td><td>${cell(inI, I[p], inI && I[p] !== H[p] ? (inH ? 'M' : 'A') : '✓')}</td><td>${cell(inH, H[p], '✓')}</td><td class="fstate"${state === 'conflict' ? ' style="color:var(--red)"' : ''}>${state}</td></tr>`;
   }).join('');
+  S.ui.fstate = now;
   let banner = '';
   if (r.op) banner = `<div class="opbanner">${{ merge: '<b>Merging.</b> Fix the conflicted files, <code>git add</code> them, then <code>git commit</code>. Or <code>git merge --abort</code>.', squash: '<b>Squash merge staged.</b> Commit to finish it.', rebase: `<b>Rebasing</b> (${r.op.done}/${r.op.total}). HEAD is detached while Git replays commits. ${Object.keys(r.conflicts).length ? 'Fix, <code>git add</code>, then <code>git rebase --continue</code>.' : '<code>git rebase --continue</code>'}`, cherry: '<b>Cherry-picking.</b> Fix, <code>git add</code>, <code>git cherry-pick --continue</code>.', revert: '<b>Reverting.</b> Fix, <code>git add</code>, <code>git revert --continue</code>.' }[r.op.type]}</div>`;
   if (r.bisect) banner += `<div class="opbanner"><b>Bisecting.</b> Test this station (<code>npm test</code>), then <code>git bisect good</code> or <code>bad</code>.</div>`;
-  box.innerHTML = `${banner}<table class="trees"><thead><tr><th>File</th><th>Working<br>folder</th><th>Staging<br>area</th><th>Last<br>commit</th><th>State</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="fstate">No files yet. Try <code>echo "hello" &gt; notes.txt</code></td></tr>'}</tbody></table>
-  <p class="note">Same colour in two columns means the same content. <code>git add</code> copies left to middle, <code>git commit</code> middle to right.</p>
+  box.innerHTML = `${banner}<table class="trees"><thead><tr><th>File</th><th class="flow" title="Your files as they are on disk">Working<br>folder</th><th class="flow" title="What the next commit will contain">Staging<br>area</th><th title="The station HEAD is on">Last<br>commit</th><th>State</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="fstate">No files yet. Try <code>echo "hello" &gt; notes.txt</code></td></tr>'}</tbody></table>
+  <div class="fkey"><span><i>?</i>untracked: Git does not follow it yet</span><span><i>A</i>added: new in the staging area</span><span><i>M</i>modified: differs from the next column</span><span><i>✓</i>same as the next column</span></div>
+  <p class="note"><code>git add</code> copies a file from the working folder into the staging area. <code>git commit</code> saves the whole staging area as a new station. The same colour means the same content.</p>
   ${r.stash.length ? `<div class="shelf"><h4>Stash shelf</h4>${r.stash.map((s, i) => `<div>stash@{${i}}: ${esc(s.msg)}</div>`).join('')}</div>` : ''}`;
 };
 
@@ -5407,8 +5508,8 @@ UI.helpModal = function () {
     <p><b>Git:</b> init, config, status, add, commit, rm, mv, restore, diff, log, show, branch, switch, checkout, merge, rebase (and -i), cherry-pick, revert, reset, stash, tag, reflog, bisect, blame, shortlog, describe, clean, remote, clone, fetch, pull, push, rev-parse, ls-files. Add <code>--help</code> to open its Field Guide entry.</p>
     <p><b>GitHub CLI:</b> gh auth, repo (create, clone, fork, view, sync), issue (create, list, view, close), pr (create, list, view, checks, checkout, review, merge, status), release (create, list), run (list, view, rerun), workflow, browse.</p>
     <p><b>Shell:</b> ls, cat, echo "text" &gt; file, echo "more" &gt;&gt; file, touch, rm, mv, cp, mkdir, cd, pwd, edit &lt;file&gt; (also nano, vim, code), npm test, history, clear. Chain with <code>&amp;&amp;</code>.</p>
-    <p><b>Game:</b> hint, solution, undo, restart, help. Click a station to inspect it, a file to edit it. Keys: ↑ ↓ history, Tab completes, Ctrl+L clears, / jumps to the terminal.</p>
-    <div class="row"><button class="btn pri" data-act="close">Got it</button></div>`);
+    <p><b>Game:</b> hint, solution, undo, restart, help, explain on, explain off. Click a station to inspect it, a file to edit it. Keys: ↑ ↓ history, Tab completes, Ctrl+L clears, / jumps to the terminal.</p>
+    <div class="row"><button class="btn" data-coach="tour">Show me around this screen</button><button class="btn" data-coach="primer">How Git works</button><button class="btn pri" data-act="close">Got it</button></div>`);
 };
 
 /* ---------- events ---------- */
@@ -5421,7 +5522,7 @@ function bind() {
     else if (e.key === 'Tab') { e.preventDefault(); UI.complete(i); }
     else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); $('#tout').innerHTML = ''; }
   });
-  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; if (c === 'hint') return UI.exec('hint'); const i = $('#tinput'); i.value = c; i.focus(); i.setSelectionRange(c.length, c.length); });
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-explain')) { UI.exec(UI.explainOn && UI.explainOn() ? 'explain off' : 'explain on', { silentEcho: true }); return; } const c = b.dataset.c; if (c === 'hint') return UI.exec('hint'); const i = $('#tinput'); i.value = c; i.focus(); i.setSelectionRange(c.length, c.length); });
   $('#term').addEventListener('click', e => { if (!window.getSelection().toString() && !e.target.closest('button')) $('#tinput').focus(); });
   $('#graph').addEventListener('click', e => { const g = e.target.closest('.st'); S.ui.sel = g ? g.dataset.id : null; UI.renderGraph(); });
   $('#gtabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b) return; S.ui.view = b.dataset.view; S.ui.sel = null; $('#graph')._pos = {}; UI.renderGraph(true); });
@@ -5435,6 +5536,7 @@ function bind() {
     const c = e.target.closest('[data-cmd]'); if (c) { const i = $('#tinput'); i.value = c.dataset.cmd; i.focus(); return; }
     const ed = e.target.closest('[data-edit]'); if (ed) { UI.exec('edit ' + ed.dataset.edit); return; }
     const k = e.target.closest('[data-card]'); if (k) { UI.cardModal(k.dataset.card); return; }
+    if (e.target.id === 'bmore') { const o = $('#lbrief').classList.toggle('open'); e.target.textContent = o ? 'Show less' : 'Read the whole brief'; return; }
     if (e.target.id === 'sb-push' || e.target.id === 'sb-pr') { const st = { sb: e.target.id.slice(3), n: S.history.filter(h => h && h.sb).length + 1 }; UI.record(st); UI.sandboxEvent(st); UI.afterChange(); }
   });
   $('#modal').addEventListener('click', e => {
@@ -5445,9 +5547,9 @@ function bind() {
     if (b.dataset.res) { const ta = $('#ed'); ta.value = UI.resolveMarkers(ta.value, b.dataset.res); return; }
     if (b.dataset.up || b.dataset.dn) { const T = UI._todo, i = +(b.dataset.up || b.dataset.dn), j = b.dataset.up ? i - 1 : i + 1; if (j < 0 || j >= T.rows.length) return; [T.rows[i], T.rows[j]] = [T.rows[j], T.rows[i]]; UI.renderTodo(); return; }
     if (act === 'close') return UI.close();
-    if (act === 'save') { const p = b.dataset.path; let text = $('#ed').value; if (text && !text.endsWith('\n')) text += '\n'; UI.record({ write: p, text }); S.w.shell.write(p, text); UI.print([[['c-dim', `(saved ${p})`]]]); UI.close(); UI.afterChange(); return; }
+    if (act === 'save') { const p = b.dataset.path; let text = $('#ed').value; if (text && !text.endsWith('\n')) text += '\n'; UI.record({ write: p, text }); let before = null; try { before = UI.snap && UI.snap(S.w); } catch (e) { /* no explanation */ } S.w.shell.write(p, text); UI.print([[['c-dim', `(saved ${p})`]]]); if (before && UI.narrateSave) try { UI.narrateSave(before, p, text); } catch (e) { /* no explanation */ } UI.close(); UI.afterChange(); return; }
     if (act === 'msg') { const m = $('#msg').value.trim(); UI._msgSaved = !!m; const line = UI._msgLine; UI.close(); if (!m) return; const parts = m.split(/\n\s*\n/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean); UI.exec(line + ' ' + parts.map(x => '-m "' + x.replace(/(["\\$`])/g, '\\$1') + '"').join(' ')); return; }
-    if (act === 'todo') { const T = UI._todo; const plan = T.rows.map(r => ({ action: r.action, id: r.id, msg: r.action === 'reword' || r.action === 'squash' ? r.newMsg : undefined })); UI._todoDone = true; UI.close(); UI.record({ plan, info: T.info }); const out = S.w.shell.plan(T.info, plan); if (!out.ok) UI.failed(); UI.print(out.lines); UI.afterChange(); return; }
+    if (act === 'todo') { const T = UI._todo; const plan = T.rows.map(r => ({ action: r.action, id: r.id, msg: r.action === 'reword' || r.action === 'squash' ? r.newMsg : undefined })); UI._todoDone = true; UI.close(); UI.record({ plan, info: T.info }); let before = null; try { before = UI.snap && UI.snap(S.w); } catch (e) { /* no explanation */ } const out = S.w.shell.plan(T.info, plan); if (!out.ok) UI.failed(); UI.print(out.lines); if (UI.narrate) UI.narrate(before, 'git rebase -i', out); UI.afterChange(); return; }
     if (act === 'restart') { UI.close(); UI.restart(); return; }
     if (act === 'next') { UI.close(); UI.start(UI.levelById(b.dataset.id), 'level'); return; }
     if (act === 'yard-next') { UI.close(); UI.newPuzzle(); return; }
@@ -5464,7 +5566,7 @@ function bind() {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#modal').hidden) { const p = $('#mbox').querySelector('.btn.pri'); if (p) p.click(); }
     if (e.key === '/' && S.screen === 'play' && $('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#tinput').focus(); }
   });
-  $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; if (g === 'sandbox') { if (S.kind === 'sandbox' && S.w) UI.show('play'); else UI.start(sandboxDef, 'sandbox'); } else UI.show(g); });
+  $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; if (g === 'how') { if (UI.primer) UI.primer(0); return; } if (g === 'sandbox') { if (S.kind === 'sandbox' && S.w) UI.show('play'); else UI.start(sandboxDef, 'sandbox'); } else UI.show(g); });
   $('#home').addEventListener('click', () => UI.show('map'));
   const ro = new ResizeObserver(() => { if (S.screen === 'play') UI.renderGraph(); if (S.screen === 'map') UI.renderMap(); });
   ro.observe($('#gbox')); ro.observe($('.netwrap'));
@@ -5517,6 +5619,353 @@ const boot = d => { if (booted) return; booted = true; start(d); };
 try { window.claude?.hot?.snapshot?.(() => UI.snapshot()); } catch (e) { /* no hot reload here */ }
 try { if (typeof window.claude?.hot?.ready === 'function') window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {}); } catch (e) { boot({}); }
 setTimeout(() => boot({}), 1500);
+}
+
+</script>
+<script>/* js/coach.js */
+/* Mainline: the coach. Says in plain words what each step changed, shows a new player around the play screen,
+   and explains how Git works with the 3D pictures. UI only: it reads the world, it never changes it. */
+{
+const ML = window.ML, UI = ML.UI, S = UI.S;
+const $ = UI.$, esc = UI.esc;
+const short = id => id ? String(id).slice(0, 7) : '';
+const firstLine = m => String(m || '').split('\n')[0];
+const list = a => a.length <= 1 ? (a[0] || '') : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+const names = a => a.length > 3 ? `${list(a.slice(0, 2))} and ${a.length - 2} more files` : list(a);
+const seen = () => (S.profile.seen = S.profile.seen || {});
+const strip = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/* The 3D pictures (art/3d, rendered in Blender). The single-file build inlines every 'assets/…' path it finds here. */
+const ART = ML.ART = {
+  network: 'assets/3d/06-network.webp',
+  'three-areas': 'assets/3d/01-three-areas.webp',
+  commits: 'assets/3d/02-commits.webp',
+  branch: 'assets/3d/03-branch.webp',
+  merge: 'assets/3d/04-merge.webp',
+  remote: 'assets/3d/05-remote.webp'
+};
+const pic = (key, alt, cls = '') => `<div class="pimg ${cls}"><img src="${ART[key]}" alt="${esc(alt)}" decoding="async"></div>`;
+/* a picture that is not there (not rendered yet, or blocked) leaves the words alone */
+const guardPics = box => box.querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); });
+
+/* ================= 1. what changed, in plain words ================= */
+UI.explainOn = () => S.profile.explain !== false;
+UI.snap = function (w) {
+  const r = w.shell.repo, on = !!(r && r.initialized);
+  const s = { cwd: w.shell.cwd, path: r ? r.path : null, init: on, objs: new Set(Object.keys(w.obj)), dirs: Object.keys(w.fs).filter(k => w.fs[k] && w.fs[k].initialized),
+    who: [on ? r.cfg('user.name') : w.cfg('user.name'), on ? r.cfg('user.email') : w.cfg('user.email')], cfg: { ...w.gconfig, ...(on ? r.config : {}) }, gh: {} };
+  for (const [k, e] of Object.entries(w.gh.repos)) s.gh[k] = { br: { ...e.repo.branches }, tags: Object.keys(e.repo.tags || {}), prs: Object.fromEntries(e.prs.map(p => [p.n, p.state])), base: Object.fromEntries(e.prs.map(p => [p.n, p.base])), iss: Object.fromEntries(e.issues.map(i => [i.n, i.state])), rel: e.releases.length };
+  if (!on) return s;
+  const tags = {}; for (const [t, v] of Object.entries(r.tags)) tags[t] = v && (v.target || v);
+  return Object.assign(s, { hb: r.HEAD.b || null, head: r.head(), br: { ...r.branches }, tags, rr: { ...r.rrefs }, idx: { ...r.index }, work: { ...r.work }, ht: { ...r.headTree() },
+    stash: r.stash.length, op: r.op ? r.op.type : null, conf: Object.keys(r.conflicts), remotes: Object.keys(r.remotes), bisect: !!r.bisect, ign: (r.statusData().ignored || []).slice() });
+};
+/* what a look-only command is for, said once per player */
+const LOOK = {
+  status: 'git status is your dashboard: the line you are on, and which files are untracked, changed or staged. It never changes anything, so run it as often as you like.',
+  log: 'git log lists the stations behind you, newest first. The code next to each one is its hash, its unique name: the first 7 characters are enough to use it.',
+  diff: 'git diff shows edits you have not staged yet: lines starting with - were removed, + were added. git diff --staged shows what the next commit will contain.',
+  show: 'git show opens one station: who made it, when, its message and exactly what it changed.',
+  branch: 'git branch lists your lines. The star marks the one you are on: HEAD.',
+  reflog: 'git reflog is Git’s diary of where HEAD has been, ghost stations included. It is how you find work you thought was lost.',
+  remote: 'git remote -v lists the addresses this repository knows, by their short names (usually origin).',
+  blame: 'git blame shows, line by line, which station last changed each line, and who made it.'
+};
+const cont = op => op === 'rebase' ? 'git rebase --continue' : op === 'merge' ? 'git commit' : op === 'cherry' ? 'git cherry-pick --continue' : op === 'revert' ? 'git revert --continue' : 'git commit';
+UI.explainStep = function (a, b, line, ok) {
+  const w = S.w, r = w.shell.repo, out = [], cmd = String(line || '').trim().replace(/\s+/g, ' ');
+  const sub = (/^git (?:-C \S+ )?(\S+)/.exec(cmd) || [])[1] || '';
+  /* identity */
+  if ((a.who[0] !== b.who[0] || a.who[1] !== b.who[1]) && b.who[0]) out.push(`Git will sign your commits as ${b.who[0]}${b.who[1] ? ' <' + b.who[1] + '>' : ''}.`);
+  for (const k of Object.keys(b.cfg)) if (a.cfg[k] !== b.cfg[k] && !/^user\.(name|email)$/.test(k)) out.push(k.startsWith('alias.') ? `Shortcut saved: git ${k.slice(6)} now runs git ${b.cfg[k]}.` : `Setting ${k} is now ${b.cfg[k]}.`);
+  /* GitHub, wherever you stand */
+  for (const k of Object.keys(b.gh)) {
+    const A = a.gh[k], B = b.gh[k];
+    if (!A) { out.push(`New repository ${k} on GitHub.`); continue; }
+    const up = Object.keys(B.br).filter(x => A.br[x] !== B.br[x]);
+    if (up.length && (sub === 'push' || /^gh repo (create|sync)\b/.test(cmd))) {
+      const fresh = up.filter(x => !(x in A.br)), moved = up.filter(x => x in A.br);
+      if (fresh.length) out.push(`GitHub now has your ${fresh.length > 1 ? 'lines' : 'line'} ${list(fresh)}. Teammates can see ${fresh.length > 1 ? 'them' : 'it'} and fetch ${fresh.length > 1 ? 'them' : 'it'}.`);
+      if (moved.length) out.push(`Pushed: GitHub’s ${list(moved)} now ${moved.length > 1 ? 'match' : 'matches'} yours.`);
+    }
+    const tg = B.tags.filter(t => !A.tags.includes(t));
+    if (tg.length) out.push(`GitHub now has the tag ${list(tg)}.`);
+    for (const n of Object.keys(B.prs)) {
+      const base = B.base[n], here = b.init && b.br && base && b.br[base] && b.br[base] === B.br[base];
+      if (!(n in A.prs)) out.push(`Pull request #${n} opened. CI starts testing it right away: watch the GitHub tab.`);
+      else if (A.prs[n] !== B.prs[n]) out.push(B.prs[n] === 'merged' ? (here ? `Pull request #${n} merged on GitHub, and gh brought ${base} down to your computer too.` : `Pull request #${n} merged on GitHub. Your computer does not have that yet: git pull brings it down.`) : `Pull request #${n} is ${B.prs[n]} now.`);
+    }
+    for (const n of Object.keys(B.iss)) {
+      if (!(n in A.iss)) out.push(`Issue #${n} opened: a to-do the whole team can see.`);
+      else if (A.iss[n] !== B.iss[n]) out.push(`Issue #${n} ${B.iss[n] === 'closed' ? 'closed' : 'reopened'}.`);
+    }
+    if (B.rel > A.rel) out.push('Release published: a named version people can download.');
+  }
+  /* folders and repositories */
+  const newRepos = b.dirs.filter(d => !a.dirs.includes(d));
+  if (sub === 'clone' && newRepos.length) { const d = newRepos[0].split('/').pop(); out.push(`You downloaded a full copy of the repository, every station included, into ${d}/. Its GitHub address is saved as origin. Next: cd ${d}`); }
+  if (!a.init && b.init && a.path === b.path) { out.push('This folder is now a repository: Git made a hidden .git folder to keep its history. Your files show as untracked (?) in the Files panel until you add them.'); return out; }
+  if (a.path !== b.path || a.cwd !== b.cwd) {
+    if (b.init) out.push(`You are now in ${b.path.split('/').pop()}, a repository: the map shows its lines.`);
+    else if (a.cwd !== b.cwd) out.push(`You are now in ${b.cwd}, a plain folder: Git is not tracking anything here.`);
+    return out;
+  }
+  if (!b.init || !a.init) return out;
+  /* a conflict comes first: nothing else matters until it is fixed */
+  if (b.conf.length && (!a.conf.length || a.op !== b.op)) {
+    out.push(`Conflict: both sides changed the same lines of ${names(b.conf)}. Click it in the Files panel, keep the text you want, then git add it and ${cont(b.op)}.`);
+    return out;
+  }
+  if (a.conf.length && !b.conf.length && b.op) out.push(`Conflict resolved and staged. Finish with ${cont(b.op)}.`);
+  const anc = id => r.anc(id), reach = r.reachable();
+  const fresh = [...b.objs].filter(id => !a.objs.has(id) && reach.has(id) && w.obj[id] && w.obj[id].parents).map(id => w.obj[id]).sort((x, y) => x.seq - y.seq);
+  const on = b.hb || 'a detached HEAD', abort = /--abort\b/.test(cmd), finished = a.op && !b.op;
+  /* new stations */
+  if (fresh.length === 1) {
+    const c = fresh[0], id = short(c.id);
+    const msg = `“${firstLine(c.msg)}”`, rebased = sub === 'rebase' || (sub === 'pull' && /--rebase\b/.test(cmd)) || a.op === 'rebase' || b.op === 'rebase' || /^git rebase -i\b/.test(cmd);
+    if (sub === 'commit' && !a.head && b.head === c.id) out.push(`Your first station, ${id} ${msg}: a saved snapshot of everything that was staged. The ${on} line starts here, with the red marker on it.`);
+    else if (c.parents.length > 1) out.push(`New junction station ${id}: it has two parents, so both lines’ work is now on ${on}.`);
+    else if (/--amend\b/.test(cmd)) out.push(`Station ${short(a.head)} was replaced by ${id}. The old one is a ghost now: no line reaches it, but git reflog still knows it.`);
+    else if (sub === 'revert') out.push(`New station ${id} undoes an older one. Nothing was rewritten: the mistake and its fix both stay in history.`);
+    else if (sub === 'cherry-pick') out.push(`Copied one station onto ${on}: the same change, with a new hash, ${id}.`);
+    else if (rebased) out.push(`Git rebuilt your work as station ${id} on top of the other line. What it replaced is a ghost now (dashed).${finished && a.op === 'rebase' ? ' Rebase finished.' : ''}`);
+    else if (sub === 'commit' && b.head === c.id) out.push(`New station ${id} ${msg} on ${on}: a saved snapshot of everything that was staged. The red marker moved onto it.`);
+    else if (/^gh pr merge\b/.test(cmd)) out.push(`Station ${id} ${msg} came down from GitHub: your ${on} is up to date.`);
+    else out.push(`New station ${id} ${msg} on ${on}.`);
+  } else if (fresh.length > 1) {
+    if (sub === 'rebase' || /^git rebase -i\b/.test(cmd) || (finished && a.op === 'rebase') || b.op === 'rebase') out.push(`Git replayed ${fresh.length} stations on top of the other line. They got new hashes; the old ones are ghosts now (dashed).${finished ? ' Rebase finished.' : ''}`);
+    else if (fresh.some(c => c.parents.length > 1)) out.push(`${fresh.length} new stations, including a junction where two lines meet.`);
+    else out.push(`${fresh.length} new stations on ${on}.`);
+  }
+  /* lines made, removed, renamed or moved */
+  const made = Object.keys(b.br).filter(x => !(x in a.br)), gone = Object.keys(a.br).filter(x => !(x in b.br));
+  if (made.length === 1 && gone.length === 1 && b.br[made[0]] === a.br[gone[0]]) out.push(`Line ${gone[0]} renamed to ${made[0]}.`);
+  else {
+    for (const x of made.filter(x => !(x === a.hb && x === b.hb))) out.push(`New line ${x} starts at station ${short(b.br[x])}${b.hb === x ? ', and you are on it now: new commits will extend it' : ''}.`);
+    for (const x of gone) out.push(`Line ${x} removed. Its stations stay on the map only if another line still reaches them.`);
+  }
+  if (!fresh.length && b.hb && a.hb === b.hb && a.br[b.hb] && b.br[b.hb] && a.br[b.hb] !== b.br[b.hb]) {
+    const from = a.br[b.hb], to = b.br[b.hb];
+    if (anc(to).has(from)) out.push(`${b.hb} slid forward to ${short(to)}: a fast-forward. No new station was needed, the line just got longer.`);
+    else if (anc(from).has(to)) {
+      const how = /--hard\b/.test(cmd) ? 'Your files were reset too, so uncommitted work is gone. The stations you stepped over are ghosts; git reflog still lists them.' : /--soft\b/.test(cmd) ? 'The changes of the stations you stepped back over are still in the staging area, ready to commit again.' : 'Their changes are back in your working folder, not staged.';
+      out.push(`${b.hb} moved back to ${short(to)}. ${how}`);
+    } else out.push(`${b.hb} now points at ${short(to)}.`);
+  }
+  for (const x of Object.keys(b.br)) if (x in a.br && x !== b.hb && a.br[x] !== b.br[x] && !gone.length) out.push(`${x} now points at ${short(b.br[x])}.`);
+  /* where you stand */
+  if (sub === 'bisect') {
+    if (b.bisect && a.head !== b.head) out.push(/\brun\b/.test(cmd) ? 'Bisect ran the test at each step for you: the output above names the first bad station.' : `Bisect jumped to station ${short(b.head)}, halfway between good and bad. Test it (npm test), then say git bisect good or git bisect bad.`);
+    else if (a.bisect && !b.bisect) out.push(`Bisect over: you are back on ${b.hb || 'the station you started from'}.`);
+    else if (!a.bisect && b.bisect) out.push('Bisect started: tell Git one bad station and one good one, and it will halve the distance between them.');
+    return out;
+  }
+  if (b.hb && a.hb && a.hb !== b.hb && !made.includes(b.hb)) out.push(`You switched to ${b.hb}: the red marker jumped to its last station, and your files now match it.`);
+  else if (!b.hb && a.hb && b.op !== 'rebase' && !b.bisect) out.push(`Detached HEAD: you are standing on station ${short(b.head)} itself, not on a line. Look around freely; to keep new work here, make a branch with git switch -c and a name.`);
+  else if (b.hb && !a.hb && !a.op && !made.includes(b.hb)) out.push(`Back on a line: ${b.hb}.`);
+  else if (!a.hb && !b.hb && a.head !== b.head && !fresh.length && !b.op) out.push(`HEAD moved to station ${short(b.head)}.`);
+  /* tags and remotes */
+  for (const t of Object.keys(b.tags)) if (!(t in a.tags)) out.push(`Tag ${t} pinned to station ${short(b.tags[t])}: a name that never moves.`);
+  for (const x of b.remotes) if (!a.remotes.includes(x)) out.push(`New remote ${x}: a short name for that address, so you can push and fetch with it.`);
+  const rmoved = Object.keys(b.rr).filter(x => a.rr[x] !== b.rr[x]);
+  if (rmoved.length && (sub === 'fetch' || sub === 'remote')) out.push(`Downloaded: ${list(rmoved)} now show${rmoved.length > 1 ? '' : 's'} what is on GitHub (dotted). Your own lines did not move: merge or pull to bring that work in.`);
+  /* the staging area and the working folder */
+  if (!fresh.length && a.head === b.head && a.hb === b.hb && !b.op && a.stash === b.stash) {
+    const ign = new Set((r.statusData().ignored) || []);
+    const staged = [], unstaged = [], removed = [], created = [], changed = [], deleted = [], restored = [], ignored = [];
+    for (const p of new Set([...Object.keys(a.idx), ...Object.keys(b.idx), ...Object.keys(a.work), ...Object.keys(b.work)])) {
+      const iA = a.idx[p], iB = b.idx[p], wA = a.work[p], wB = b.work[p];
+      if (iA !== iB) { if (iB === undefined && wB === undefined) removed.push(p); else if (iB === undefined || iB === b.ht[p]) unstaged.push(p); else staged.push(p); }
+      else if (wA !== wB) { if (wA === undefined) (ign.has(p) ? ignored : created).push(p); else if (wB === undefined) deleted.push(p); else if (wB === b.idx[p]) restored.push(p); else changed.push(p); }
+    }
+    if (sub === 'mv' && removed.length === 1 && staged.length === 1) out.push(`Renamed ${removed[0]} to ${staged[0]}, and the rename is staged.`);
+    else {
+      if (staged.length) out.push(`Staged ${names(staged)}: copied into the staging area (the middle column), ready for the next commit.`);
+      if (unstaged.length) out.push(`${names(unstaged)} taken out of the staging area. Your edits are still in the working folder.`);
+      if (removed.length) out.push(`${names(removed)} deleted, and the deletion staged: the next commit records it.`);
+    }
+    if (created.length) out.push(`New file ${names(created)} in your working folder. Git does not track it yet (?): git add it to include it.`);
+    if (ignored.length) out.push(`${names(ignored)} is ignored: .gitignore tells Git to leave it alone.`);
+    if (changed.length) out.push(`${names(changed)} changed in your working folder (M). git diff shows exactly what changed.`);
+    if (deleted.length) out.push(`${names(deleted)} deleted from your working folder. git restore brings it back; git rm makes the deletion official.`);
+    if (restored.length) out.push(`${names(restored)} put back to the saved version: your uncommitted edit is gone.`);
+  }
+  const nowIgnored = (b.ign || []).filter(p => !(a.ign || []).includes(p) && p in b.work);
+  if (nowIgnored.length && !out.some(t => t.includes(' is ignored'))) out.push(`${names(nowIgnored)} ${nowIgnored.length > 1 ? 'are' : 'is'} ignored now: Git will leave ${nowIgnored.length > 1 ? 'them' : 'it'} alone.`);
+  if (b.stash > a.stash) out.push('Your unfinished changes went onto the stash shelf. The working folder is clean again, so you can switch lines safely.');
+  else if (b.stash < a.stash) out.push(/\b(drop|clear)\b/.test(cmd) ? 'Stash entry thrown away.' : 'Your changes came back from the stash shelf.');
+  if (finished && (abort || !fresh.length)) out.push(abort ? 'Stopped: everything is back to how it was before you started.' : a.op === 'merge' ? 'Merge finished.' : a.op === 'rebase' ? 'Rebase finished: your line now runs on top of the other one.' : 'Done.');
+  /* look-only commands: what they are for, once */
+  if (!out.length && ok && LOOK[sub] && !seen()['look:' + sub]) { seen()['look:' + sub] = 1; out.push(LOOK[sub]); }
+  return out;
+};
+/* a refused command, in plain words: what Git is protecting, and the usual way on */
+const FAILS = [
+  [/rejected|fetch first|non-fast-forward/, 'GitHub has stations you do not have yet, so it refused to overwrite them. Bring them down first (git pull, or git pull --rebase for a straight line), then push again.'],
+  [/nothing added to commit|nothing to commit/, 'Nothing is staged, so there is nothing to save. git add the files you want in this commit first; git status shows what changed.'],
+  [/pathspec '([^']*)' did not match/, 'Git found no file by that name here. ls lists the files, and Tab completes names.'],
+  [/not a git repository/, 'This folder is not a repository: git init makes it one, or cd into one.'],
+  [/would be overwritten by (checkout|merge|switch)/, 'You have edits that this would overwrite. Commit them, or put them aside with git stash, then try again.'],
+  [/Author identity unknown/, 'Git needs to know who you are before it can sign a commit: git config --global user.name and user.email.'],
+  [/has no upstream branch/, 'This line is not on GitHub yet. git push -u origin and the branch name creates it there and links the two.'],
+  [/Cannot delete branch '[^']*' checked out/, 'You cannot remove the line you are on: switch to another line first.'],
+  [/is not fully merged/, 'That line has stations no other line has, so Git keeps it. Merge it first, or use git branch -D to drop it on purpose.'],
+  [/invalid reference|unknown revision|pathspec .* did not match any file\(s\) known/, 'Git does not know that name. git branch lists your lines; git log --oneline shows station hashes.'],
+  [/already exists/, 'Something with that name already exists. Pick another name, or switch to the existing one.'],
+  [/Please commit your changes or stash them/, 'Save your edits first (commit them, or git stash them), then try again.'],
+  [/You have unstaged changes|cannot rebase: You have/, 'Rebase needs a clean working folder: commit or stash your edits first.']
+];
+UI.explainFail = function (text) { for (const [re, say] of FAILS) if (re.test(text)) return say; return null; };
+/* after a step: the explanation, then a nudge when the player seems stuck */
+UI.narrate = function (before, line, out) {
+  const ok = !out || out.ok !== false;
+  S.ui.failRun = ok ? 0 : (S.ui.failRun || 0) + 1;
+  if (UI.explainOn() && !ok && out && out.lines) {
+    const text = out.lines.map(l => l.map(x => x[1]).join('')).join('\n');
+    const say = !/\(Mainline:/.test(text) && !/CONFLICT/.test(text) && UI.explainFail(text);
+    if (say) UI.print([[['c-say', `(Mainline: ${say})`]]]);
+  }
+  if (UI.explainOn() && before) {
+    let said = [];
+    try { said = UI.explainStep(before, UI.snap(S.w), line, ok); } catch (e) { console.warn('explain', e); }
+    if (said.length) UI.print(said.slice(0, 3).map(t => [['c-say', `(Mainline: ${t})`]]));
+  }
+  if (S.ui.failRun >= 2 && S.level && (S.level.hints || []).length && !S.completed && S.ui.nudged !== S.level.id) {
+    S.ui.nudged = S.level.id;
+    UI.print([[['c-say', '(Mainline: Stuck? Type hint or press the Hint button. Hints are free: only showing the full solution limits your stars.)']]]);
+  }
+};
+/* a file saved in the editor: say what it means, conflicts above all */
+UI.narrateSave = function (before, path, text) {
+  if (!UI.explainOn()) return;
+  const b = UI.snap(S.w);
+  if (b.init && b.conf && b.conf.includes(path)) {
+    UI.print([[['c-say', ML.hasMarkers(text) ? `(Mainline: ${path} still has conflict markers: remove every <<<<<<<, ======= and >>>>>>> line.)` : `(Mainline: No more conflict markers in ${path}. Now git add ${path} to mark it resolved.)`]]]);
+    return;
+  }
+  let said = []; try { said = UI.explainStep(before, b, 'edit ' + path, true); } catch (e) { /* nothing to say */ }
+  if (said.length) UI.print(said.slice(0, 2).map(t => [['c-say', `(Mainline: ${t})`]]));
+};
+
+/* ================= 2. the tour of the play screen ================= */
+const TOUR = [
+  ['#mission', 'Your mission', 'Read what is going on, then work through the goals. The red ring marks the goal to do now. Hints are free: only showing the full solution limits your stars.'],
+  ['#gbox', 'The map', 'Your repository, drawn as a metro line. Every commit is a station, every branch a coloured line, and the red marker is HEAD: where you are. It redraws after every command. Click a station to look inside.'],
+  ['#term', 'The terminal', 'Type real Git commands here and press Enter. The buttons above the input fill in common ones. After each step, a purple line explains in plain words what changed.'],
+  ['.side', 'Your files', 'Each file in three places: your working folder, the staging area and the last commit. git add copies a file into the middle column; git commit saves the middle column as a new station.']
+];
+let tourAt = -1;
+UI.tour = function (i = 0) {
+  UI.close();
+  tourAt = i;
+  let box = $('#coach');
+  if (!box) { box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'coach-t'); document.body.appendChild(box); }
+  const [sel, title, text] = TOUR[i], el = $(sel);
+  if (!el || S.screen !== 'play') { UI.endTour(); return; }
+  if (matchMedia('(max-width: 860px)').matches) el.scrollIntoView({ block: 'center' });
+  const place = () => {
+    const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 6;
+    const hole = { x: Math.max(4, r.left - pad), y: Math.max(4, r.top - pad), w: Math.min(vw - 8, r.width + pad * 2), h: Math.min(vh - 8, r.height + pad * 2) };
+    const bw = Math.min(360, vw - 24);
+    let bx, by;
+    if (hole.x + hole.w + 16 + bw < vw) { bx = hole.x + hole.w + 16; by = Math.min(Math.max(12, hole.y + 20), vh - 260); }
+    else if (hole.x - 16 - bw > 0) { bx = hole.x - 16 - bw; by = Math.min(Math.max(12, hole.y + 20), vh - 260); }
+    else { bx = Math.max(12, Math.min(vw - bw - 12, hole.x + 20)); by = hole.y + hole.h + 12 + 230 < vh ? hole.y + hole.h + 12 : Math.max(12, hole.y - 242); }
+    box.innerHTML = `<div class="hole" style="left:${hole.x}px;top:${hole.y}px;width:${hole.w}px;height:${hole.h}px"></div>
+      <div class="bubble" style="left:${bx}px;top:${by}px;width:${bw}px"><small>Quick tour · ${i + 1} of ${TOUR.length}</small><h3 id="coach-t">${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="row"><button class="btn" data-tour="skip">${i === TOUR.length - 1 ? 'Close' : 'Skip tour'}</button>${i ? '<button class="btn" data-tour="back">Back</button>' : ''}<button class="btn pri" data-tour="next">${i === TOUR.length - 1 ? 'Start playing' : 'Next'}</button></div></div>`;
+    box.querySelector('[data-tour="next"]').focus();
+  };
+  box.hidden = false;
+  requestAnimationFrame(place);
+};
+UI.endTour = function () { tourAt = -1; const b = $('#coach'); if (b) b.hidden = true; seen().tour = 1; UI.save(); if (S.screen === 'play' && matchMedia('(min-width: 861px)').matches) $('#tinput').focus(); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tour]'); if (!t) return;
+  const a = t.dataset.tour;
+  if (a === 'skip') UI.endTour();
+  if (a === 'back') UI.tour(Math.max(0, tourAt - 1));
+  if (a === 'next') { if (tourAt < TOUR.length - 1) UI.tour(tourAt + 1); else UI.endTour(); }
+});
+addEventListener('resize', () => { if (tourAt >= 0) UI.tour(tourAt); });
+
+/* ================= 3. how Git works: five pictures ================= */
+const PRIMER = [
+  { img: 'three-areas', alt: 'A workbench with loose pages, a loading platform with an open crate, and a station holding the sealed crate', title: 'Three places for every file',
+    text: ['You edit files in your <b>working folder</b>, the workbench.', '<code>git add</code> puts a change on the platform: the <b>staging area</b>, where you choose what goes in.', '<code>git commit</code> seals everything on the platform into a crate and saves it as a station: a <b>commit</b>.'],
+    cmds: ['git status', 'git add', 'git commit -m "…"'] },
+  { img: 'commits', alt: 'A blue line of four stations, each carrying a sealed crate, with a red pin on the last one', title: 'Every commit is a station',
+    text: ['A commit is a snapshot of the whole project, saved for good, with a unique name: its <b>hash</b>.', 'Each station links back to the one before, so your history is a line you can travel along.', 'The red pin is <b>HEAD</b>: where you are now.'],
+    cmds: ['git log --oneline', 'git show'] },
+  { img: 'branch', alt: 'A green line curving out of the blue line, with a flag at each tip and the red pin on the green one', title: 'A branch is a new line',
+    text: ['A branch is just a name pointing at a station. <code>git switch -c</code> opens a new line from where you are.', 'New commits extend the line you are on. <b>main</b> stays exactly as it was, so you can try ideas safely.'],
+    cmds: ['git switch -c feature', 'git branch'] },
+  { img: 'merge', alt: 'The blue and green lines joining into one bigger junction station with the red pin', title: 'Merging joins lines',
+    text: ['<code>git merge</code> brings another line’s work into yours. If both lines moved on, Git builds a <b>junction</b>: a station with two parents.', 'If both changed the same lines, Git asks you to choose: that is a <b>conflict</b>, and the game shows you how to settle it.'],
+    cmds: ['git merge feature'] },
+  { img: 'remote', alt: 'A small plinth for your computer joined by a ramp to a big central station, with a wagon carrying a crate up the ramp', title: 'GitHub is the central station',
+    text: ['Your computer has a full copy of the network. <code>git push</code> sends your new stations up to GitHub; <code>git pull</code> brings your teammates’ down.', 'A <b>pull request</b> is how a team reviews a line before joining it to main.'],
+    cmds: ['git push', 'git pull', 'gh pr create'] }
+];
+let primerAt = -1;
+UI.primer = function (i = 0) {
+  primerAt = i;
+  const p = PRIMER[i];
+  UI.modal(`<div class="primer">${pic(p.img, p.alt)}<div class="ptext"><small>How Git works · ${i + 1} of ${PRIMER.length}</small><h3>${esc(p.title)}</h3>${p.text.map(t => `<p>${t}</p>`).join('')}<div class="pcmds">${p.cmds.map(c => `<code>${esc(c)}</code>`).join('')}</div></div></div>
+    <div class="row spread"><div class="pdots" aria-hidden="true">${PRIMER.map((x, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><div class="row tight">${i ? '<button class="btn" data-pr="back">Back</button>' : '<button class="btn" data-act="close">Close</button>'}${i < PRIMER.length - 1 ? '<button class="btn pri" data-pr="next">Next</button>' : `<button class="btn red" data-pr="go">${Object.keys(S.profile.done).length ? 'Back to the map' : 'Start the first station'}</button>`}</div></div>`, () => { primerAt = -1; });
+  guardPics($('#mbox'));
+  seen().primer = 1; UI.save();
+};
+/* ================= 4. welcome, on the very first visit ================= */
+UI.welcome = function () {
+  UI.modal(`<div class="welcome">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}<h3>Welcome aboard Mainline</h3>
+    <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>
+    <ol class="wsteps"><li><b>Read</b> the mission</li><li><b>Type</b> a command</li><li><b>Watch</b> the map change</li></ol>
+    <div class="row"><button class="btn" data-wl="map">I know Git: show me the map</button><button class="btn" data-wl="primer">How Git works (1 minute)</button><button class="btn red" data-wl="go">Start the first station</button></div></div>`);
+  guardPics($('#mbox'));
+  seen().welcome = 1; UI.save();
+};
+UI.maybeWelcome = function () {
+  if (seen().welcome || Object.keys(S.profile.done).length || S.profile.xp || S.screen !== 'map' || !$('#modal').hidden) return;
+  UI.welcome();
+};
+const firstStation = () => UI.start(UI.nextLevel() || ML.LEVELS[0], 'level');
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-pr]');
+  if (p) { const a = p.dataset.pr; if (a === 'back') UI.primer(Math.max(0, primerAt - 1)); if (a === 'next') UI.primer(Math.min(PRIMER.length - 1, primerAt + 1)); if (a === 'go') { UI.close(); if (Object.keys(S.profile.done).length) UI.show('map'); else firstStation(); } return; }
+  const wl = e.target.closest('[data-wl]');
+  if (wl) { const a = wl.dataset.wl; if (a === 'primer') UI.primer(0); else { UI.close(); if (a === 'go') firstStation(); } return; }
+  const h = e.target.closest('[data-coach]');
+  if (h) { const a = h.dataset.coach; UI.close(); if (a === 'tour') UI.tour(0); if (a === 'primer') UI.primer(0); }
+});
+document.addEventListener('keydown', e => {
+  if (tourAt >= 0) {
+    if (e.key === 'Escape') { e.preventDefault(); UI.endTour(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (tourAt < TOUR.length - 1) UI.tour(tourAt + 1); else UI.endTour(); }
+    else if (e.key === 'ArrowLeft' && tourAt > 0) { e.preventDefault(); UI.tour(tourAt - 1); }
+    return;
+  }
+  if (primerAt >= 0 && !$('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (e.key === 'ArrowRight' && primerAt < PRIMER.length - 1) { e.preventDefault(); UI.primer(primerAt + 1); }
+    if (e.key === 'ArrowLeft' && primerAt > 0) { e.preventDefault(); UI.primer(primerAt - 1); }
+  }
+}, true);
+
+/* the first station a new player boards gets the tour, once */
+const start0 = UI.start;
+UI.start = function (def, kind, restore) {
+  const r = start0.apply(this, arguments);
+  if (kind === 'level' && !restore && !seen().tour) setTimeout(() => { if (S.screen === 'play' && $('#modal').hidden) UI.tour(0); }, 450);
+  return r;
+};
+UI.hintCmds = function () {
+  const d = S.level; if (!d) return [];
+  const out = [];
+  for (const h of (d.hints || []).slice(0, S.hints)) for (const m of String(h).matchAll(/<code>([^<]+)<\/code>/g)) { const c = strip(m[1]).trim(); if (/^(git|gh|cd|ls|cat|echo|edit|npm|touch|mkdir)\b/.test(c) && !/[<>…]/.test(c) && !out.includes(c)) out.push(c); }
+  return out;
+};
+setTimeout(() => UI.maybeWelcome(), 0);
 }
 
 </script>

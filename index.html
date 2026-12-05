@@ -21,6 +21,7 @@
     <button data-go="quiz">Rapid fire</button>
     <button data-go="sandbox">Sandbox</button>
     <button data-go="guide">Field guide</button>
+    <button data-go="how" class="how">How Git works</button>
   </nav>
   <div class="me" id="me"></div>
 </header>
@@ -45,12 +46,13 @@
     <aside class="mission" id="mission">
       <div class="mtitle"><span class="code" id="lcode"></span><h2 id="ltitle"></h2></div>
       <div class="brief" id="lbrief"></div>
+      <button class="more" id="bmore" type="button">Read the whole brief</button>
       <h3>Goals</h3>
       <ul class="goals" id="lgoals"></ul>
       <div class="target" id="target" hidden><h4>Target layout</h4><div class="tbox"><svg id="tgraph"></svg></div><p class="note">Match these lines: same stations, same shape, same branch names.</p></div>
       <div class="mstat" id="lstat"></div>
       <div class="mbtns">
-        <button id="b-hint">Hint</button>
+        <button id="b-hint" title="Hints are free: only showing the full solution limits your stars">Hint</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
       </div>
@@ -71,7 +73,8 @@
       <div class="chips" id="chips"></div>
       <form class="tin" id="tform" autocomplete="off">
         <label for="tinput" class="prompt" id="prompt"></label>
-        <input id="tinput" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command">
+        <input id="tinput" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command" placeholder="Type a command and press Enter">
+        <button class="run" type="submit" aria-label="Run the command">Run ↵</button>
       </form>
     </div>
     <aside class="side">
@@ -106,5 +109,6 @@
 <script src="js/graph.js"></script>
 <script src="js/modes.js"></script>
 <script src="js/app.js"></script>
+<script src="js/coach.js"></script>
 </body>
 </html>

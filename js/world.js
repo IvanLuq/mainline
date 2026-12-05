@@ -2,7 +2,7 @@
 (function (G) {
 'use strict';
 const ML = G.ML;
-const { own, keys, cp, short, first, fail, tokenize, parseArgs, GitError, Out, similar, nl, L } = ML;
+const { own, keys, cp, short, first, fail, tokenize, parseArgs, GitError, Out, similar, lev, nl, L } = ML;
 
 const VALUED = {
   commit: ['-m', '--message', '-C', '-F'], branch: ['-u', '--set-upstream-to'], checkout: ['-b', '-B'], switch: ['-c', '-C', '--create', '--force-create'],
@@ -193,6 +193,11 @@ class Shell {
       default: {
         if (c === undefined) return;
         if (/^git[a-z]/.test(c)) fail(`bash: ${c}: command not found\n(Mainline: did you mean "git ${c.slice(3)}"?)`);
+        /* the usual first-day slips: a Git or gh command typed without its prefix, or "git" mistyped */
+        const rest = args.map(x => /[\s"'$]/.test(x) ? JSON.stringify(x) : x).join(' '), whole = p => `${p} ${c}${rest ? ' ' + rest : ''}`;
+        if (GIT_CMDS.includes(c)) fail(`bash: ${c}: command not found\n(Mainline: Git commands start with "git". Try: ${whole('git')})`);
+        if (['pr', 'issue', 'repo', 'release', 'run', 'workflow', 'auth'].includes(c)) fail(`bash: ${c}: command not found\n(Mainline: GitHub commands start with "gh". Try: ${whole('gh')})`);
+        if (c.length <= 4 && c !== 'gh' && lev(c, 'git') <= 1 + (c.length === 3 && [...c].sort().join('') === 'git')) fail(`bash: ${c}: command not found\n(Mainline: did you mean "git${rest ? ' ' + rest : ''}"?)`);
         const s = similar(c, SHELL_CMDS);
         fail(`bash: ${c}: command not found` + (s ? `\n(Mainline: did you mean "${s}"?)` : ''));
       }

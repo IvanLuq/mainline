@@ -5,18 +5,19 @@ Read README.md first: features, file map, mechanics, level format.
 ## Commands
 
 - `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable). Run after any engine, level or puzzle change.
-- `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js` or `index.html`.
-- `npm run build`: regenerates `dist/mainline.html` (single-file build). Run before committing, or the single file goes stale.
+- `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js` or `index.html`.
+- `npm run build`: regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the single file goes stale.
 - `node tests/levels.test.js <levelId>` with `V=1` prints the full terminal transcript of one level.
 
 ## Architecture rules
 
 - No framework, no bundler, no dependencies. Classic scripts load in the order listed in `index.html` and share `window.ML`. Keep it that way: the game must open from `file://` by double-click.
 - The engine (`core`, `repo`, `history`, `inspect`, `remote`, `world`, `gh`, `levels*`, `runner`, `puzzles`, `content`) must stay DOM-free: tests load it in Node through `tests/load.js`.
-- The UI (`graph.js`, `modes.js`, `app.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
+- The UI (`graph.js`, `modes.js`, `app.js`, `coach.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
 - Determinism matters. Hashes come from content plus a sequence number, and time comes from the virtual clock (`w.fakeNow` in the game, `instant` mode in tests). Do not add `Date.now()` or `Math.random()` to the engine (`World.now()` is the one place time is read), or undo and restore stop reproducing the same state. Puzzles use their own seeded generator.
 - Every player action that changes the world must go through `UI.record(step)` so undo and restore can replay it.
 - Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
+- `js/coach.js` explains each step by comparing a snapshot of the world before and after it (`UI.snap`, `UI.explainStep`). It only reads the world. A new kind of change gets its sentence there, checked against every level with the solutions played through the interface.
 
 ## Design rules
 
@@ -26,6 +27,7 @@ Read README.md first: features, file map, mechanics, level format.
 - No text below 13 px, controls at least 40–44 px tall, nothing wider than a 360 px screen. Layout breakpoints are 1180, 860 and 600 px.
 - No emoji icons. No imitation of GitHub's branding: name only, own design.
 - Never use the browser's dialogs (`alert`, `confirm`, `prompt`): the game has its own modal (`UI.modal`).
+- The 3D pictures live in `assets/3d/` (WebP with transparency, made from `art/3d/mainline-dioramas.blend`). They must read on white and on deep slate, carry no text, and the game must still work if one is missing (the primer hides a picture that fails to load).
 - Escape any text that goes into HTML (`esc()` in `app.js` and `modes.js`).
 
 ## Content voice
