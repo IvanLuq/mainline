@@ -137,7 +137,7 @@ UI.finale = function (i = 0) {
   UI.modal(`<div class="welcome finale${i === 0 ? ' fin0' : ''}">${page(i)}${nav}</div>`, () => { at = -1; });
   $('#mbox').querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); });
   const cv = $('#fticket'); if (cv) paint(cv);
-  setTimeout(() => { const f = $('#mbox [data-fin="next"]') || $('#mbox [data-fin="save"]') || $('#mbox .btn.red'); if (f) f.focus(); }, 40);
+  setTimeout(() => { const f = $('#mbox [data-fin="next"]') || $('#mbox [data-fin="save"]') || $('#mbox .btn.red'); if (f) UI.focusIn(f); }, 40);
 };
 let saveSoon = 0;
 document.addEventListener('input', e => {

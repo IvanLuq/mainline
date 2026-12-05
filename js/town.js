@@ -113,7 +113,7 @@ function build(T) {
     UI.boardLevel(b.dataset.id);
   });
   document.body.classList.add('has-town');
-  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, scrolled: false };
+  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, scrolled: null };
 }
 
 /* where a stack picture sits when moved from the lot it was rendered on to another lot */
@@ -215,9 +215,10 @@ UI.renderTown = function () {
   guide(built, { n, total, fresh: built.said.fresh, had: built.said.had, next });
   /* on a narrow screen the town scrolls sideways: bring the next lot into view once */
   const sc = built.wrap.querySelector('.tscroll');
-  if (!built.scrolled && sc.scrollWidth > sc.clientWidth + 8) {
+  const aim = next ? next.id : '';
+  if (built.scrolled !== aim && sc.scrollWidth > sc.clientWidth + 8) { // again whenever the next stop moves
     const target = nl ? nl.at[0] / W * sc.scrollWidth - sc.clientWidth / 2 : (sc.scrollWidth - sc.clientWidth) / 2;
-    sc.scrollLeft = Math.max(0, target); built.scrolled = true;
+    sc.scrollLeft = Math.max(0, target); built.scrolled = aim;
   }
 };
 
@@ -248,4 +249,7 @@ const show = UI.show;
 UI.show = function (name) { if (name === 'map') visit++; return show.apply(this, arguments); };
 const renderMap = UI.renderMap;
 UI.renderMap = function () { renderMap.apply(this, arguments); try { UI.renderTown(); } catch (e) { console.warn('town', e); } };
+/* the map was first drawn while app.js loaded, before this script: draw the town now, or it waits for the next redraw
+   (which on a slow connection may never come) */
+if (S.screen === 'map') { try { UI.renderTown(); } catch (e) { console.warn('town', e); } }
 }

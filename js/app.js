@@ -105,6 +105,7 @@ UI.levelById = id => ML.LEVELS.find(l => l.id === id);
 UI.boot = def => ML.boot(def, { virt: true, player: { name: S.profile.name, email: S.profile.email } });
 UI.start = function (def, kind, restore) {
   if (kind === 'level' && !restore && UI.locked && UI.locked(def)) { UI.lockedNote(def); return false; }
+  $('#s-play').classList.toggle('yard', kind === 'yard'); // the yard has no Files panel: its target gets the room
   S.kind = kind; S.level = def; S.history = []; S.times = []; S.fails = []; S.hints = 0; S.sol = false; S.completed = false; S.goals = []; S.ui.sel = null; S.ui.view = 'local'; S.ui.ghSig = ''; S.ui.fstate = null; S.ui.failRun = 0;
   S.w = UI.boot(def);
   S.keep = def.goals.length ? ML.check(S.w, def).map((v, i) => v ? i : -1).filter(i => i >= 0) : [];
@@ -113,7 +114,8 @@ UI.start = function (def, kind, restore) {
   $('#tout').innerHTML = '';
   const L = LINE(def.line);
   UI.print([[['c-head', `${L.name} · ${def.title}`]]]);
-  UI.print([[['c-dim', restore && S.history.length ? `Restored ${S.history.length} step${S.history.length > 1 ? 's' : ''}. Type “hint” if you are stuck, “help” for everything you can type.` : 'Type “hint” if you are stuck, “help” for everything you can type. Click a station to inspect it.']]]);
+  /* the night run has no hints and no map to click: it says so in the sky, not here */
+  if (!S.night) UI.print([[['c-dim', restore && S.history.length ? `Restored ${S.history.length} step${S.history.length > 1 ? 's' : ''}. Type “hint” if you are stuck, “help” for everything you can type.` : 'Type “hint” if you are stuck, “help” for everything you can type. Click a station to inspect it.']]]);
   S.w.events = [];
   UI.renderMission(); UI.afterChange(true);
   if (!(restore && restore.stay)) UI.show('play');
@@ -229,14 +231,15 @@ UI.chips = function () {
     else if (r.bisect) list.push('npm test', 'git bisect good', 'git bisect bad', 'git bisect reset');
     else { list.push('git status', 'git log --oneline --graph --all', 'git diff', 'git branch -vv'); if (Object.keys(r.remotes).length) list.push('git fetch', 'git pull', 'git push', 'gh pr list'); }
   }
-  list.push('hint');
+  if (!S.night) list.push('hint'); // the night run has no hints
   /* commands from the hints you opened come first, marked, one click from the input */
   const fromHints = (UI.hintCmds ? UI.hintCmds() : []).slice(-2);
   const rest = list.filter(c => !fromHints.includes(c));
   $('#chips').innerHTML = fromHints.map(c => `<button type="button" class="hc" data-c="${esc(c)}" title="From your hint: click to put it in the terminal">${esc(c)}</button>`).join('') + rest.map(c => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')
-    + `<button type="button" class="tog" data-explain aria-pressed="${UI.explainOn ? UI.explainOn() : true}" title="Plain-words explanation after each step">explain: ${!UI.explainOn || UI.explainOn() ? 'on' : 'off'}</button>`;
+    + (S.night ? '' : `<button type="button" class="tog" data-explain aria-pressed="${UI.explainOn ? UI.explainOn() : true}" title="Plain-words explanation after each step">explain: ${!UI.explainOn || UI.explainOn() ? 'on' : 'off'}</button>`);
   const first = fromHints[0] || list.find(c => c !== 'hint');
-  $('#tinput').placeholder = S.history.length > 2 ? 'Type a command and press Enter · Tab completes · ↑ repeats' : `Type a command and press Enter${first ? ` (try: ${first})` : ''}`;
+  const narrow = $('#tinput').clientWidth < 360;
+  $('#tinput').placeholder = S.history.length > 2 ? (narrow ? 'Type a command' : 'Type a command (Tab completes, ↑ repeats)') : `Type a command${first && !S.night ? ` (try: ${first})` : ''}`;
 };
 
 /* ---------- after every change ---------- */
@@ -254,7 +257,7 @@ UI.drainToasts = function () {
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), 5200);
     if (S.ui.side !== 'github') { S.ui.ghDot = true; UI.ghDot(); }
   }
-  const all = $$('#toasts .toast'); all.slice(0, Math.max(0, all.length - 4)).forEach(t => t.remove());
+  const all = $$('#toasts .toast'); all.slice(0, Math.max(0, all.length - 2)).forEach(t => t.remove());
 };
 UI.worldSig = function () { const w = S.w; return w.seq + ':' + w.timers.length + ':' + Object.values(w.gh.repos).map(e => e.runs.map(r => r.status).join() + e.prs.map(p => p.state + p.reviews.length).join()).join('|'); };
 UI.ghDot = function () { $('#ghtab').innerHTML = 'GitHub' + (S.ui.ghDot ? '<span class="dot"></span>' : ''); };
@@ -263,7 +266,7 @@ UI.ghDot = function () { $('#ghtab').innerHTML = 'GitHub' + (S.ui.ghDot ? '<span
 UI.renderMission = function () {
   const d = S.level, L = LINE(d.line);
   const code = d.line === 'yard' ? 'Y' : d.line === 'sandbox' ? '∞' : L.code + (ML.LEVELS.filter(x => x.line === d.line).indexOf(d) + 1);
-  $('#lcode').textContent = code; $('#lcode').style.background = L.color;
+  $('#lcode').textContent = code; $('#lcode').style.background = L.color; $('#lcode').style.color = ML.graph.onFill(L.color);
   $('#ltitle').innerHTML = `${esc(d.title)}${UI.TOPIC && UI.TOPIC[d.id] ? `<small class="ltopic">${esc(UI.TOPIC[d.id])}</small>` : ''}`;
   $('#lbrief').innerHTML = (UI.hedHead ? UI.hedHead('smile', 'bhd') : '') + d.brief; $('#lbrief').classList.remove('open');
   $('#bmore').textContent = 'Read the whole brief';
@@ -443,8 +446,29 @@ UI.renderGithub = function () {
 UI.side = function (tab) { S.ui.side = tab; if (tab === 'github') { S.ui.ghDot = false; UI.ghDot(); } $$('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); $('#p-files').hidden = tab !== 'files'; $('#p-github').hidden = tab !== 'github'; if (tab === 'github') { S.ui.ghSig = ''; UI.renderGithub(); } };
 
 /* ---------- modals ---------- */
-UI.modal = function (html, onClose) { $('#mbox').innerHTML = html; $('#modal').hidden = false; UI._onClose = onClose || null; const f = $('#mbox').querySelector('textarea, input, select, .btn.red, .btn.pri, button'); if (f) setTimeout(() => f.focus(), 30); };
-UI.close = function () { if ($('#modal').hidden) return; $('#modal').hidden = true; const f = UI._onClose; UI._onClose = null; if (f) f(); if (S.screen === 'play' && matchMedia('(min-width: 861px)').matches) $('#tinput').focus(); };
+/* The game's one dialog. It opens at its top, names itself after its heading, keeps focus inside (the page behind is
+   inert) and gives focus back to where it was when it closes. The control it starts on is the first of FIRST that it
+   has, in that order of preference, not page order (so a conflict editor starts in its text, not on "Keep HEAD side"). */
+const FIRST = ['textarea:not([readonly])', 'input:not([type=hidden])', 'select', '.btn.red', '.btn.pri', 'button'];
+UI.focusIn = el => { if (el) el.focus({ preventScroll: true }); }; // the dialog stays at its top: its title and picture first
+UI.modal = function (html, onClose) {
+  const box = $('#mbox'), m = $('#modal');
+  if (m.hidden) UI._ret = document.activeElement;
+  box.innerHTML = html; m.hidden = false; UI._onClose = onClose || null; box.scrollTop = 0;
+  const h = box.querySelector('h1, h2, h3');
+  if (h) { if (!h.id) h.id = 'mtitle'; box.setAttribute('aria-labelledby', h.id); } else box.removeAttribute('aria-labelledby');
+  $('.top').inert = $('#app').inert = true;
+  setTimeout(() => { if (m.hidden || box.contains(document.activeElement)) return; const f = FIRST.map(s => box.querySelector(s)).find(Boolean); if (f) f.focus({ preventScroll: true }); box.scrollTop = 0; }, 30);
+};
+UI.close = function () {
+  if ($('#modal').hidden) return;
+  $('#modal').hidden = true; $('.top').inert = $('#app').inert = false;
+  const f = UI._onClose; UI._onClose = null; if (f) f();
+  if (!$('#modal').hidden) return; // what ran on close opened the next page
+  const back = UI._ret; UI._ret = null;
+  if (S.screen === 'play' && matchMedia('(min-width: 861px)').matches) $('#tinput').focus();
+  else if (back && back.isConnected && back !== document.body && !back.closest('[inert]')) back.focus({ preventScroll: true });
+};
 UI.editor = function (path) {
   const r = S.w.shell.repo; if (!r) return;
   const text = r.work[path] != null ? r.work[path] : '';
@@ -493,6 +517,11 @@ function bind() {
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-explain')) { UI.exec(UI.explainOn && UI.explainOn() ? 'explain off' : 'explain on', { silentEcho: true }); return; } const c = b.dataset.c; if (c === 'hint') return UI.exec('hint'); const i = $('#tinput'); i.value = c; i.focus(); i.setSelectionRange(c.length, c.length); });
   $('#term').addEventListener('click', e => { if (!window.getSelection().toString() && !e.target.closest('button')) $('#tinput').focus(); });
   $('#graph').addEventListener('click', e => { const g = e.target.closest('.st'); S.ui.sel = g ? g.dataset.id : null; UI.renderGraph(); });
+  $('#graph').addEventListener('keydown', e => {
+    const g = e.target.closest && e.target.closest('.st'); if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); const id = g.dataset.id; S.ui.sel = S.ui.sel === id ? null : id; UI.renderGraph();
+    const again = $('#graph').querySelector(`.st[data-id="${CSS.escape(id)}"]`); if (again) again.focus(); // the redraw made a new one
+  });
   $('#gtabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b) return; S.ui.view = b.dataset.view; S.ui.sel = null; $('#graph')._pos = {}; UI.renderGraph(true); });
   $('#inspect').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'unsel') { S.ui.sel = null; UI.renderGraph(); } if (b.dataset.act === 'ins') { const i = $('#tinput'); const p = i.selectionStart ?? i.value.length; const t = (i.value.slice(0, p) && !i.value.slice(0, p).endsWith(' ') ? ' ' : '') + b.dataset.id + ' '; i.value = i.value.slice(0, p) + t + i.value.slice(p); i.focus(); i.setSelectionRange(p + t.length, p + t.length); } if (b.dataset.act === 'show') UI.exec('git show ' + b.dataset.id); });
   $('#p-files').addEventListener('click', e => { const b = e.target.closest('[data-file]'); if (b) UI.exec('edit ' + (/\s/.test(b.dataset.file) ? JSON.stringify(b.dataset.file) : b.dataset.file)); });

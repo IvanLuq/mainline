@@ -283,7 +283,9 @@ UI.tour = function (i = 0) {
   if (matchMedia('(max-width: 860px)').matches) el.scrollIntoView({ block: 'center' });
   const place = () => {
     const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, pad = 6;
-    const hole = { x: Math.max(4, r.left - pad), y: Math.max(4, r.top - pad), w: Math.min(vw - 8, r.width + pad * 2), h: Math.min(vh - 8, r.height + pad * 2) };
+    /* the outline stays on the screen: clamp both edges, then measure */
+    const x0 = Math.max(4, r.left - pad), x1 = Math.min(vw - 4, r.right + pad), y0 = Math.max(4, r.top - pad), y1 = Math.min(vh - 4, r.bottom + pad);
+    const hole = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
     const bw = Math.min(360, vw - 24);
     let bx, by;
     if (hole.x + hole.w + 16 + bw < vw) { bx = hole.x + hole.w + 16; by = Math.min(Math.max(12, hole.y + 20), vh - 260); }
@@ -374,7 +376,7 @@ UI.welcome = function (i = 0) {
     : `<div class="clear wguide">${UI.hedley(g.pose, 'ched')}<div class="cbody"><small class="eyebrow">Mayor Hedley’s guide · ${i + 1} of ${GUIDE.length}</small><h3>${esc(g.title)}</h3>${UI.hedSay(g.say, g.pose === 'cheer' ? 'cheer' : 'smile', 'cfig')}<ul class="glist2">${g.list.map(t => `<li>${t}</li>`).join('')}</ul>${g.after ? `<p class="gafter">${esc(g.after)}</p>` : ''}</div></div>`;
   UI.modal(`<div class="welcome">${body}${nav}</div>`, () => { guideAt = -1; });
   guardPics($('#mbox'));
-  setTimeout(() => { const f = $('#mbox [data-wl="next"], #mbox [data-wl="go"]'); if (f) f.focus(); }, 40);
+  setTimeout(() => { const f = $('#mbox [data-wl="next"], #mbox [data-wl="go"]'); if (f) UI.focusIn(f); }, 40);
   seen().welcome = 1; UI.save();
 };
 UI.maybeWelcome = function () {

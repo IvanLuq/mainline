@@ -69,7 +69,7 @@ function stationSvg(l, i, x, y, L, dir, chars, next, P) {
   if (d) g += `<path d="M${x - 5} ${y}l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (isNext) g += `<circle cx="${x}" cy="${y}" r="5.5" fill="#e4002b"/>`;
   if (lk) g += LOCK(x, y);
-  const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}` : '';
+  const lines = wrap(l.title, chars), st0 = 0, st = d ? `<tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan class="nostar">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}` : '';
     if (dir === 'down') {
     if (st) g += `<text x="${x}" y="${y + 30}" text-anchor="middle" style="font-size:13px">${st}</text>`;
     lines.forEach((t, k) => { g += `<text x="${x}" y="${y + 47 + k * 16}" text-anchor="middle">${esc(t)}</text>`; });
@@ -88,15 +88,16 @@ UI.renderMap = function () {
   const cur = S().kind && S().w && !S().completed && S().level ? S().level : null;
   if (next) {
     const L = LINE(next.line), first = strip(next.brief).split(/(?<=[.!?])\s/)[0];
-    $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${L.color};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span class="nd" style="font-size:15px"><code>${esc(topic(next))}</code> <span class="nds">${esc(first)}</span></span>
+    $('#nextcard').innerHTML = `<small>${Object.keys(P.done).length ? 'Next station' : 'Start here'} · <span style="color:${ML.graph.ink(L.color)};font-weight:600">${esc(L.name)}</span> · ${levelCode(next)}</small><b>${esc(next.title)}</b><span class="nd" style="font-size:15px"><code>${esc(topic(next))}</code> <span class="nds">${esc(first)}</span></span>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-level="${next.id}">Board here</button>${cur && cur.id !== next.id ? `<button class="btn" data-resume>Resume ${esc(cur.title)}</button>` : ''}${Object.keys(P.done).length ? '' : '<button class="btn" data-primer>New to Git? How it works</button>'}</div>`;
   } else {
     $('#nextcard').innerHTML = `<small>Every station cleared</small><b>The network is yours</b><span style="font-size:15px">Keep your edge sharp: shunt puzzles in the Freight yard, or beat your rapid-fire score.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-go2="yard">Freight yard</button><button class="btn" data-go2="quiz">Rapid fire</button><button class="btn" data-finale>See the finale</button></div>`;
   }
   /* the map */
   let s = '', W, H;
-  if (Wd >= 720) {
-    const G = 200, maxN = Math.max(...ML.LINES.map(L => lvOf(L.id).length));
+  const maxN = Math.max(...ML.LINES.map(L => lvOf(L.id).length));
+  if (Wd >= 200 + 96 * maxN + 30) { // the lines across only when every station fits; otherwise down the page
+    const G = 200;
     const step = Math.max(96, Math.min(136, (Wd - G - 30) / maxN)), alt = step < 124, rowH = alt ? 200 : 140;
     W = Math.max(Wd, G + step * maxN + 20); H = ML.LINES.length * rowH + 16;
     ML.LINES.forEach((L, li) => {
@@ -125,7 +126,7 @@ UI.renderMap = function () {
         if (isNext) s += `<circle cx="${lx}" cy="${yy}" r="5" fill="#e4002b"/>`;
         if (lk) s += LOCK(lx, yy);
         s += `<text x="${lx + 26}" y="${yy - 1}">${esc(wrap(l.title, chars, 1)[0])}</text><text x="${lx + 26}" y="${yy + 15}" class="tp">${esc(topic(l))}</text>`;
-        if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan fill="var(--rule)">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}</text>`;
+        if (d) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" style="font-size:13px"><tspan fill="#e4b100">${'★'.repeat(d.stars)}</tspan><tspan class="nostar">${'★'.repeat(3 - d.stars)}</tspan>${d.night ? '<tspan class="nst"> ★</tspan>' : ''}</text>`;
         else if (isNext) s += `<text x="${W - 8}" y="${yy + 5}" text-anchor="end" class="sub" style="fill:#e4002b">next</text>`;
         s += '</g>';
       });
@@ -249,7 +250,7 @@ UI.renderQuiz = function () {
   const fb = Q.lock ? `<div class="explain" style="border-left:4px solid ${Q.ok ? 'var(--green)' : 'var(--red)'}"><b>${Q.ok ? 'Right.' : 'Not quite.'}</b> ${q.type === 'type' && !Q.ok ? `One answer: <code>${esc(q.accept[0])}</code>. ` : ''}${esc(q.explain)}${!Q.ok || Q.mode === 'practice' ? `<div style="margin-top:10px"><button class="btn pri" data-q="next">${Q.pool.length ? 'Next question' : 'See results'}</button></div>` : ''}</div>` : '';
   box.innerHTML = `<div class="qwrap"><div class="qtop"><div class="qstats"><span><b>${Q.score}</b>score</span><span><b>×${mult()}</b>${Q.streak} in a row</span><span><b>${Q.mode === 'sprint' ? Math.ceil(Q.left / 1000) + 's' : Q.answered + 1 + '/' + (Q.answered + Q.pool.length + (Q.lock ? 0 : 1))}</b>${Q.mode === 'sprint' ? 'left' : 'question'}</span></div><button class="btn" data-q="end">End round</button></div>
     <div class="qbar"><i id="qtime" style="width:${pct}%"></i></div>
-    <div class="qcard"><div class="qmeta"><span style="color:${L.color};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${qtext(q.q)}</p>${body}${fb}</div></div>`;
+    <div class="qcard"><div class="qmeta"><span style="color:${ML.graph.ink(L.color)};font-weight:700">● ${esc(L.name)}</span><span>${['', 'basics', 'working knowledge', 'expert'][q.tier] || ''}</span><span>${q.type === 'type' ? 'type the command · 150 points' : 'pick one · 100 points'}</span></div><p class="q">${qtext(q.q)}</p>${body}${fb}</div></div>`;
   if (q.type === 'type' && !Q.lock) setTimeout(() => { const i = $('#qin'); if (i) i.focus(); }, 20);
   if (Q.lock) setTimeout(() => { const n = box.querySelector('[data-q="next"]'); if (n) n.focus(); }, 20);
 };
@@ -313,12 +314,12 @@ function guideBody() {
 function cardHtml(c, full) {
   const L = LINE(c.line), lv = ML.LEVELS.filter(l => (l.learn || []).includes(c.id));
   const all = BL().cards, i = all.indexOf(c);
-  return `<div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${L.color};font-weight:700">● ${esc(BL().lines[c.line] || L.name)}</span></div>
+  return `<div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${ML.graph.ink(L.color)};font-weight:700">● ${esc(BL().lines[c.line] || L.name)}</span></div>
     <h3>${esc(c.title)}</h3><p class="sum">${esc(c.summary)}</p><div class="body">${c.body}</div>
     ${c.commands && c.commands.length ? `<div class="cmds">${c.commands.map(x => `<code>${esc(x)}</code>`).join('')}</div>` : ''}
     ${c.pitfall ? `<div class="pit"><b>Common mistake.</b> ${c.pitfall}</div>` : ''}
     ${c.demo ? `<div class="demo"><div><h5>Before</h5><div class="mini"><svg data-demo="before"></svg></div><div class="cm">${c.demo.before.map(esc).join('<br>')}</div></div><span class="ar" aria-hidden="true">→</span><div><h5>After</h5><div class="mini"><svg data-demo="after"></svg></div><div class="cm">${c.demo.after.map(esc).join('<br>')}</div></div></div>` : ''}
-    ${lv.length ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Practise it:</b>${lv.map(l => `<button class="btn" data-level="${l.id}"><span style="color:${LINE(l.line).color};font-weight:700">${levelCode(l)}</span> ${esc(l.title)}${S().profile.done[l.id] ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+    ${lv.length ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Practise it:</b>${lv.map(l => `<button class="btn" data-level="${l.id}"><span style="color:${ML.graph.ink(LINE(l.line).color)};font-weight:700">${levelCode(l)}</span> ${esc(l.title)}${S().profile.done[l.id] ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
     ${full ? `<div style="margin-top:18px;display:flex;justify-content:space-between;gap:8px">${i > 0 ? `<button class="btn" data-card="${all[i - 1].id}">← ${esc(all[i - 1].title)}</button>` : '<span></span>'}${i < all.length - 1 ? `<button class="btn" data-card="${all[i + 1].id}">${esc(all[i + 1].title)} →</button>` : ''}</div>` : ''}`;
 }
 function cardInto(el, c, full) { el.innerHTML = cardHtml(c, full); if (c.demo) demo(c, el); }
@@ -436,7 +437,7 @@ async function showCode() {
     <textarea id="svcode" readonly spellcheck="false" aria-label="Your save code">${esc(code)}</textarea>
     <p class="note">It holds your stations, stars, xp and badges, and the name and email you gave Git in the game. It does not hold the station you are on right now.</p><p class="svmsg" id="svmsg" role="status"></p>
     <div class="row"><button class="btn" data-act="close">Done</button><button class="btn red" data-save="clip">Copy</button></div></div>`);
-  const ta = $('#svcode'); ta.focus(); ta.select();
+  const ta = $('#svcode'); ta.focus({ preventScroll: true }); ta.select();
 }
 function askCode() {
   UI.modal(`<div class="svmodal"><h3>Load a save code</h3><p>Paste the code you copied on another device or browser. Nothing is lost: for every station, this browser keeps the better result of the two.</p>

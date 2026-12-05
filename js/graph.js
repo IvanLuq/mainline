@@ -118,23 +118,29 @@ function layout(repo, opt = {}) {
 /* the labels above a station: a branch is a filled tag in its line colour, HEAD on a branch is a red segment pointing
    into it, a remote-tracking branch is dashed, a tag is a luggage label */
 const PH = 24, PR = 7;
+/* white text is hard to read on the lighter line colours (orange, green, teal): those take dark text. A colour used as
+   text on the page is lightened in the dark theme. */
+const ONDARK = ['#f39200', '#00a651', '#00a0b0'];
+const onFill = c => ONDARK.includes(String(c).toLowerCase()) ? '#14161a' : '#fff';
+const ink = c => `light-dark(${c},color-mix(in srgb,${c} 55%,#fff))`;
 function pillSvg(p, x, y) {
   const w = Math.max(32, p.text.length * 7.6 + 18) + (p.head ? 48 : 0);
   const x0 = x - w / 2, t = y - PH / 2, ty = y + 4.5;
   if (p.kind === 'head') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PH / 2}" fill="${HEADC}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">HEAD</text></g>` };
   if (p.kind === 'tag') return { w, s: `<g class="pill"><path d="M${x0 + 9} ${t}H${x0 + w - PR}a${PR} ${PR} 0 0 1 ${PR} ${PR}v${PH - 2 * PR}a${PR} ${PR} 0 0 1 -${PR} ${PR}H${x0 + 9}L${x0} ${y}Z" class="tagb" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x0 + 9}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${x + 4}" y="${ty}" class="pt" fill="var(--ink)">${esc(p.text)}</text></g>` };
-  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" class="rmb" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${ty}" class="pt" fill="${p.color}">${esc(p.text)}</text></g>` };
-  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><path d="M${x0 + PR} ${t}h37l9 ${PH / 2}-9 ${PH / 2}h-37a${PR} ${PR} 0 0 1 -${PR} -${PR}v-${PH - 2 * PR}a${PR} ${PR} 0 0 1 ${PR} -${PR}z" fill="${HEADC}"/><text x="${x0 + 24}" y="${ty}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 52 + (w - 52) / 2}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
-  return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
+  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" class="rmb" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${ty}" class="pt" style="fill:${ink(p.color)}">${esc(p.text)}</text></g>` };
+  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><path d="M${x0 + PR} ${t}h37l9 ${PH / 2}-9 ${PH / 2}h-37a${PR} ${PR} 0 0 1 -${PR} -${PR}v-${PH - 2 * PR}a${PR} ${PR} 0 0 1 ${PR} -${PR}z" fill="${HEADC}"/><text x="${x0 + 24}" y="${ty}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 52 + (w - 52) / 2}" y="${ty}" class="pt" fill="${onFill(p.color)}">${esc(p.text)}</text></g>` };
+  return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><text x="${x}" y="${ty}" class="pt" fill="${onFill(p.color)}">${esc(p.text)}</text></g>` };
 }
 /* “you are here”: the red pin of the logo, its tip on the station */
 const PIN = 'M0 0C0 0-12.7-11.9-12.7-19.7A12.7 12.7 0 0 1 12.7-19.7C12.7-11.9 0 0 0 0Z', PIN_H = 32.4;
 
 /* drawing state lives on the svg element so redraws can animate from the previous positions */
 function draw(svg, repo, opt = {}) {
-  const mini = !!opt.mini, C = mini ? 46 : 116, R = mini ? 66 : 150, padX = mini ? 26 : 70, padY = mini ? 46 : 124;
-  const lay = layout(repo, opt);
   const box = svg.parentNode.getBoundingClientRect();
+  /* on a phone the stations stand closer, so a branch to merge still fits the screen */
+  const mini = !!opt.mini, C = mini ? 46 : box.width < 560 ? 88 : 116, R = mini ? 66 : 150, padX = mini ? 26 : 70, padY = mini ? 46 : 124;
+  const lay = layout(repo, opt);
   const cw = padX * 2 + Math.max(0, lay.cols - 1) * C + (mini ? 30 : 120), ch = padY + Math.max(1, lay.lanes) * R - (mini ? 20 : 60) + (mini ? 0 : 20);
   const W = Math.max(box.width, cw), H = Math.max(opt.minH || 0, mini ? ch : Math.max(box.height, ch));
   const ox = cw < W ? (W - cw) / 2 : 0, oy = mini ? 0 : Math.max(0, (H - ch) / 2 - 10);
@@ -177,7 +183,8 @@ function draw(svg, repo, opt = {}) {
     for (const n of lay.nodes) {
       const [x, y] = P[n.id], r = mini ? 6 : 11;
       const cls = 'st' + (n.ghost ? ' gh' : '') + (opt.sel === n.id ? ' sel' : '') + (fresh.has(n.id) && t < 1 && !reduce ? ' pop' : '');
-      s += `<g class="${cls}" data-id="${n.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${esc(n.hash + ' ' + n.msg)}</title>`;
+      /* every station can be reached with the keyboard: Tab to it, Enter or Space inspects it (app.js) */
+      s += `<g class="${cls}" data-id="${n.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${mini ? '' : ` tabindex="0" role="button" aria-label="${esc(`Commit ${n.hash}: ${n.msg}${n.head ? ', you are here' : ''}`)}"`}><title>${esc(n.hash + ' ' + n.msg)}</title>`;
       if (!mini) s += `<rect x="-${C / 2 - 4}" y="-${r + 8}" width="${C - 8}" height="${r * 2 + 50}" fill="transparent"/>`;
       const pin = n.head && !mini, key = mini ? null : n.merge ? 'jct' : n.ghost ? GHOST : n.color, spr = key && kitOk[key];
       /* with the 3D pieces, the halo and the selection lie on the ground, 4 px below the station's top face */
@@ -193,7 +200,7 @@ function draw(svg, repo, opt = {}) {
       if (pin3) s += `<g class="pin3"><g class="pinb"><use href="#${kitId('pin')}" x="${-SPR.pin[2]}" y="${-SPR.pin[3]}"/></g></g>`;
       else if (pin) s += `<g class="pin"><g class="pinb"><path d="${PIN}" fill="${HEADC}"/><circle cy="-19.7" r="5" fill="#fff"/></g></g>`;
       if (!mini) {
-        const m = n.msg.length > 14 ? n.msg.slice(0, 13) + '…' : n.msg;
+        const cut = C < 100 ? 10 : 14, m = n.msg.length > cut ? n.msg.slice(0, cut - 1) + '…' : n.msg;
         s += `<text y="${r + 24}" class="msg">${esc(m)}</text><text y="${r + 41}" class="hash">${n.hash}</text>`;
         const top = pin ? -pinTop - 2 : spr && n.merge ? -15 : -r, show = n.pills.slice(0, 3);
         let py = top - 11 - PH / 2;
@@ -218,5 +225,5 @@ function draw(svg, repo, opt = {}) {
   return { lay, headPos: hp ? pos[hp.id] : null, W, H };
 }
 loadKit();
-ML.graph = { draw, layout, colorFor, MAIN, HEADC, PALETTE, kit: kitOk };
+ML.graph = { draw, layout, colorFor, MAIN, HEADC, PALETTE, kit: kitOk, onFill, ink };
 })(typeof window !== 'undefined' ? window : globalThis);

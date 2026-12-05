@@ -798,3 +798,64 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .lsteps{max-width:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st .halo{opacity:.14}}
+
+/* ---------- review fixes: contrast, sizes and small screens ---------- */
+/* focus and the blue used as text, lightened in the dark theme */
+:root{--focus:light-dark(#0057b8,#8ab4ff)}
+:focus-visible,.tlot:focus-visible,.tcall:focus-visible{outline-color:var(--focus)}
+.st:focus{outline:none}
+.st:focus-visible{outline:3px solid var(--focus);outline-offset:6px;border-radius:50%}
+.hname{color:var(--focus)}
+.nowtag{color:light-dark(#e4002b,#ff6b85)}
+.svmsg[role=alert]{color:light-dark(#b00020,#ff8a8a)}
+/* dark text on the lighter line colours (white on orange, green or teal is hard to read) */
+:is(.code,.bul,.tcode)[style*="#f39200" i],:is(.code,.bul,.tcode)[style*="#00a651" i],:is(.code,.bul,.tcode)[style*="#00a0b0" i]{color:#14161a}
+/* stars not earned yet still show as empty stars */
+.nostar{fill:color-mix(in srgb,var(--muted) 55%,transparent)}
+.ttip .tstars i{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+/* nothing under 13 px */
+code,kbd,.mono{font-size:max(13px,.88em)}
+.lrow small,.badge small,.glist button small,.goals li small{font-size:13px}
+/* controls at least 40 px tall */
+.chips button,.gtabs button,.learn button,.glist button{min-height:40px}
+.trees .fn{display:flex;align-items:center;min-height:32px}
+.inspect .x{min-width:40px;min-height:40px;display:grid;place-items:center}
+.todo .mv button{width:40px;height:40px}
+.todo select,.todo input{min-height:40px}
+.gtop input{min-height:44px}
+@media (pointer:coarse){.hcmd{padding:9px 0}.trees .fn{min-height:40px}}
+/* the terminal's chips wrap on wide screens, so "hint" and the explain switch never hide off the edge */
+@media (min-width:861px){.chips{flex-wrap:wrap;overflow:visible}.chips button.tog{margin-left:auto}}
+@media (max-width:860px){
+  .chips{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:28px}
+  .mbox textarea,.svmodal textarea,.todo select,.todo input,.field,#tinput{font-size:16px} /* below 16 px a phone zooms in on focus */
+  .modes{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+}
+/* the play screen between 861 and 1180 px: the map keeps the full height of its column; the Files panel sits under the
+   mission, its State column dropped */
+@media (min-width:861px) and (max-width:1180px){
+  .play{grid-template-rows:minmax(0,1fr) var(--termh,minmax(200px,40%));grid-template-areas:"mission stage" "side term"}
+  .side{border-top:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .trees th:last-child,.trees td:last-child{display:none}
+}
+/* the Freight yard has no files to show: its target gets the room */
+#s-play.yard .side{display:none}
+#s-play.yard{grid-template-columns:minmax(0,380px) minmax(0,1fr);grid-template-areas:"mission stage" "mission term"}
+#s-play.night .gtabs{visibility:hidden}
+@media (max-width:1180px){#s-play.yard{grid-template-columns:minmax(0,320px) minmax(0,1fr)}}
+/* toasts stay out of the way of a short map */
+@media (max-height:860px){.toasts{top:auto;bottom:12px}}
+/* the "How Git works" picture and the welcome hero leave room for their words */
+@media (max-width:860px){.primer .pimg{aspect-ratio:auto;height:clamp(160px,30vh,280px)}}
+.welcome .hero{max-height:min(46vh,420px)}
+@media (max-width:600px){
+  .tin{flex-wrap:wrap;row-gap:6px}
+  .prompt{flex-basis:100%;max-width:none}
+  .ticket .stamp{position:static;justify-self:start;transform:rotate(-4deg);margin-bottom:8px;display:inline-block}
+  .reftab thead{display:none}
+  .reftab tr{display:grid;padding:8px 0;border-top:1px solid var(--rule)}
+  .reftab td{border-top:0;padding:2px 0}
+  .reftab td:first-child{white-space:normal}
+  .has-town .next{order:2}
+  .has-town .townwrap{order:3}
+}
