@@ -955,3 +955,92 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 }
 .chips button.fx{border-color:#7fd4ff;color:#bfe9ff}
 .chips button.fx::before{content:"Fix: ";color:#7fd4ff;font-family:Barlow,sans-serif;font-weight:600}
+/* Ask Hedley (js/askpanel.js): the top bar's Ask button, a drawer on the right (a sheet from the bottom on phones),
+   Hedley's answers as speech bubbles with command chips, a "Watch out" note and links to their sources */
+.askbtn{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:4px 16px 4px 4px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--sh-1);color:var(--ink);font:700 17px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.01em;transition-property:box-shadow,background-color;transition-duration:.15s}
+.askbtn:hover{box-shadow:var(--sh-1h)}
+.askbtn[aria-expanded=true]{box-shadow:var(--sh-1),inset 0 -2px 0 var(--red)}
+.has-hed .askbtn .hhead{width:36px;height:36px}
+.askic{flex:none;margin-left:8px;color:var(--blue)}
+.has-hed .askic{display:none}
+.askp{position:fixed;inset:0;z-index:18;display:flex;justify-content:flex-end}
+.askscrim{position:absolute;inset:0;background:light-dark(rgba(10,14,18,.32),rgba(0,0,0,.55))}
+.askd{position:relative;display:flex;flex-direction:column;width:min(460px,100%);height:100%;background:var(--bg);border-left:1px solid var(--rule);box-shadow:var(--sh-3);animation:askin .24s var(--ease)}
+.askd:focus{outline:none}
+@keyframes askin{from{transform:translateX(28px);opacity:0}}
+.askh{display:flex;align-items:center;gap:12px;padding:12px 10px 12px 18px;border-bottom:1px solid var(--rule)}
+.has-hed .askh .hhead{width:48px;height:48px}
+.askht{flex:1}
+.askh h2{font-size:24px}
+.askh p{margin:3px 0 0;font-size:14px;line-height:1.3;color:var(--muted)}
+.askx{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--muted)}
+.askx:hover{background:var(--panel);color:var(--ink)}
+.asklog{position:relative;flex:1;overflow:auto;overscroll-behavior:contain;padding:18px 16px 8px;font-variant-ligatures:none}
+.asklog .hsay{margin-bottom:14px}
+.asklog .hbub{background:var(--surface);box-shadow:var(--sh-1);border:0}
+.has-hed .asklog .hbub::before{border:0;box-shadow:-1px 1px 0 var(--ring)}
+.asklog .hbub p{margin:0 0 8px}
+.asklog .hbub>p:last-child{margin-bottom:0}
+.askti{font-size:20px;margin:2px 0 6px}
+.asksug,.askrel{display:flex;flex-wrap:wrap;gap:8px}
+.asksug{margin:-2px 0 18px}
+.has-hed .asksug{margin-left:56px}
+.askchip{min-height:40px;padding:8px 14px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--sh-1);color:var(--ink);font-size:14px;font-weight:600;line-height:1.25;text-align:left;transition-property:box-shadow,background-color;transition-duration:.15s}
+.askchip:hover{box-shadow:var(--sh-1h)}
+.askrel{align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.askrel>span,.asksrc>span{flex-basis:100%;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.askrel .askchip{background:var(--panel);box-shadow:none}
+.askrel .askchip:hover{background:var(--panel2)}
+.askme{display:flex;justify-content:flex-end;margin:0 0 14px 48px}
+.askme p{margin:0;padding:9px 14px;border-radius:14px 14px 4px 14px;background:var(--blue);color:#fff;font-weight:500;overflow-wrap:anywhere}
+.askcmds{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.askcmds li{display:grid;justify-items:start;gap:3px;font-size:14px;line-height:1.35;color:var(--muted)}
+.askcmds li code:not(.askcode){font-size:13px}
+.asklog .hbub p code{font-size:.84em}
+.askcmd,.askcode{display:inline-flex;align-items:center;max-width:100%;border-radius:8px;background:var(--term);color:var(--tink);text-align:left}
+.askcmd{min-height:40px;padding:6px 12px;border:0;box-shadow:0 0 0 1px var(--ring);transition-property:background-color,box-shadow;transition-duration:.15s}
+.askcmd:hover{background:#1f2630;box-shadow:0 0 0 2px var(--blue)}
+.askcmd code,.askcode{font-size:13.5px;background:none;padding:0;color:inherit;overflow-wrap:anywhere}
+.askcode{padding:6px 10px}
+.askpit{margin:12px 0 0!important;padding:8px 12px;border-left:3px solid var(--amber);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--amber) 11%,transparent);font-size:15px}
+.askpit b{color:light-dark(#a35f00,#ffb547)}
+.askact{margin:12px 0 0!important}
+.asksrc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:10px 0 0 -8px!important}
+.asksrc>span{padding-left:8px}
+.asklink{min-height:40px;padding:4px 8px;border:0;border-radius:8px;background:none;color:light-dark(#0057b8,#8ab4ff);font-weight:600;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.asklink:hover{background:var(--panel)}
+.askf{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--bg)}
+.askf input{flex:1;min-height:44px;padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--surface);color:var(--ink);font:16px/1.3 Barlow,sans-serif}
+.askf input::placeholder{color:var(--muted)}
+.askf input:focus-visible{outline:3px solid var(--blue);outline-offset:0;border-color:transparent}
+.askf .btn{min-height:44px;padding-inline:18px}
+:root.askon,:root.askon body{overflow:hidden}
+.asklesson h3{margin:4px 0 10px}
+.asklesson h4.eyebrow{margin:16px 0 8px}
+.asklesson .hsay{margin:14px 0 0}
+/* the terminal's offer to open the whole answer */
+.tout .askoffer{margin:2px 0 6px;white-space:normal}
+.has-hed .tout .askoffer{padding-left:1.85em}
+.askopen{min-height:40px;padding:6px 14px;border:1px solid #3d3459;border-radius:8px;background:#221d33;color:#d4c2ff;font:600 14px/1.2 Barlow,sans-serif}
+.askopen:hover{background:#2d2645;border-color:#5a4d85}
+@media (max-width:860px){
+  .askbtn{margin-left:auto}
+  .askbtn~.me{margin-left:0}
+}
+@media (max-width:600px){
+  .askbtn{min-height:40px;padding-right:12px;font-size:16px}
+  .has-hed .askbtn .hhead{width:32px;height:32px}
+  .askp{align-items:flex-end}
+  .askd{width:100%;height:auto;max-height:calc(100% - 28px);min-height:min(560px,calc(100% - 28px));border-left:0;border-radius:16px 16px 0 0;animation-name:askup}
+  .askh{padding:10px 6px 10px 14px}
+  .has-hed .askh .hhead{width:40px;height:40px}
+  .askh h2{font-size:22px}
+  .asklog{padding:14px 12px 8px}
+  .has-hed .asksug{margin-left:0}
+  .askme{margin-left:28px}
+  .asklog .hsay{gap:8px}
+  .has-hed .asklog .hsay>.hhead{width:36px;height:36px}
+  .askf{padding-inline:12px}
+}
+@keyframes askup{from{transform:translateY(36px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.askd{animation:none}}

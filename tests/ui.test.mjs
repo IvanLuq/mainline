@@ -245,6 +245,40 @@ const wa = await evaluate(`
   return { clips: ids.length, bad, all: !bad.length && ids.length > 0 };`);
 wt.still = wr.still; wt.allClips = wa.all; wt.ok = wt.ok && wr.still && wa.all;
 console.log(`${wt.ok ? 'PASS' : 'FAIL'}  watch it           ${ticks(Object.fromEntries(Object.entries(wt).filter(([k]) => k !== 'lessons')))}; ${wa.clips} card clips played to the end${wa.bad.length ? ' (failed: ' + wa.bad.join(', ') + ')' : ''}, ${wt.lessons} lessons offer one`);
+/* 3f. Ask Hedley: the top bar's Ask button opens a dialog; a typed question and a suggestion both get answers with a
+   source that opens its Field guide card (and focus comes back); Escape closes it and focus returns to the button. On a
+   station, "how do I do this?" points at its lesson, and the terminal's ask prints Hedley's answer without costing a
+   move, offers the whole answer, and a command chip fills the terminal's input. */
+const ask = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
+  UI.close(); P.seen = { welcome: 1, tour: 1 };
+  q('#askbtn').click(); await wait(80);
+  const opened = !q('#askp').hidden && q('#askbtn').getAttribute('aria-expanded') === 'true' && q('#askp [role=dialog]').getAttribute('aria-modal') === 'true' && document.activeElement === q('#askq');
+  q('#askq').value = 'how do I undo my last commit?'; q('#askf').requestSubmit();
+  const a1 = q('#asklog .askans:last-child');
+  const answered = !!a1 && /reset|revert/i.test(a1.querySelector('.askti').textContent) && q('#asklive').textContent.length > 40;
+  const chip = [...document.querySelectorAll('#asklog .asksug [data-q]')].find(b => /staging area/i.test(b.textContent)); chip.click();
+  const a2 = q('#asklog .askans:last-child'), second = document.querySelectorAll('#asklog .askans').length === 2 && /staging area/i.test(a2.querySelector('.askti').textContent);
+  const link = a2.querySelector('.asklink[data-src=card]'); link.click(); await wait(50);
+  const card = !q('#modal').hidden && !!q('#mcard') && /staging area/i.test(q('#mcard').textContent);
+  UI.close(); await wait(50); const back = !q('#askp').hidden && document.activeElement === link;
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(30);
+  const escaped = q('#askp').hidden && document.activeElement === q('#askbtn');
+  const d = ML.LEVELS.find(l => l.id === 'stash');
+  for (const l of ML.LEVELS) if (l.line === d.line && l.index < d.index) P.done[l.id] = { stars: 1, cmds: 1, t: 0 };
+  P.lessons = Object.assign({}, P.lessons, { [d.id]: 1 }); UI.start(d, 'level'); UI.close();
+  UI.ask('How do I do this station?'); await wait(50);
+  const s1 = q('#asklog .askans:last-child .asklink'), station = !!s1 && s1.dataset.src === 'lesson' && s1.dataset.id === 'stash';
+  UI.askClose();
+  const moves = UI.S.history.length; UI.exec('ask what is a commit?');
+  const said = [...document.querySelectorAll('#tout .c-say')].map(e => e.textContent), offer = q('#tout .askopen');
+  const term = said.some(t => /^\\(Mainline: .*snapshot/.test(t)) && !!offer && UI.S.history.length === moves;
+  offer.click(); await wait(50);
+  const cmd = q('#asklog .askans:last-child [data-cmd]'), c = cmd && cmd.dataset.cmd; if (cmd) cmd.click();
+  const typed = !!cmd && q('#askp').hidden && q('#tinput').value === c && document.activeElement === q('#tinput');
+  q('#tinput').value = '';
+  return { ok: opened && answered && second && card && back && escaped && station && term && typed, opened, answered, second, card, back, escaped, station, term, typed };`);
+console.log(`${ask.ok ? 'PASS' : 'FAIL'}  ask hedley         ${ticks(ask)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
@@ -281,7 +315,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);
