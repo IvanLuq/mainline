@@ -25,7 +25,7 @@ const unent = s => String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt
 const safe = s => esc(unent(s)).replace(/&lt;(\/?)(p|b|code)&gt;/g, '<$1$2>');
 const say = (html, pose) => UI.hedSay ? UI.hedSay(html, pose) : html;
 const pic = (key, alt) => ML.ART && ML.ART[key] ? `<div class="pimg"><img src="${ML.ART[key]}" alt="${esc(alt)}" decoding="async"></div>` : '';
-const guard = () => $('#mbox').querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); });
+const guard = () => { $('#mbox').querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); }); if (UI.loopPics) UI.loopPics($('#mbox')); };
 const focus = sel => setTimeout(() => { const b = $('#mbox').querySelector(sel); if (b) UI.focusIn(b); }, 40);
 
 /* ================= the lesson: chapter intro, learn, warm-up ================= */

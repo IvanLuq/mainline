@@ -1075,3 +1075,6 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .rcard b{font:700 22px/1.1 "Barlow Semi Condensed",sans-serif}
 .rcard small{font-size:14px;color:var(--muted);line-height:1.4}
 @media (max-width:600px){.ride .rhead{flex-direction:column-reverse}.ride .rhead .btn{align-self:flex-end}}
+/* a Git word in a brief that opens its Field guide card */
+.term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
+.term:hover{color:var(--focus);text-decoration-color:currentColor}

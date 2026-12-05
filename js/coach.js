@@ -54,7 +54,50 @@ ML.CARD_ART = {
 };
 const pic = (key, alt, cls = '') => `<div class="pimg ${cls}"><img src="${ART[key]}" alt="${esc(alt)}" decoding="async"></div>`;
 /* a picture that is not there (not rendered yet, or blocked) leaves the words alone */
-const guardPics = box => box.querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); });
+const guardPics = box => { box.querySelectorAll('.pimg img').forEach(img => { const off = () => img.parentNode.classList.add('none'); if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off); }); UI.loopPics(box); };
+/* the six first pictures move: each has a seamless loop (assets/3d/NN-name-loop.webp, made by tools/art3d.py) whose first
+   frame is the still. The still shows first; the loop takes its place once it has loaded, unless the player asks for less
+   motion. The path is built here, not written out, so the single-file build leaves the loops out and keeps the stills. */
+/* Git's words in a station's brief open their Field guide card: the first mention of each, never inside code. Not on the
+   night run, which has no help. */
+const TERMS = [
+  [/\bdetached HEAD\b/, 'detached-head'], [/\bstaging area\b/i, 'staging-area'], [/\bworking folder\b/i, 'working-tree'],
+  [/\bfast-forward\b/i, 'fast-forward'], [/\b(merge commit|three-way merge)\b/i, 'three-way-merge'], [/\bremote-tracking\b/i, 'remote-tracking'],
+  [/\bupstream\b/i, 'push-upstream'], [/\breflog\b/i, 'reflog'], [/\bpull requests?\b/i, 'pull-requests'], [/\bHEAD\b/, 'head'],
+  [/\bcherry-pick\b/i, 'cherry-pick'], [/\brebase\b/i, 'rebase'], [/\bstash\b/i, 'stash'], [/\bforks?\b/i, 'forks'], [/\btags?\b/i, 'tags']
+];
+UI.linkTerms = function (el) {
+  if (!el || S.night || !window.BL_CONTENT) return;
+  const cards = new Set(window.BL_CONTENT.cards.map(c => c.id)), used = new Set();
+  const walk = node => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 1) { if (!/^(CODE|BUTTON|A|KBD|IMG)$/.test(n.tagName) && !n.classList.contains('hhead')) walk(n); continue; }
+      if (n.nodeType !== 3) continue;
+      let best = null;
+      for (const [re, id] of TERMS) { if (used.has(id) || !cards.has(id)) continue; const m = re.exec(n.data); if (m && (!best || m.index < best.m.index)) best = { m, id }; }
+      if (!best) continue;
+      used.add(best.id);
+      const after = n.splitText(best.m.index); after.data = after.data.slice(best.m[0].length);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.dataset.card = best.id; b.textContent = best.m[0];
+      b.title = 'What is this? Open its Field guide card';
+      n.parentNode.insertBefore(b, after);
+      walk({ childNodes: [after] }); // the rest of the text may hold other terms
+    }
+  };
+  walk(el);
+};
+document.addEventListener('click', e => { const t = e.target.closest('button.term[data-card]'); if (t && UI.cardModal) UI.cardModal(t.dataset.card); });
+if (S.level && $('#lbrief')) UI.linkTerms($('#lbrief')); // a station brought back while app.js loaded drew its brief before this
+const LOOPED = ['network', 'three-areas', 'commits', 'branch', 'merge', 'remote'];
+UI.loopPics = box => {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.querySelectorAll('.pimg img').forEach(img => {
+    const key = LOOPED.find(k => img.getAttribute('src') === ART[k]); if (!key || /^data:/.test(ART[key])) return;
+    const loop = new Image(); loop.decoding = 'async';
+    loop.onload = () => { if (img.isConnected && img.getAttribute('src') === ART[key]) img.src = loop.src; };
+    loop.src = ART[key].replace(/\.webp$/, '-loop.webp');
+  });
+};
 
 /* ================= 0. Mayor Hedley, the guide =================
    The mayor of Mainline City is the voice of the coach: a full figure where there is room (welcome, town, a cleared

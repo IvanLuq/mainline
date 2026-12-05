@@ -295,6 +295,7 @@ UI.renderMission = function () {
   $('#lcode').textContent = code; $('#lcode').style.background = L.color; $('#lcode').style.color = ML.graph.onFill(L.color);
   $('#ltitle').innerHTML = `${esc(d.title)}${UI.TOPIC && UI.TOPIC[d.id] ? `<small class="ltopic">${esc(UI.TOPIC[d.id])}</small>` : ''}`;
   $('#lbrief').innerHTML = (UI.hedHead ? UI.hedHead('smile', 'bhd') : '') + d.brief; $('#lbrief').classList.remove('open');
+  if (UI.linkTerms) UI.linkTerms($('#lbrief')); // Git's words open their Field guide card
   $('#bmore').textContent = 'Read the whole brief';
   $('#llearn').innerHTML = (d.learn || []).filter(CARD).map(id => `<button data-card="${id}">${esc(CARD(id).title)}</button>`).join('');
   $('#b-undo').hidden = false;
