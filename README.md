@@ -111,7 +111,8 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/modes.js` | The network map, freight yard menu, rapid fire and field guide screens. |
 | `js/app.js` | The play screen: terminal, mission and goals, files and GitHub panels, modals (editor, commit message, rebase todo), stars and XP, saving, undo, screen links, start-up. |
 | `js/coach.js` | The coach: the plain-English explanation after each step (a snapshot of the world before and after it), the tour of the play screen, the welcome and the "How Git works" primer. |
-| `assets/3d/` | The primer's pictures, WebP with transparency. Their source is `art/3d/` (the Blender scene and its brief). |
+| `assets/3d/` | The welcome's and primer's pictures, WebP with transparency, feathered at the edges. |
+| `art/3d/` | Their source: `mainline-dioramas.blend` (one scene and camera per picture, a shared kit of stations, crates, flags and the HEAD pin), `build.py` and `parts/`, which rebuild it from nothing in Blender, and `BRIEF.md`. Renders go to `art/3d/renders/` (not in git). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |
 
 ### Mechanics worth knowing

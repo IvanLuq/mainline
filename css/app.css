@@ -256,8 +256,8 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .mbox:has(.primer),.mbox:has(.welcome){width:min(960px,100%)}
 .primer{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:center}
 .primer:has(.pimg.none){grid-template-columns:1fr}
-.pimg{aspect-ratio:16/10;border-radius:12px;background:radial-gradient(ellipse at 50% 58%,var(--panel2) 0%,var(--panel) 45%,transparent 75%);display:grid;place-items:center;overflow:hidden}
-.pimg img{width:100%;height:100%;object-fit:contain;display:block}
+.pimg{position:relative;aspect-ratio:16/10;border-radius:12px;background:radial-gradient(ellipse at 50% 58%,var(--panel2) 0%,var(--panel) 45%,transparent 75%);overflow:hidden}
+.pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .pimg.none{display:none}
 .ptext small{color:var(--muted);font-size:13px}
 .ptext h3{font-size:clamp(26px,3vw,34px);margin:4px 0 8px}
