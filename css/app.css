@@ -148,6 +148,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .st .pinb{animation:pinbob 2.6s ease-in-out infinite}
 @keyframes pinbob{50%{transform:translateY(-3px)}}
 .st .stem{stroke-width:2;opacity:.75}
+/* the 3D pieces: raised tracks over a soft shadow, the selection as a ring on the ground */
+.tsh{fill:none;stroke:light-dark(#0b1220,#000);stroke-linecap:round;stroke-linejoin:round}
+#graph .ln.hl{stroke:#fff;stroke-opacity:.16}
+.st .selr{fill:color-mix(in srgb,var(--sel) 80%,transparent);stroke:#e4b100;stroke-width:2}
 .pill{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.22))}
 .pill .rmb{fill:var(--gbg)}
 .pill .tagb{fill:var(--gbg);stroke:var(--ink)}

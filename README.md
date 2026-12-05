@@ -135,6 +135,8 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `assets/mayor/` | Mayor Hedley's poses (`full-*.webp`) and portraits (`head-*.webp`), each with its animated loop (`*-loop.webp`). |
 | `art/mayor/` | Hedley's source: `mayor.blend`, the scripts that rebuild it and `BRIEF.md`. Renders go to `art/mayor/renders/` (not in git). |
 | `tools/mayor.py` | Turns Hedley's renders and animation frames into `assets/mayor/`. |
+| `assets/map/` | The play screen map's 3D pieces: a station per line colour (`stn-<hex>.webp`), the junction (`jct.webp`) and the HEAD pin (`pin.webp`). |
+| `art/map/` | Their source: `map.blend`, the scripts that rebuild it and `BRIEF.md` (camera, sizes and anchor points). `tools/map.py` turns the renders into `assets/map/`. |
 | `tools/town.py` | Turns the town's renders and layout into `assets/town/` and `js/town-data.js`. |
 | `art/3d/` | Their source: `mainline-dioramas.blend` (one scene and camera per picture, a shared kit of stations, crates, flags and the HEAD pin), `build.py` and `parts/`, which rebuild it from nothing in Blender, and `BRIEF.md`. Renders go to `art/3d/renders/` (not in git). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |

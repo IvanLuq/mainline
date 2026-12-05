@@ -4,6 +4,45 @@
 const ML = G.ML;
 const PALETTE = ['#00a651', '#8e3fa8', '#f39200', '#00a0b0', '#e4007c', '#7a5c3e', '#6d8a00', '#c8102e', '#3d5afe'];
 const MAIN = '#0057b8', GHOST = '#9aa3ad', HEADC = '#e4002b';
+/* The 3D pieces (art/map, rendered in Blender, cut by tools/map.py): a station per line colour, the junction and the
+   HEAD pin, seen from the front and 60° up. Each is defined once in a hidden SVG and placed with <use>, so a redraw stays
+   light. A piece that is missing or has not loaded leaves its station drawn flat. The single-file build inlines every
+   'assets/…' path named here. Sizes are CSS pixels; the anchor is the station's top-face centre (the pin's tip). */
+const KIT = {
+  '#0057b8': 'assets/map/stn-0057b8.webp', '#00a651': 'assets/map/stn-00a651.webp', '#8e3fa8': 'assets/map/stn-8e3fa8.webp',
+  '#f39200': 'assets/map/stn-f39200.webp', '#00a0b0': 'assets/map/stn-00a0b0.webp', '#e4007c': 'assets/map/stn-e4007c.webp',
+  '#7a5c3e': 'assets/map/stn-7a5c3e.webp', '#6d8a00': 'assets/map/stn-6d8a00.webp', '#c8102e': 'assets/map/stn-c8102e.webp',
+  '#3d5afe': 'assets/map/stn-3d5afe.webp', '#5b6670': 'assets/map/stn-5b6670.webp', '#9aa3ad': 'assets/map/stn-9aa3ad.webp',
+  jct: 'assets/map/jct.webp', pin: 'assets/map/pin.webp'
+};
+const SPR = { stn: [48, 48, 24, 24], jct: [48, 48, 24, 24], pin: [48, 72, 24, 60] };
+const shade = (hex, f) => { const n = parseInt(String(hex).slice(1), 16); if (isNaN(n)) return hex; const c = i => Math.round(((n >> i) & 255) * f); return `rgb(${c(16)} ${c(8)} ${c(0)})`; };
+/* The raised track, matched to art/map's track preview: a top face in the colour the station rings render in, a thin
+   side face in the colour their sides render in, a highlight along the far edge and a shadow that fades out below. */
+const TRACK = { w: 8, side: 1.5 };
+const LIT = { /* line colour: [top, side] as rendered */
+  '#0057b8': ['#3464bc', '#18458c'], '#00a651': ['#35ac60', '#187e41'], '#8e3fa8': ['#9551ad', '#6c3580'],
+  '#f39200': ['#f69835', '#b87019'], '#00a0b0': ['#35a6b5', '#187a86'], '#e4007c': ['#e73585', '#ac1960'],
+  '#7a5c3e': ['#836951', '#5e4935'], '#6d8a00': ['#779134', '#546a19'], '#c8102e': ['#cc3847', '#981d2b'],
+  '#3d5afe': ['#5067ff', '#3447c1'], '#5b6670': ['#68717a', '#485057'], '#9aa3ad': ['#a0a9b2', '#757c84']
+};
+const lit = hex => LIT[hex] || [hex, shade(hex, 0.74)];
+const kitOk = {}, kitId = k => 'mk-' + k.replace('#', '');
+const sprOf = k => SPR[k === 'jct' || k === 'pin' ? k : 'stn'];
+function loadKit() {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return;
+  const NS = 'http://www.w3.org/2000/svg', holder = document.createElementNS(NS, 'svg'), defs = document.createElementNS(NS, 'defs');
+  holder.setAttribute('width', 0); holder.setAttribute('height', 0); holder.setAttribute('aria-hidden', 'true'); holder.style.position = 'absolute';
+  holder.appendChild(defs); (document.body || document.documentElement).appendChild(holder);
+  let left = Object.keys(KIT).length;
+  const done = () => { if (--left === 0 && Object.keys(kitOk).length && G.ML.UI && G.ML.UI.renderGraph) G.ML.UI.renderGraph(); };
+  for (const [k, src] of Object.entries(KIT)) {
+    const im = new Image();
+    im.onload = () => { const [w, h] = sprOf(k), e = document.createElementNS(NS, 'image'); e.id = kitId(k); e.setAttribute('href', src); e.setAttribute('width', w); e.setAttribute('height', h); defs.appendChild(e); kitOk[k] = true; done(); };
+    im.onerror = done;
+    im.src = src;
+  }
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function colorFor(repo, name) {
@@ -115,29 +154,48 @@ function draw(svg, repo, opt = {}) {
       for (const word of String(opt.empty).split(' ')) { const last = rows[rows.length - 1]; if (last && (last + ' ' + word).length <= per) rows[rows.length - 1] = last + ' ' + word; else rows.push(word); }
       s += `<text x="${W / 2}" y="${H / 2 - (rows.length - 1) * 11}" class="empty" text-anchor="middle">${rows.map((t, i) => `<tspan x="${W / 2}" dy="${i ? 22 : 0}">${esc(t)}</tspan>`).join('')}</text>`;
     }
-    for (const ed of lay.edges) {
-      const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to]; let d;
-      if (Math.abs(y1 - y2) < 0.5) d = `M${x1} ${y1}H${x2}`;
-      else { const span = Math.min(x2 - x1, C * 0.95); d = ed.first ? `M${x1} ${y1}C${x1 + span / 2} ${y1} ${x1 + span / 2} ${y2} ${x1 + span} ${y2}H${x2}` : `M${x1} ${y1}H${x2 - span}C${x2 - span / 2} ${y1} ${x2 - span / 2} ${y2} ${x2} ${y2}`; }
-      /* a casing in the background colour under each line keeps crossings and the map grid apart */
-      s += `<path d="${d}" class="cs" stroke-width="${mini ? 9 : 15}"/><path d="${d}" class="ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}" stroke="${ed.ghost ? GHOST : ed.color}" stroke-width="${mini ? 5 : 8}"/>`;
+    const paths = lay.edges.map(ed => {
+      const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to];
+      if (Math.abs(y1 - y2) < 0.5) return `M${x1} ${y1}H${x2}`;
+      const span = Math.min(x2 - x1, C * 0.95);
+      return ed.first ? `M${x1} ${y1}C${x1 + span / 2} ${y1} ${x1 + span / 2} ${y2} ${x1 + span} ${y2}H${x2}` : `M${x1} ${y1}H${x2 - span}C${x2 - span / 2} ${y1} ${x2 - span / 2} ${y2} ${x2} ${y2}`;
+    });
+    const lnCls = ed => `ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}`, col = ed => ed.ghost ? GHOST : ed.color;
+    if (mini) lay.edges.forEach((ed, i) => { s += `<path d="${paths[i]}" class="cs" stroke-width="9"/><path d="${paths[i]}" class="${lnCls(ed)}" stroke="${col(ed)}" stroke-width="5"/>`; });
+    else {
+      /* raised tracks: every shadow first, then each track's side face and its top. Track that is only on the remote,
+         or no longer reachable, is not built here: it stays flat, dotted or dashed */
+      const built = ed => !ed.ghost && !ed.remote;
+      const { w, side } = TRACK, foot = `transform="translate(0 ${side + 0.5})"`;
+      lay.edges.forEach((ed, i) => { if (built(ed)) s += [[w + 1, 0.2], [w + 3, 0.14], [w + 5.5, 0.08]].map(([sw, o]) => `<path d="${paths[i]}" class="tsh" ${foot} stroke-width="${sw}" stroke-opacity="${o}"/>`).join(''); });
+      lay.edges.forEach((ed, i) => {
+        if (!built(ed)) { s += `<path d="${paths[i]}" class="${lnCls(ed)}" stroke="${col(ed)}" stroke-width="${w - 2}"/>`; return; }
+        const [top, sd] = lit(col(ed));
+        s += `<path d="${paths[i]}" class="ln sd" stroke="${sd}" stroke-width="${w}" transform="translate(0 ${side})"/><path d="${paths[i]}" class="ln" stroke="${top}" stroke-width="${w}"/><path d="${paths[i]}" class="ln hl" stroke-width="2.5" transform="translate(0 -1.9)"/>`;
+      });
     }
     for (const n of lay.nodes) {
       const [x, y] = P[n.id], r = mini ? 6 : 11;
       const cls = 'st' + (n.ghost ? ' gh' : '') + (opt.sel === n.id ? ' sel' : '') + (fresh.has(n.id) && t < 1 && !reduce ? ' pop' : '');
       s += `<g class="${cls}" data-id="${n.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${esc(n.hash + ' ' + n.msg)}</title>`;
       if (!mini) s += `<rect x="-${C / 2 - 4}" y="-${r + 8}" width="${C - 8}" height="${r * 2 + 50}" fill="transparent"/>`;
-      const pin = n.head && !mini;
-      if (pin) s += `<circle r="24" class="halo"/>`;
-      /* a station is a white disc ringed in its line's colour; a junction (a merge) is the white interchange ring */
-      s += n.merge ? `<circle r="${r + (mini ? 4 : 6)}" class="jxo"/><circle r="${r + (mini ? 2 : 3)}" class="jx" stroke-width="${mini ? 2.5 : 3.5}"/>`
+      const pin = n.head && !mini, key = mini ? null : n.merge ? 'jct' : n.ghost ? GHOST : n.color, spr = key && kitOk[key];
+      /* with the 3D pieces, the halo and the selection lie on the ground, 4 px below the station's top face */
+      if (pin) s += spr ? `<ellipse cy="4" rx="28" ry="24" class="halo"/>` : `<circle r="24" class="halo"/>`;
+      if (spr && opt.sel === n.id) s += `<ellipse cy="4" rx="${n.merge ? 23 : 19}" ry="${n.merge ? 20 : 16.5}" class="selr"/>`;
+      /* a station is a white disc ringed in its line's colour; a junction (a merge) is the white interchange ring.
+         With the 3D pieces loaded they are the rendered pucks instead. */
+      if (spr) { const [, , ax, ay] = sprOf(key); s += `<use href="#${kitId(key)}" x="${-ax}" y="${-ay}"/>`; }
+      else s += n.merge ? `<circle r="${r + (mini ? 4 : 6)}" class="jxo"/><circle r="${r + (mini ? 2 : 3)}" class="jx" stroke-width="${mini ? 2.5 : 3.5}"/>`
         : `<circle r="${r}" class="disc${n.ghost ? ' gd' : ''}" stroke="${n.ghost ? GHOST : n.color}" stroke-width="${mini ? 3 : 4.5}"${n.ghost ? ' stroke-dasharray="4 3"' : ''}/>`;
       if (n.head && mini) s += `<circle r="3.5" fill="${HEADC}" class="you"/>`;
-      if (pin) s += `<g class="pin"><g class="pinb"><path d="${PIN}" fill="${HEADC}"/><circle cy="-19.7" r="5" fill="#fff"/></g></g>`;
+      const pin3 = pin && kitOk.pin, pinTop = pin3 ? 36 : PIN_H; /* the rendered pin is 36 px tall */
+      if (pin3) s += `<g class="pin3"><g class="pinb"><use href="#${kitId('pin')}" x="${-SPR.pin[2]}" y="${-SPR.pin[3]}"/></g></g>`;
+      else if (pin) s += `<g class="pin"><g class="pinb"><path d="${PIN}" fill="${HEADC}"/><circle cy="-19.7" r="5" fill="#fff"/></g></g>`;
       if (!mini) {
         const m = n.msg.length > 14 ? n.msg.slice(0, 13) + '…' : n.msg;
         s += `<text y="${r + 24}" class="msg">${esc(m)}</text><text y="${r + 41}" class="hash">${n.hash}</text>`;
-        const top = pin ? -PIN_H - 2 : -r, show = n.pills.slice(0, 3);
+        const top = pin ? -pinTop - 2 : spr && n.merge ? -15 : -r, show = n.pills.slice(0, 3);
         let py = top - 11 - PH / 2;
         if (show.length) s += `<line y1="${py + PH / 2}" y2="${top}" class="stem" stroke="${show[0].kind === 'tag' ? 'var(--ink)' : show[0].kind === 'head' || show[0].head ? HEADC : show[0].color}"/>`;
         show.forEach((p, i) => { const extra = i === 2 && n.pills.length > 3 ? { kind: 'tag', text: '+' + (n.pills.length - 2) } : p; s += pillSvg(extra, 0, py).s; py -= PH + 5; });
@@ -159,5 +217,6 @@ function draw(svg, repo, opt = {}) {
   const hp = lay.nodes.find(n => n.head) || lay.nodes[lay.nodes.length - 1];
   return { lay, headPos: hp ? pos[hp.id] : null, W, H };
 }
-ML.graph = { draw, layout, colorFor, MAIN, HEADC, PALETTE };
+loadKit();
+ML.graph = { draw, layout, colorFor, MAIN, HEADC, PALETTE, kit: kitOk };
 })(typeof window !== 'undefined' ? window : globalThis);
