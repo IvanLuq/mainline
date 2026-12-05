@@ -48,6 +48,11 @@ a{color:var(--blue)}
 /* top bar */
 .top{display:flex;align-items:center;gap:16px;padding:8px max(16px,2vw);border-bottom:2px solid var(--ink);background:var(--bg);flex-wrap:wrap;position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;font:700 26px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:-.01em}
+/* the name is the way home: it reads as a control on hover and when the map is open */
+.brand{padding:4px 10px 4px 6px;margin-left:-6px;min-height:44px;border-radius:10px;color:var(--ink);cursor:pointer;transition-property:background-color;transition-duration:.15s}
+.brand:hover{background:var(--panel)}
+.brand[aria-current=page]{cursor:default}
+.brand[aria-current=page]:hover{background:none}
 .modes{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 .modes button{background:none;border:0;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:600;color:var(--muted)}
 .modes button:hover{color:var(--ink);background:var(--panel)}
@@ -821,12 +826,11 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 </head>
 <body>
 <header class="top">
-  <button class="brand" id="home" aria-label="Back to the network map">
+  <button class="brand" id="home" aria-label="Mainline: home, the network map" title="Home: the network map">
     <svg viewBox="8 1.5 48 61" width="24" height="30" aria-hidden="true"><path d="M32 62C32 62 8.5 40 8.5 25.5A23.5 23.5 0 0 1 55.5 25.5C55.5 40 32 62 32 62Z" fill="#e4002b"/><path d="M24 40V12M24 33L38 19V13" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39.5" r="5.4" fill="#e4002b" stroke="#fff" stroke-width="3.6"/><circle cx="38" cy="12.5" r="5.4" fill="#e4002b" stroke="#fff" stroke-width="3.6"/></svg>
     <span>Mainline</span>
   </button>
   <nav class="modes" id="modes">
-    <button data-go="map" class="on">Network</button>
     <button data-go="yard">Freight yard</button>
     <button data-go="quiz">Rapid fire</button>
     <button data-go="sandbox">Sandbox</button>
@@ -6832,6 +6836,8 @@ UI.show = function (name) {
   S.screen = name;
   for (const s of ['map', 'play', 'quiz', 'guide', 'yard']) $('#s-' + s).hidden = s !== name;
   $$('#modes button').forEach(b => b.classList.toggle('on', b.dataset.go === name || (name === 'play' && b.dataset.go === (S.kind === 'yard' ? 'yard' : S.kind === 'sandbox' ? 'sandbox' : 'map'))));
+  /* home is the network map: the Mainline name in the top bar leads there */
+  if (name === 'map') $('#home').setAttribute('aria-current', 'page'); else $('#home').removeAttribute('aria-current');
   if (name === 'map') UI.renderMap();
   if (name === 'quiz') UI.renderQuiz();
   if (name === 'guide') UI.renderGuide();
@@ -7712,7 +7718,7 @@ const GUIDE = [
       '<b>Clear it.</b> Meet every goal. Fewer moves earn more stars. Looking around with <code>git status</code> or <code>git log</code> is free.'],
     after: 'Stuck? Hints are free, from a nudge up to the exact command. Only showing the full solution costs stars.' },
   { pose: 'point', title: 'Seven lines to ride',
-    say: '<p>The network has seven lines, from your first commit to running a project on GitHub. Stations open one at a time along each line, and every station you clear puts up a building in town.</p>',
+    say: '<p>The network has seven lines, from your first commit to running a project on GitHub. Stations open one at a time along each line, and every station you clear puts up a building in town. Click <b>Mainline</b>, top left, to come back to this map from anywhere.</p>',
     list: ['<b>Night run:</b> replay a cleared station from memory, with no map and no hints, for a bonus star.',
       '<b>Freight yard:</b> endless puzzles. Reshape the lines until they match a drawing.',
       '<b>Rapid fire:</b> sixty seconds of quick questions on commands.',
@@ -8237,7 +8243,9 @@ function build(T) {
     <div class="tguide" aria-live="polite"><span class="tgfig"></span><div class="tsay"></div></div></div>
     <div class="townbar"></div>`;
   const stage = wrap.querySelector('.town'), base = stage.querySelector('.tbase');
-  base.addEventListener('error', () => { wrap.hidden = true; document.body.classList.remove('has-town'); });
+  /* a picture that fails once (a dropped connection) gets one more try before the home page falls back to its plain header */
+  let retried = false;
+  base.addEventListener('error', () => { if (!retried) { retried = true; setTimeout(() => { base.src = T.base + (T.base.startsWith('data:') ? '' : (T.base.includes('?') ? '&' : '?') + 'retry=1'); }, 1200); return; } wrap.hidden = true; document.body.classList.remove('has-town'); });
   /* far to near: the depth decides who covers whom */
   const items = [];
   for (const [id, lot] of Object.entries(T.lots)) items.push({ key: 'b:' + id, z: lot.z, src: lot.img, box: lot.box });

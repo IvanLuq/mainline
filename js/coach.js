@@ -346,7 +346,7 @@ const GUIDE = [
       '<b>Clear it.</b> Meet every goal. Fewer moves earn more stars. Looking around with <code>git status</code> or <code>git log</code> is free.'],
     after: 'Stuck? Hints are free, from a nudge up to the exact command. Only showing the full solution costs stars.' },
   { pose: 'point', title: 'Seven lines to ride',
-    say: '<p>The network has seven lines, from your first commit to running a project on GitHub. Stations open one at a time along each line, and every station you clear puts up a building in town.</p>',
+    say: '<p>The network has seven lines, from your first commit to running a project on GitHub. Stations open one at a time along each line, and every station you clear puts up a building in town. Click <b>Mainline</b>, top left, to come back to this map from anywhere.</p>',
     list: ['<b>Night run:</b> replay a cleared station from memory, with no map and no hints, for a bonus star.',
       '<b>Freight yard:</b> endless puzzles. Reshape the lines until they match a drawing.',
       '<b>Rapid fire:</b> sixty seconds of quick questions on commands.',

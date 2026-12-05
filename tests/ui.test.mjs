@@ -151,7 +151,8 @@ await evaluate('localStorage.clear(); location.hash = ""; location.reload(); ret
 
 /* 3e. the finale: clearing the last station offers it, its four pages show the city complete, the seven lines, a
    graduation ticket with the player's name (a real PNG) and where to go next, and the home page offers it again. The
-   ticket's name and the day the network was finished travel in the save code. */
+   ticket's name and the day the network was finished travel in the save code. With no Network tab, the Mainline name
+   in the top bar leads home. */
 const fin = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
   UI.close(); P.seen = { welcome: 1, tour: 1 }; P.lessons = {};
@@ -168,7 +169,10 @@ const fin = await evaluate(`
   q('[data-fin=next]').click(); const next = /Where to go from here/.test(q('#mbox').textContent) && q('#mbox').querySelectorAll('a[target=_blank]').length >= 3;
   q('#mbox [data-fin=map]').click(); const home = q('#modal').hidden && UI.S.screen === 'map' && !!q('#nextcard [data-finale]');
   const back = await UI.readSaveCode(await UI.saveCode()), code = back.ticket === 'Ada Lovelace' && back.complete === P.complete;
-  return { ok: offer && city && lines && named && png && next && home && code, offer, city, lines, named, png, next, home, code };`);
+  /* there is no Network tab: the Mainline name in the top bar is the way home */
+  UI.start(ML.LEVELS[0], 'level'); const away = UI.S.screen === 'play' && !q('#home').hasAttribute('aria-current');
+  q('#home').click(); const brand = away && UI.S.screen === 'map' && q('#home').getAttribute('aria-current') === 'page' && !q('#modes [data-go=map]');
+  return { ok: offer && city && lines && named && png && next && home && code && brand, offer, city, lines, named, png, next, home, code, brand };`);
 console.log(`${fin.ok ? 'PASS' : 'FAIL'}  finale             ${ticks(fin)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 

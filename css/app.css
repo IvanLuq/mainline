@@ -25,6 +25,11 @@ a{color:var(--blue)}
 /* top bar */
 .top{display:flex;align-items:center;gap:16px;padding:8px max(16px,2vw);border-bottom:2px solid var(--ink);background:var(--bg);flex-wrap:wrap;position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;font:700 26px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:-.01em}
+/* the name is the way home: it reads as a control on hover and when the map is open */
+.brand{padding:4px 10px 4px 6px;margin-left:-6px;min-height:44px;border-radius:10px;color:var(--ink);cursor:pointer;transition-property:background-color;transition-duration:.15s}
+.brand:hover{background:var(--panel)}
+.brand[aria-current=page]{cursor:default}
+.brand[aria-current=page]:hover{background:none}
 .modes{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 .modes button{background:none;border:0;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:600;color:var(--muted)}
 .modes button:hover{color:var(--ink);background:var(--panel)}

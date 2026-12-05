@@ -71,6 +71,8 @@ UI.show = function (name) {
   S.screen = name;
   for (const s of ['map', 'play', 'quiz', 'guide', 'yard']) $('#s-' + s).hidden = s !== name;
   $$('#modes button').forEach(b => b.classList.toggle('on', b.dataset.go === name || (name === 'play' && b.dataset.go === (S.kind === 'yard' ? 'yard' : S.kind === 'sandbox' ? 'sandbox' : 'map'))));
+  /* home is the network map: the Mainline name in the top bar leads there */
+  if (name === 'map') $('#home').setAttribute('aria-current', 'page'); else $('#home').removeAttribute('aria-current');
   if (name === 'map') UI.renderMap();
   if (name === 'quiz') UI.renderQuiz();
   if (name === 'guide') UI.renderGuide();

@@ -26,7 +26,9 @@ function build(T) {
     <div class="tguide" aria-live="polite"><span class="tgfig"></span><div class="tsay"></div></div></div>
     <div class="townbar"></div>`;
   const stage = wrap.querySelector('.town'), base = stage.querySelector('.tbase');
-  base.addEventListener('error', () => { wrap.hidden = true; document.body.classList.remove('has-town'); });
+  /* a picture that fails once (a dropped connection) gets one more try before the home page falls back to its plain header */
+  let retried = false;
+  base.addEventListener('error', () => { if (!retried) { retried = true; setTimeout(() => { base.src = T.base + (T.base.startsWith('data:') ? '' : (T.base.includes('?') ? '&' : '?') + 'retry=1'); }, 1200); return; } wrap.hidden = true; document.body.classList.remove('has-town'); });
   /* far to near: the depth decides who covers whom */
   const items = [];
   for (const [id, lot] of Object.entries(T.lots)) items.push({ key: 'b:' + id, z: lot.z, src: lot.img, box: lot.box });
