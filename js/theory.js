@@ -85,23 +85,28 @@ function learn() {
 function question(k) {
   const d = les.d, q = lessonOf(d).warmup[k], pick = les.picks[k], last = k === lessonOf(d).warmup.length - 1;
   les.step = k;
-  const state = i => pick == null ? '' : i === q.answer ? 'right' : i === pick ? 'wrong' : '';
+  /* a wrong first answer gets one more try before the answer shows; only a right first answer earns xp */
+  const tried = (les.tries = les.tries || {})[k] || [];
+  const state = i => pick == null ? (tried.includes(i) ? 'wrong' : '') : i === q.answer ? 'right' : i === pick || tried.includes(i) ? 'wrong' : '';
   const gain = les.gain && les.gain[k] ? ` <span class="gain">+${WARM_XP} xp</span>` : '';
   UI.modal(wrap(d, `${stepper(1)}
     <div class="wq"><span class="eyebrow">Warm-up · question ${k + 1} of 2</span><p class="q">${safe(q.q)}</p>
-    <div class="choices" role="group" aria-label="Answers">${q.choices.map((c, i) => `<button type="button" data-wq="${i}" class="${state(i)}"${pick != null ? ' disabled' : ''}><span>${'ABC'[i]}</span><span>${safe(c)}</span></button>`).join('')}</div>
-    ${pick != null ? `<div class="explain ${pick === q.answer ? 'ok' : 'no'}" role="status"><b>${pick === q.answer ? 'Right.' : 'Not quite.'}</b> ${safe(q.explain)}${gain}</div>` : ''}</div>
+    <div class="choices" role="group" aria-label="Answers">${q.choices.map((c, i) => `<button type="button" data-wq="${i}" class="${state(i)}"${pick != null || tried.includes(i) ? ' disabled' : ''}><span>${'ABC'[i]}</span><span>${safe(c)}</span></button>`).join('')}</div>
+    ${pick != null ? `<div class="explain ${pick === q.answer ? 'ok' : 'no'}" role="status"><b>${pick === q.answer ? (tried.length ? 'Right, on the second try.' : 'Right.') : 'Not quite.'}</b> ${safe(q.explain)}${gain}</div>` : tried.length ? '<div class="explain no" role="status"><b>Not quite.</b> Have another go: one more try before I show the answer.</div>' : ''}</div>
     <div class="row spread"><button class="btn" data-ls="${k ? 'q0' : 'learn'}">Back</button><button class="btn ${last ? 'red' : 'pri'}" data-ls="${last ? 'go' : 'q' + (k + 1)}">${last ? (les.reopen ? 'Back to the exercise' : 'Start the exercise') : pick == null ? 'Skip this one' : 'Next question'}</button></div>`), closed);
-  focus(pick == null ? '[data-wq="0"]' : `[data-ls=${last ? 'go' : 'q' + (k + 1)}]`);
+  focus(pick == null ? `[data-wq]:not([disabled])` : `[data-ls=${last ? 'go' : 'q' + (k + 1)}]`);
 }
 
 function answer(i) {
   const k = les.step, d = les.d, q = lessonOf(d).warmup[k];
   if (typeof k !== 'number' || les.picks[k] != null) return;
+  const tried = (les.tries = les.tries || {})[k] = les.tries[k] || [];
+  if (tried.includes(i)) return;
+  if (i !== q.answer && !tried.length && q.choices.length > 2) { tried.push(i); question(k); return; } // one more try
   les.picks[k] = i;
   /* a right first answer earns a little xp, once per question */
   const W = (S.profile.warm = S.profile.warm || {}), got = W[d.id] = W[d.id] || [0, 0];
-  if (i === q.answer && !got[k]) { got[k] = 1; (les.gain = les.gain || [])[k] = 1; UI.addXP(WARM_XP); UI.save(); }
+  if (i === q.answer && !tried.length && !got[k]) { got[k] = 1; (les.gain = les.gain || [])[k] = 1; UI.addXP(WARM_XP); UI.save(); }
   question(k);
 }
 
