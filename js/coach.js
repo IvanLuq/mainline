@@ -17,7 +17,40 @@ const ART = ML.ART = {
   commits: 'assets/3d/02-commits.webp',
   branch: 'assets/3d/03-branch.webp',
   merge: 'assets/3d/04-merge.webp',
-  remote: 'assets/3d/05-remote.webp'
+  remote: 'assets/3d/05-remote.webp',
+  rebase: 'assets/3d/07-rebase.webp',
+  conflict: 'assets/3d/08-conflict.webp',
+  stash: 'assets/3d/09-stash.webp',
+  reset: 'assets/3d/10-reset.webp',
+  'cherry-pick': 'assets/3d/11-cherry-pick.webp',
+  bisect: 'assets/3d/12-bisect.webp',
+  tags: 'assets/3d/13-tags.webp',
+  'pull-request': 'assets/3d/14-pull-request.webp',
+  fork: 'assets/3d/15-fork.webp',
+  ci: 'assets/3d/16-ci.webp'
+};
+/* the Field guide cards (and the lessons that teach them) that have a picture of their own, and what it shows */
+ML.CARD_ART = {
+  'working-tree': ['three-areas', 'The working folder, the staging area and the history as a workbench, a platform and a line'],
+  'staging-area': ['three-areas', 'The working folder, the staging area and the history as a workbench, a platform and a line'],
+  'commits-snapshots': ['commits', 'A line of stations, each holding a sealed crate: one snapshot per commit'],
+  branches: ['branch', 'A green line branching off the blue main line, the red pin on its end'],
+  'three-way-merge': ['merge', 'A green line joining the blue main line at an interchange'],
+  'merge-conflicts': ['conflict', 'Two lines meeting at a junction held by a signal and a barrier, two crates waiting'],
+  rebase: ['rebase', 'A green branch lifted off its old place and set down again on the end of the moved-on main line'],
+  'interactive-rebase': ['rebase', 'A green branch lifted off its old place and set down again on the end of the main line'],
+  'cherry-pick': ['cherry-pick', 'A crane copying one crate from the green line to the end of the blue line'],
+  stash: ['stash', 'Unfinished work parked in a wagon on a short siding beside the line'],
+  reset: ['reset', 'A line of five stations with the red pin on the third; the last two have faded to ghosts'],
+  'reset-vs-revert': ['reset', 'A line of five stations with the red pin on the third; the last two have faded to ghosts'],
+  bisect: ['bisect', 'Lamps along a line, green up to one station and amber after it, a magnifying glass on the boundary'],
+  tags: ['tags', 'The last station of a line marked by a pole with a gold star, a gift box on the platform'],
+  releases: ['tags', 'The last station of a line marked by a pole with a gold star, a gift box on the platform'],
+  remotes: ['remote', 'A wagon carrying a crate up a ramp to a central station'],
+  'pull-requests': ['pull-request', 'A green branch waiting at an inspector’s booth, a green tick lit, before it joins main'],
+  'code-review': ['pull-request', 'A green branch waiting at an inspector’s booth, a green tick lit, before it joins main'],
+  forks: ['fork', 'Two copies of a project side by side, a wagon carrying a crate across the bridge between them'],
+  'github-actions': ['ci', 'Crates passing under a gantry of green lamps that checks each one']
 };
 const pic = (key, alt, cls = '') => `<div class="pimg ${cls}"><img src="${ART[key]}" alt="${esc(alt)}" decoding="async"></div>`;
 /* a picture that is not there (not rendered yet, or blocked) leaves the words alone */

@@ -314,8 +314,10 @@ function guideBody() {
 function cardHtml(c, full) {
   const L = LINE(c.line), lv = ML.LEVELS.filter(l => (l.learn || []).includes(c.id));
   const all = BL().cards, i = all.indexOf(c);
-  return `<div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${ML.graph.ink(L.color)};font-weight:700">● ${esc(BL().lines[c.line] || L.name)}</span></div>
-    <h3>${esc(c.title)}</h3><p class="sum">${esc(c.summary)}</p><div class="body">${c.body}</div>
+  /* the card's 3D picture beside its title, when it has one (coach.js ML.CARD_ART); one that fails to load goes away */
+  const art = ML.CARD_ART && ML.CARD_ART[c.id], src = art && ML.ART && ML.ART[art[0]];
+  return `<div class="ghead${src ? ' has-pic' : ''}"><div><div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${ML.graph.ink(L.color)};font-weight:700">● ${esc(BL().lines[c.line] || L.name)}</span></div>
+    <h3>${esc(c.title)}</h3><p class="sum">${esc(c.summary)}</p></div>${src ? `<div class="pimg gpic"><img src="${src}" alt="${esc(art[1])}" decoding="async" onerror="this.parentNode.classList.add('none');this.closest('.ghead').classList.remove('has-pic')"></div>` : ''}</div><div class="body">${c.body}</div>
     ${c.commands && c.commands.length ? `<div class="cmds">${c.commands.map(x => `<code>${esc(x)}</code>`).join('')}</div>` : ''}
     ${c.pitfall ? `<div class="pit"><b>Common mistake.</b> ${c.pitfall}</div>` : ''}
     ${c.demo ? `<div class="demo"><div><h5>Before</h5><div class="mini"><svg data-demo="before"></svg></div><div class="cm">${c.demo.before.map(esc).join('<br>')}</div></div><span class="ar" aria-hidden="true">→</span><div><h5>After</h5><div class="mini"><svg data-demo="after"></svg></div><div class="cm">${c.demo.after.map(esc).join('<br>')}</div></div></div>${UI.watchButton ? `<div class="wcall">${UI.watchButton(c.id)}<span>See it happen: the commands run one at a time, the map changes, and Mayor Hedley says what changed.</span></div>` : ''}` : ''}

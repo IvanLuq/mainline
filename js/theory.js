@@ -69,15 +69,17 @@ function learn() {
   const d = les.d, L = LINE(d.line), ls = lessonOf(d), lv = lvOf(d.line);
   /* the idea played as a short clip (js/watch.js), when the lesson's first card has one that keeps the exercise's secret */
   const clip = UI.lessonClip && UI.watchButton ? UI.lessonClip(d) : null;
+  /* the 3D picture of the first idea this station teaches that has one */
+  const art = (d.learn || []).map(id => ML.CARD_ART && ML.CARD_ART[id]).find(Boolean);
   les.step = 'learn';
   UI.modal(wrap(d, `${stepper(0)}
     <div class="lhead"><span class="code" style="background:${L.color}">${esc(code(d))}</span><div><span class="eyebrow">${esc(L.name)} · station ${lv.indexOf(d) + 1} of ${lv.length}</span><h3>${esc(d.title)}</h3></div></div>
     <div class="lgrid"><div class="lidea">${safe(ls.idea)}${ls.analogy ? say(`<p>${safe(ls.analogy)}</p>`, 'smile') : ''}</div>
-    <div class="lside"><h4 class="eyebrow">The commands</h4><ul class="lcmds">${ls.commands.map(([c, t]) => `<li><code>${esc(unent(c))}</code><span>${safe(t)}</span></li>`).join('')}</ul>
+    <div class="lside">${art ? pic(art[0], art[1]) : ''}<h4 class="eyebrow">The commands</h4><ul class="lcmds">${ls.commands.map(([c, t]) => `<li><code>${esc(unent(c))}</code><span>${safe(t)}</span></li>`).join('')}</ul>
     ${ls.watch ? `<div class="lwatch"><h4 class="eyebrow">What to watch</h4><p>${safe(ls.watch)}</p></div>` : ''}
     ${clip ? `<div class="lclip"><h4 class="eyebrow">See it happen</h4>${UI.watchButton(clip, { lesson: true })}</div>` : ''}</div></div>
     <div class="row spread"><button class="btn" data-ls="skip">${les.reopen ? 'Back to the exercise' : 'Skip to the exercise'}</button><button class="btn pri" data-ls="q0">Warm up: two quick questions</button></div>`), closed);
-  focus('[data-ls=q0]');
+  guard(); focus('[data-ls=q0]');
 }
 
 function question(k) {

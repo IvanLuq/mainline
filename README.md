@@ -134,13 +134,14 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/finale.js` | The finale once every station is cleared: the city complete, the seven lines' outcomes, the graduation ticket (drawn on a canvas, saved as PNG) and the next steps. |
 | `js/theory.js` | Theory first: the chapter intro, each station's lesson and warm-up, the now bar above the terminal, and the night run with its night star. |
 | `js/watch.js` | Watch it: plays a Field guide card's demo step by step in its own world (map, terminal, Hedley's caption, controls), from the card and from a lesson's learn page. |
-| `assets/3d/` | The welcome's and primer's pictures, WebP with transparency, feathered at the edges. |
+| `assets/3d/` | The 3D dioramas, WebP with transparency: the welcome's and the primer's (`01`–`06`), and one per idea for the chapter intros, the Field guide cards and the lessons (`07-rebase` … `16-ci`; which card shows which is `ML.CARD_ART` in `coach.js`). |
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |
 | `art/town/` | The town's source: `mainline-town.blend`, the scripts that rebuild it, `layout.json` (every lot's place on screen) and `BRIEF.md`. Renders go to `art/town/renders/` (not in git). |
 | `assets/logo/` | The logo (`mainline.svg`, the HEAD pin), the home-screen icon and the link-preview image (`og.png`, 1200×630). |
 | `assets/mayor/` | Mayor Hedley's poses (`full-*.webp`) and portraits (`head-*.webp`), each with its animated loop (`*-loop.webp`). |
 | `art/mayor/` | Hedley's source: `mayor.blend`, the scripts that rebuild it and `BRIEF.md`. Renders go to `art/mayor/renders/` (not in git). |
 | `tools/mayor.py` | Turns Hedley's renders and animation frames into `assets/mayor/`. |
+| `tools/art3d.py` | Turns the diorama renders (`art/3d/renders`) into `assets/3d/`, their animation frames into looping `*-loop.webp`, and the badge medals into `assets/badges/`. |
 | `assets/map/` | The play screen map's 3D pieces: a station per line colour (`stn-<hex>.webp`), the junction (`jct.webp`) and the HEAD pin (`pin.webp`). |
 | `art/map/` | Their source: `map.blend`, the scripts that rebuild it and `BRIEF.md` (camera, sizes and anchor points). `tools/map.py` turns the renders into `assets/map/`. |
 | `tools/town.py` | Turns the town's renders and layout into `assets/town/` and `js/town-data.js`. |

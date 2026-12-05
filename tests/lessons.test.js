@@ -3,7 +3,21 @@
 const ML = require('./load.js');
 let fails = 0;
 const bad = (where, why) => { fails++; console.log(`FAIL  ${where}: ${why}`); };
-const ARTS = ['network', 'three-areas', 'commits', 'branch', 'merge', 'remote'];
+/* the 3D pictures are named in coach.js (UI code, not loaded here): read its table, and check every file is there */
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+const coach = fs.readFileSync(path.join(root, 'js', 'coach.js'), 'utf8');
+const artBlock = (coach.match(/const ART = ML\.ART = \{([\s\S]*?)\};/) || [])[1] || '';
+const ARTMAP = Object.fromEntries([...artBlock.matchAll(/'?([\w-]+)'?:\s*'(assets\/[^']+)'/g)].map(m => [m[1], m[2]]));
+const ARTS = Object.keys(ARTMAP);
+if (ARTS.length < 6) bad('coach.js', 'could not read the ART table');
+for (const [k, f] of Object.entries(ARTMAP)) if (!fs.existsSync(path.join(root, f))) bad('ART ' + k, f + ' is missing');
+/* every card picture names a real card and a real picture */
+const cardArt = (coach.match(/ML\.CARD_ART = \{([\s\S]*?)\n\};/) || [])[1] || '';
+const cardIds = new Set(((global.window || globalThis).BL_CONTENT || ML.BL_CONTENT || { cards: [] }).cards.map(c => c.id));
+for (const m of cardArt.matchAll(/^\s*'?([\w-]+)'?:\s*\['([\w-]+)',\s*'([^']+)'\]/gm)) {
+  if (cardIds.size && !cardIds.has(m[1])) bad('CARD_ART ' + m[1], 'no Field guide card has this id');
+  if (!ARTS.includes(m[2])) bad('CARD_ART ' + m[1], `picture "${m[2]}" is not in ML.ART`);
+}
 const html = (where, s) => {
   if (typeof s !== 'string' || !s.trim()) return bad(where, 'empty');
   const tags = (s.match(/<\/?([a-z0-9]+)[^>]*>/gi) || []).map(t => t.replace(/[<>/]/g, '').split(/\s/)[0].toLowerCase());

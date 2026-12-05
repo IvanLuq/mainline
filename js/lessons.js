@@ -401,7 +401,7 @@ const parts = [
         `You can replay your branch on top of the latest main.`,
         `You can combine, drop or copy single commits.`
       ],
-      art: 'branch'
+      art: 'rebase'
     },
     undo: {
       idea: `<p>Almost every mistake in Git can be undone. The right tool depends on one question: does anyone else have the commit yet? You step back over private commits, cancel shared ones with a new commit, and park or rescue work along the way.</p>`,
@@ -411,7 +411,7 @@ const parts = [
         `You can undo a shared commit safely with a new commit.`,
         `You can park unfinished work and rescue lost commits.`
       ],
-      art: 'three-areas'
+      art: 'reset'
     },
     pro: {
       idea: `<p>Once you know the basics, a few tools turn history into answers. Bisect finds the commit that broke something by halving the suspects each time. Blame shows who last changed each line, and aliases and tags give short names to long commands and to the commits that matter.</p>`,
@@ -421,7 +421,7 @@ const parts = [
         `You can see who last changed each line of a file.`,
         `You can make command shortcuts and mark releases with tags.`
       ],
-      art: 'commits'
+      art: 'bisect'
     }
   },
 
@@ -737,7 +737,7 @@ const parts = [
         `You can handle reviews, failing checks and the three merge methods.`,
         `You can contribute through a fork and publish a release.`
       ],
-      art: 'merge'
+      art: 'pull-request'
     }
   },
   lessons: {

@@ -945,3 +945,11 @@ code,kbd,.mono{font-size:max(13px,.88em)}
   .has-town .next{order:2}
   .has-town .townwrap{order:3}
 }
+/* a Field guide card's 3D picture sits beside its title; a lesson's on top of its commands */
+.ghead.has-pic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:12px 24px;align-items:center;margin-bottom:6px}
+.mbox .ghead.has-pic{grid-template-columns:minmax(0,1fr) minmax(0,220px)}
+.lside .pimg{margin-bottom:14px}
+@media (max-width:860px){
+  .ghead.has-pic,.mbox .ghead.has-pic{grid-template-columns:1fr}
+  .gpic,.lside .pimg{aspect-ratio:auto;height:180px}
+}
