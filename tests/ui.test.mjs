@@ -176,6 +176,77 @@ const fin = await evaluate(`
 console.log(`${fin.ok ? 'PASS' : 'FAIL'}  finale             ${ticks(fin)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3f. Watch it: a Field guide card's clip plays in a world of its own. It starts by itself; stepping forward types the
+   command into the terminal strip, changes Hedley's caption and grows the map, a step back is exact, and the keys work.
+   A lesson offers its first card's clip (never one that plays the station's own solution), and closing the clip brings
+   the lesson back. A clip with files shows them. With reduced motion it waits, and steps at once. The station the player
+   is on, their history and their profile are never touched. Then every card's clip is played to its end. */
+const key = k => `document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true }))`;
+const wt = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile, L = id => ML.LEVELS.find(l => l.id === id);
+  const stations = () => document.querySelectorAll('#wgraph .st').length, cap = () => q('#wcap').textContent, termText = () => q('#wout').textContent;
+  UI.close(); P.seen = { welcome: 1, tour: 1 }; P.lessons = { init: 1, identity: 1 };
+  UI.start(L('init'), 'level'); UI.close(); UI.exec(L('init').solution[0]);
+  const w0 = UI.S.w, seq0 = w0.seq, hist0 = JSON.stringify(UI.S.history), prof0 = JSON.stringify(P), lv0 = UI.S.level.id;
+  UI.GS.card = 'branches'; UI.GS.tab = 'concepts'; UI.GS.q = ''; UI.show('guide');
+  q('#gcard [data-watch="branches"]').click();
+  const s0 = UI.watchState(), open = !!q('#mbox .watch') && s0.id === 'branches' && s0.at === 0 && s0.n === 3 && s0.playing;
+  q('[data-wv=play]').click(); const paused = !UI.watchState().playing;
+  const st0 = stations(), cap0 = cap();
+  q('[data-wv=next]').click(); const typing = !!q('#wout .typing'); await wait(1300);
+  const typed = !q('#wout .typing') && termText().includes('git branch feature') && cap() !== cap0 && /New line feature/.test(cap());
+  q('[data-wv=next]').click(); q('[data-wv=next]').click(); await wait(1300);
+  const grew = UI.watchState().at === 3 && stations() === st0 + 1 && termText().includes('git commit --allow-empty -m "Add search"') && /New station/.test(cap()) && UI.watchState().failed === 0;
+  q('[data-wv=back]').click(); const back = UI.watchState().at === 2 && stations() === st0 && /switched to feature/.test(cap());
+  ${key('ArrowRight')}; await wait(1300); const right = UI.watchState().at === 3;
+  ${key('ArrowLeft')}; const left = UI.watchState().at === 2;
+  ${key(' ')}; const space = UI.watchState().playing; ${key(' ')}; const space2 = !UI.watchState().playing;
+  ${key('Escape')}; await wait(50); const esc = q('#modal').hidden && !UI.watchState();
+  const keys = right && left && space && space2 && esc;
+  /* the player's own station, history and profile: untouched */
+  const kept = UI.S.w === w0 && w0.seq === seq0 && JSON.stringify(UI.S.history) === hist0 && UI.S.level.id === lv0 && JSON.stringify(P) === prof0;
+  /* a lesson: its first card's clip, and back to the lesson; never a clip that plays the station's own solution */
+  UI.lesson(L('branch'), { reopen: true });
+  const lb = q('#mbox [data-ls=watch]'), offered = !!lb && lb.dataset.clip === 'branches'; lb.click();
+  const fromLesson = UI.watchState() && UI.watchState().id === 'branches' && /Back to the lesson/.test(q('#mbox .wclose').textContent);
+  q('#mbox .wclose').click(); const lessonBack = !!q('#mbox .lesson .lcmds') && !UI.watchState();
+  UI.close();
+  UI.lesson(L('reset-hard'), { reopen: true }); const secret = !q('#mbox [data-ls=watch]') && UI.lessonClip(L('reset-hard')) === null && UI.lessonClip(L('rebase')) === null; UI.close();
+  const lessons = ML.LEVELS.filter(l => UI.lessonClip(l)).length;
+  /* a clip with files shows the Files panel's idea */
+  UI.watch({ id: 'files', title: 'Stage, then commit', line: 'basics', before: ['git init', 'echo "hi" > notes.txt'], steps: ['git add notes.txt', 'git commit -m "Add notes"'] });
+  if (UI.watchState().playing) q('[data-wv=play]').click();
+  const f0 = /untracked/.test(q('#wfiles').textContent); q('[data-wgo="1"]').click(); await wait(1300);
+  const filesRow = f0 && !q('#wfiles').hidden && /staged/.test(q('#wfiles').textContent) && /Staged notes.txt/.test(cap());
+  UI.close();
+  const stillKept = UI.S.w === w0 && w0.seq === seq0 && JSON.stringify(UI.S.history) === hist0;
+  return { ok: open && paused && typing && typed && grew && back && keys && kept && offered && fromLesson && lessonBack && secret && lessons > 0 && filesRow && stillKept, open, paused, typing, typed, grew, back, keys, kept, offered, fromLesson, lessonBack, secret, filesRow, stillKept, lessons };`);
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+const wr = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s);
+  UI.watch('github-flow'); const s = UI.watchState(), waits = s.at === 0 && !s.playing;
+  const cap0 = q('#wcap').textContent; q('[data-wv=next]').click();
+  const now = UI.watchState().at === 1 && !q('#wout .typing') && q('#wcap').textContent !== cap0 && q('#wout').textContent.includes('git switch -c fix-login');
+  UI.close(); return { still: waits && now };`);
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] });
+/* every card's clip, step by step to its end: each command runs, and nothing throws */
+const wa = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), bad = [];
+  const ids = UI.clipCards();
+  for (const id of ids) {
+    UI.watch(id); if (UI.watchState().playing) q('[data-wv=play]').click();
+    const n = UI.watchState().n;
+    for (let k = 0; k < n; k++) q('[data-wv=next]').click();
+    await wait(1000);
+    const s = UI.watchState();
+    if (!s || s.at !== n || s.failed || !q('#wcap').textContent.trim() || q('#wgraph .st') === null) bad.push(id);
+    UI.close();
+  }
+  return { clips: ids.length, bad, all: !bad.length && ids.length > 0 };`);
+wt.still = wr.still; wt.allClips = wa.all; wt.ok = wt.ok && wr.still && wa.all;
+console.log(`${wt.ok ? 'PASS' : 'FAIL'}  watch it           ${ticks(Object.fromEntries(Object.entries(wt).filter(([k]) => k !== 'lessons')))}; ${wa.clips} card clips played to the end${wa.bad.length ? ' (failed: ' + wa.bad.join(', ') + ')' : ''}, ${wt.lessons} lessons offer one`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -210,7 +281,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

@@ -797,4 +797,90 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .nightoff{flex-wrap:wrap}.nightoff .btn{width:100%}
   .lsteps{max-width:none}
 }
+/* ================= Watch it (js/watch.js): a Git idea played like a short clip =================
+   The map on its dotted ground, a dark terminal strip beside Mayor Hedley's caption, then a step bar and the controls. */
+/* the map is the part that gives: when the window is short, it shrinks (and scrolls) so the controls stay in view */
+.mbox:has(.watch){display:flex;flex-direction:column;width:min(1000px,100%);padding:20px clamp(16px,2.6vw,28px) 18px}
+.watch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.watch>*{flex:none}
+.watch>.wmap{flex:0 1 auto;min-height:180px}
+.whead{display:flex;align-items:flex-start;gap:12px}
+.whead>div{flex:1;min-width:0}
+.whead h3{font-size:clamp(24px,2.8vw,32px);margin:3px 0 0;line-height:1.1}
+.wx{display:none}
+.wsum{margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.4;max-width:75ch;text-wrap:pretty}
+.wmap{--gbg:var(--bg);position:relative;overflow:auto;border-radius:14px;background-color:var(--bg);background-image:radial-gradient(circle,light-dark(rgb(15 23 42/.10),rgb(255 255 255/.07)) 1px,transparent 1.6px);background-size:24px 24px;background-attachment:local;box-shadow:inset 0 0 0 1px var(--ring);overscroll-behavior:contain}
+#wgraph{display:block}
+#wgraph .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#wgraph .ln.hl{stroke:#fff;stroke-opacity:.16}
+#wgraph .st{cursor:default}
+.wfiles{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px}
+.wfiles[hidden]{display:none}
+.wfiles .eyebrow{display:inline}
+.wf{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.wf code{background:var(--surface)}
+.wf[data-state=staged],.wf[data-state=new]{box-shadow:inset 0 0 0 1.5px var(--green)}
+.wf[data-state=modified],.wf[data-state=untracked]{box-shadow:inset 0 0 0 1.5px var(--amber)}
+.wf[data-state=conflict]{box-shadow:inset 0 0 0 1.5px var(--red)}
+.wlow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.wterm{display:flex;min-width:0;background:var(--term);color:var(--tink);border-radius:12px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.06);font:13.5px/1.45 "JetBrains Mono",ui-monospace,monospace}
+.wterm .tout{height:10.4em;padding:9px 14px 10px;scrollbar-width:thin}
+.wterm .tout .cmd:first-child{margin-top:0}
+.wterm .typing .tx::after{content:"";display:inline-block;width:.58em;height:1.15em;margin-left:1px;vertical-align:-.2em;background:#ff4d6d}
+.wcap{min-width:0}
+.wcap .hsay{margin:0;height:100%;align-items:stretch}
+.wcap .hhead{align-self:flex-start}
+.wcap .hbub{font-size:16px;line-height:1.45;text-wrap:pretty}
+.wbar{display:flex;gap:5px;margin:-6px 0}
+.wseg{flex:1;min-width:0;height:40px;padding:0;border:0;background:none;display:flex;align-items:center;cursor:pointer}
+.wseg i{position:relative;display:block;width:100%;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.wseg i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--lc,var(--red));transform:scaleX(0);transform-origin:left}
+.wseg.on i::after{transform:none}
+.wseg.wnext i::after{animation:wfill var(--hold,2500ms) linear forwards}
+.wseg[aria-current] i{box-shadow:0 0 0 2px color-mix(in srgb,var(--lc,var(--red)) 30%,transparent)}
+.wseg:hover i{background:var(--panel2)}
+@keyframes wfill{to{transform:none}}
+.wctl{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.wbtns{display:flex;align-items:center;gap:6px}
+.wb{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--panel);color:var(--ink);transition-property:background-color,scale,opacity;transition-duration:.15s;transition-timing-function:ease-out}
+.wb:hover{background:var(--panel2)}
+.wb:active:not([aria-disabled]){scale:.94}
+.wb[aria-disabled]{opacity:.38;cursor:default}
+.wb.wplay{width:52px;height:52px;background:var(--red);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 1px 2px rgb(228 0 43/.3),0 6px 16px -6px rgb(228 0 43/.55)}
+.wb.wplay:hover{background:#f00a35}
+.wb.wplay svg{width:26px;height:26px}
+.wstep{font:600 14px/1.2 Barlow,sans-serif;color:var(--muted);white-space:nowrap}
+.wfill{flex:1}
+.wb.wspeed{width:auto;min-width:56px;padding:0 12px;border-radius:22px;font:600 14px "JetBrains Mono",monospace}
+/* the way in: Watch it on a Field guide card and in a lesson */
+.wcall{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px}
+.wcall>span{color:var(--muted);font-size:15px;flex:1;min-width:220px}
+.btn.wgo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px 6px 6px;border-radius:999px;white-space:nowrap}
+.wgo .wgi{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff}
+.wgo .wgi svg{width:18px;height:18px;margin-left:2px}
+.wgo .wgt{display:flex;align-items:baseline;gap:8px}
+.wgo small{font-weight:500;font-size:13px;color:var(--muted)}
+/* in a lesson the button names its card, on a second line */
+.lclip .btn.wgo{display:flex;width:100%;border-radius:16px;padding:8px 14px 8px 8px;white-space:normal;text-align:left}
+.lclip .wgo .wgt{display:grid;gap:1px}
+@media (max-width:860px){.wterm .tout{height:9em}}
+@media (max-height:760px){.wsum{display:none}}
+/* a phone: the player fills the screen and the map takes the room left, the card's summary stays on the card, and the
+   way out moves up beside the title so the controls keep one row */
+@media (max-width:600px){
+  .modal:has(.watch){padding:0}
+  .mbox:has(.watch){width:100%;height:100%;max-height:100%;border-radius:0;padding:14px 14px 12px}
+  .watch{gap:10px}
+  .wsum{display:none}
+  .wlow{grid-template-columns:1fr;gap:10px}
+  .whead h3{font-size:24px}
+  .wx{display:inline-flex;align-items:center;flex:none;min-height:40px;padding:8px 14px}
+  .wterm .tout{height:6em;padding:8px 12px}
+  .watch>.wmap{flex:1 1 auto}
+  .wcap{min-height:8.2em}
+  .wcap .hbub{font-size:15px;padding:8px 13px 9px}
+  .wctl{gap:8px;flex-wrap:nowrap}
+  .wbtns{gap:4px}
+  .wstep,.wclose{display:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st .halo{opacity:.14}}

@@ -89,8 +89,9 @@ const LOOK = {
   blame: 'git blame shows, line by line, which station last changed each line, and who made it.'
 };
 const cont = op => op === 'rebase' ? 'git rebase --continue' : op === 'merge' ? 'git commit' : op === 'cherry' ? 'git cherry-pick --continue' : op === 'revert' ? 'git revert --continue' : 'git commit';
-UI.explainStep = function (a, b, line, ok) {
-  const w = S.w, r = w.shell.repo, out = [], cmd = String(line || '').trim().replace(/\s+/g, ' ');
+/* world: whose world the snapshots came from (the player's by default; Watch it passes its own clip's world) */
+UI.explainStep = function (a, b, line, ok, world) {
+  const w = world || S.w, mine = w === S.w, r = w.shell.repo, out = [], cmd = String(line || '').trim().replace(/\s+/g, ' ');
   const sub = (/^git (?:-C \S+ )?(\S+)/.exec(cmd) || [])[1] || '';
   /* identity */
   if ((a.who[0] !== b.who[0] || a.who[1] !== b.who[1]) && b.who[0]) out.push(`Git will sign your commits as ${b.who[0]}${b.who[1] ? ' <' + b.who[1] + '>' : ''}.`);
@@ -213,8 +214,8 @@ UI.explainStep = function (a, b, line, ok) {
   if (b.stash > a.stash) out.push('Your unfinished changes went onto the stash shelf. The working folder is clean again, so you can switch lines safely.');
   else if (b.stash < a.stash) out.push(/\b(drop|clear)\b/.test(cmd) ? 'Stash entry thrown away.' : 'Your changes came back from the stash shelf.');
   if (finished && (abort || !fresh.length)) out.push(abort ? 'Stopped: everything is back to how it was before you started.' : a.op === 'merge' ? 'Merge finished.' : a.op === 'rebase' ? 'Rebase finished: your line now runs on top of the other one.' : 'Done.');
-  /* look-only commands: what they are for, once */
-  if (!out.length && ok && LOOK[sub] && !seen()['look:' + sub]) { seen()['look:' + sub] = 1; out.push(LOOK[sub]); }
+  /* look-only commands: what they are for, once for the player (every time in a clip, which keeps no record) */
+  if (!out.length && ok && LOOK[sub] && !(mine && seen()['look:' + sub])) { if (mine) seen()['look:' + sub] = 1; out.push(LOOK[sub]); }
   return out;
 };
 /* a refused command, in plain words: what Git is protecting, and the usual way on */

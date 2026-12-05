@@ -144,7 +144,8 @@ P.rebaseCommit = function (step, c, fromContinue) {
     const n = this.mkCommit(H.parents, this.index, msg, { name: H.author, email: H.email });
     this.HEAD = { d: n.id }; this.logRef(n.id, `rebase (${step.action}): ${first(msg)}`); return;
   }
-  if (teq(this.index, this.headTree())) {
+  /* a commit that becomes empty is dropped; one that started empty (git commit --allow-empty) is kept, as in real Git */
+  if (teq(this.index, this.headTree()) && !(c.parents.length && teq(this.tree(c.parents[0]), c.tree))) {
     if (fromContinue) fail("No changes - did you forget to use 'git add'?\nIf there is nothing left to stage, chances are that something else\nalready introduced the same changes; you might want to skip this patch.");
     this.say(`dropping ${short(c.id)} ${first(c.msg)} -- patch contents already upstream`, 'dim'); return;
   }
