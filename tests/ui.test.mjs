@@ -281,6 +281,31 @@ const ask = await evaluate(`
 console.log(`${ask.ok ? 'PASS' : 'FAIL'}  ask hedley         ${ticks(ask)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3g. the one-minute rides: the Field guide's Videos tab lists the seven lines; one opens in the game's dialog with its
+   video, captions and poster, and plays (or says where to watch it when the file is missing); a line's chapter intro offers
+   its ride, and closing the ride brings the chapter back. */
+const rd = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
+  UI.close(); P.seen = { welcome: 1, tour: 1 };
+  UI.GS.tab = 'rides'; UI.GS.q = ''; UI.show('guide');
+  const cards = document.querySelectorAll('#gbody .rcard').length, listed = cards === ML.LINES.length;
+  q('#gbody .rcard[data-ride="basics"]').click(); await wait(1500);
+  const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && !!v.querySelector('track[kind=captions]') && !!v.getAttribute('poster');
+  const plays = !!v && q('#mbox .rfail').hidden && v.readyState >= 1;
+  q('#mbox [data-ride=close]').click(); const closed = q('#modal').hidden && v.paused;
+  /* a missing video says so instead of a black box */
+  UI.ride('github'); const g = q('#mbox .ride video'); g.querySelector('source').src = 'assets/video/none.mp4'; g.load(); await wait(800);
+  const fallback = !q('#mbox .rfail').hidden; UI.close();
+  /* from a chapter intro, and back to it */
+  P.seen.ch = {}; UI.start(ML.LEVELS[0], 'level');
+  const btn = q('#mbox [data-ls=ride]'), offered = !!btn; btn.click();
+  const fromChapter = !!q('#mbox .ride') && /Back to the line/.test(q('#mbox [data-ride=close]').textContent);
+  q('#mbox [data-ride=close]').click(); const back = !q('#modal').hidden && !!q('#mbox [data-ls=learn]');
+  UI.close();
+  return { ok: listed && opened && plays && closed && fallback && offered && fromChapter && back, listed, opened, plays, closed, fallback, offered, fromChapter, back };`);
+console.log(`${rd.ok ? 'PASS' : 'FAIL'}  rides              ${ticks(rd)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -315,7 +340,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

@@ -57,7 +57,7 @@ function chapter() {
   const d = les.d, L = LINE(d.line), ch = chapterOf(d.line), lv = lvOf(d.line), n = ML.LINES.indexOf(L) + 1;
   les.step = 'chapter';
   (seen().ch = seen().ch || {})[d.line] = 1; UI.save();
-  UI.modal(wrap(d, `<div class="chgrid">${pic(ch.art, `The ${L.name} line in 3D`)}<div class="chtext"><span class="eyebrow"><i class="ldot"></i>Line ${n} of ${ML.LINES.length}</span><h3>${esc(L.name)}</h3>${safe(ch.idea)}</div></div>
+  UI.modal(wrap(d, `<div class="chgrid">${pic(ch.art, `The ${L.name} line in 3D`)}<div class="chtext"><span class="eyebrow"><i class="ldot"></i>Line ${n} of ${ML.LINES.length}</span><h3>${esc(L.name)}</h3>${safe(ch.idea)}${UI.rideButton ? UI.rideButton(d.line, 'data-ls="ride"') : ''}</div></div>
     ${say(`<p>${safe(ch.analogy)}</p>`, 'smile')}
     <div class="chcols"><div><h4 class="eyebrow">By the end of this line</h4><ul class="youwill">${ch.youWill.map(t => `<li>${safe(t)}</li>`).join('')}</ul></div>
     <div><h4 class="eyebrow">${lv.length} stations</h4><ol class="chstops">${lv.map(l => `<li class="${l === d ? 'on' : S.profile.done[l.id] ? 'done' : ''}"><i></i><small>${esc(code(l))}</small><span>${esc(l.title)}</span></li>`).join('')}</ol></div></div>
@@ -118,6 +118,8 @@ document.addEventListener('click', e => {
   if (a === 'learn') learn(); else if (a === 'q0') question(0); else if (a === 'q1') question(1); else if (a === 'skip' || a === 'go') UI.close();
   /* the clip takes the lesson's place for a moment; closing it brings the lesson back */
   else if (a === 'watch' && UI.watch) UI.watch(b.dataset.clip, { back: learn, backLabel: 'Back to the lesson' });
+  /* the line's one-minute video (js/rides.js), and back to the chapter */
+  else if (a === 'ride' && UI.ride) UI.ride(les.d.line, { back: chapter, backLabel: 'Back to the line' });
 });
 document.addEventListener('keydown', e => {
   if (!active() || typeof les.step !== 'number' || e.metaKey || e.ctrlKey || e.altKey) return;

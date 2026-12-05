@@ -136,6 +136,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/finale.js` | The finale once every station is cleared: the city complete, the seven lines' outcomes, the graduation ticket (drawn on a canvas, saved as PNG) and the next steps. |
 | `js/theory.js` | Theory first: the chapter intro, each station's lesson and warm-up, the now bar above the terminal, and the night run with its night star. |
 | `js/watch.js` | Watch it: plays a Field guide card's demo step by step in its own world (map, terminal, Hedley's caption, controls), from the card and from a lesson's learn page. |
+| `js/rides.js` | The one-minute rides: a narrated video per line (`assets/video/<line>.mp4`, captions `.vtt`, poster `.jpg`), from each chapter intro and the Field guide's Videos tab. Optional: a missing video says where to watch it. |
 | `js/askpanel.js` | Ask Hedley's panel (a drawer, a sheet on phones) and the terminal's `ask` and `hedley` commands. |
 | `assets/3d/` | The 3D dioramas, WebP with transparency: the welcome's and the primer's (`01`–`06`), and one per idea for the chapter intros, the Field guide cards and the lessons (`07-rebase` … `16-ci`; which card shows which is `ML.CARD_ART` in `coach.js`). |
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |

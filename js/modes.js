@@ -294,13 +294,14 @@ UI.renderGuide = function () {
   const box = $('#s-guide');
   if (!GS.card) GS.card = BL().cards[0].id;
   box.innerHTML = `<div class="gwrap"><div class="gtop"><div><h2>Field guide</h2><p class="lede" style="margin-top:4px">${BL().cards.length} concepts and ${BL().commands.length} commands, each with the mistake people make most.</p></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="opts" style="margin:0" role="tablist"><button data-gt="concepts" class="${GS.tab === 'concepts' ? 'on' : ''}">Concepts</button><button data-gt="ref" class="${GS.tab === 'ref' ? 'on' : ''}">Command reference</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="opts" style="margin:0" role="tablist"><button data-gt="concepts" class="${GS.tab === 'concepts' ? 'on' : ''}">Concepts</button><button data-gt="ref" class="${GS.tab === 'ref' ? 'on' : ''}">Command reference</button>${UI.renderRides ? `<button data-gt="rides" class="${GS.tab === 'rides' ? 'on' : ''}">Videos</button>` : ''}</div>
     <input type="search" id="gq" placeholder="Search: rebase, upstream, stash…" value="${esc(GS.q)}" aria-label="Search the field guide"></div></div>
     <div id="gbody"></div></div>`;
   guideBody();
 };
 function guideBody() {
   const q = GS.q.trim().toLowerCase(), el = $('#gbody'); if (!el) return;
+  if (GS.tab === 'rides' && UI.renderRides) { UI.renderRides(el, q); return; }
   if (GS.tab === 'ref') {
     const groups = [...new Set(BL().commands.map(c => c.group))];
     const hit = c => !q || [c.cmd, c.desc, c.example, (c.flags || []).map(f => f.join(' ')).join(' ')].join(' ').toLowerCase().includes(q);
