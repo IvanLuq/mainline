@@ -4,7 +4,7 @@
      be able to do, and the stations ahead.
    - The first time you board a station, a short lesson (the idea, the metro picture, its commands, what to watch) and
      a two-question warm-up come before the exercise. The Theory button opens them again.
-   - The now bar above the terminal keeps the goal you are on in view, with Theory and Hint at hand.
+   - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par.
    - Night run: a cleared station can be run again from memory, with no map, no Files panel and no hints, within par,
      for a bonus night star. */
 {
@@ -112,7 +112,7 @@ document.addEventListener('keydown', e => {
   if (e.key.length === 1 && i >= 0 && les.picks[les.step] == null) { e.preventDefault(); answer(i); }
 });
 
-/* ================= the now bar: the goal you are on, above the terminal ================= */
+/* ================= the now bar: the goal you are on, at the top of the terminal ================= */
 UI.renderNow = function () {
   const bar = $('#nowbar'); if (!bar) return;
   const d = S.level;
@@ -122,17 +122,11 @@ UI.renderNow = function () {
   bar.hidden = false;
   bar.classList.toggle('done', !!done);
   bar.innerHTML = `<i class="npin" aria-hidden="true"></i><span class="nt"><small>${tag}${done ? 'Station clear' : `Goal ${k + 1} of ${m}`}</small><span>${done ? 'Every goal is met.' : esc(d.goals[Math.max(0, k)][0])}</span></span>`
-    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>`
-    + (S.kind === 'level' && lessonOf(d) && !S.night ? '<button type="button" data-now="theory">Theory</button>' : '')
-    + (S.night || done ? '' : '<button type="button" data-now="hint">Hint</button>');
+    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>`;
 };
 const after0 = UI.afterChange;
 UI.afterChange = function () { const r = after0.apply(this, arguments); UI.renderNow(); return r; };
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-now], #b-theory'); if (!b) return;
-  if (b.id === 'b-theory' || b.dataset.now === 'theory') UI.lesson(S.level, { reopen: true });
-  else if (b.dataset.now === 'hint') UI.exec('hint');
-});
+document.addEventListener('click', e => { if (e.target.closest('#b-theory')) UI.lesson(S.level, { reopen: true }); });
 
 /* ================= Night run: the bonus star ================= */
 const MOON = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
@@ -153,20 +147,27 @@ const sky = () => {
   $('#s-play').classList.toggle('night', on);
   if (box) box.innerHTML = on ? `<div class="nsbox">${MOON}<b>Night run</b><p>The map and the Files panel are dark tonight, and there are no hints. Picture the lines in your head, and ask Git instead: <code>git status</code>, <code>git log --oneline --graph --all</code>. Looking is free.</p><p class="par">Clear every goal in ${mv(UI.parOf(S.level))} or fewer for the night star.</p></div>` : '';
 };
-const start1 = UI.start;
-UI.start = function (def, kind, restore) {
-  const was = S.night;
-  S.night = kind === 'level' && !!S.profile.done[def.id] && (restore ? !!restore.night : !!S.nightNext);
-  S.nightNext = false;
-  const r = start1.apply(this, arguments);
-  if (r === false) { S.night = was; return r; }
+const nightFor = (def, kind, restore) => kind === 'level' && !!S.profile.done[def.id] && (restore ? !!restore.night : !!S.nightNext);
+/* after a station is boarded: the night sky, the Theory button, the lesson the first time, the now bar */
+const boarded = (def, kind, restore) => {
   sky();
   if (S.night && !restore) UI.print([[['c-tip', `(Mainline: Night run. No map, no Files panel, no hints: look around with git status and git log, which are free. Par ${UI.parOf(def)}.)`]]]);
   const th = $('#b-theory'); if (th) th.hidden = !(kind === 'level' && lessonOf(def)) || S.night;
   if (kind === 'level' && !restore && !S.night && lessonOf(def) && !S.profile.done[def.id] && !(S.profile.lessons || {})[def.id]) UI.lesson(def);
   UI.renderNow();
+};
+const start1 = UI.start;
+UI.start = function (def, kind, restore) {
+  const was = S.night;
+  S.night = nightFor(def, kind, restore);
+  S.nightNext = false;
+  const r = start1.apply(this, arguments);
+  if (r === false) { S.night = was; return r; }
+  boarded(def, kind, restore);
   return r;
 };
+/* the game brings back the station you were on before this file loads: catch up with it */
+if (UI.restored && S.level && S.w) { S.night = nightFor(S.level, S.kind, UI.restored); boarded(S.level, S.kind, UI.restored); }
 const restart0 = UI.restart;
 UI.restart = function () { S.nightNext = !!S.night; return restart0.apply(this, arguments); };
 const hint0 = UI.nextHint, sol0 = UI.showSolution;

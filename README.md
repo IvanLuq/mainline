@@ -26,7 +26,8 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
 - **Theory first, then practice**
   - The first station of each line opens with its chapter: what this part of Git is for, a 3D picture of it, what you will be able to do, and the stations ahead.
   - Every station starts with a short lesson (the idea, a metro picture of it, its commands, what to watch on screen) and a two-question warm-up with instant feedback, then the exercise. The Theory button opens it again at any time.
-  - The now bar above the terminal keeps the goal you are on in view, with your moves against par, and Theory and Hint one click away.
+  - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par.
+- **A play screen you can arrange:** drag the terminal's top edge to make it taller or shorter (the arrow keys work on it too, and a double-click resets it). The game remembers the height.
 - **Night run, the bonus star:** a cleared station can be run again from memory. The map and the Files panel go dark and there are no hints: you look around with `git status` and `git log`, as on a real terminal. Clear it within par for a night star and extra xp.
 - **A coach for newcomers**
   - A welcome on the first visit and a one-minute "How Git works" primer, illustrated with 3D dioramas rendered in Blender.
@@ -97,7 +98,7 @@ Engine tests need Node.js 22 or later.
 ```sh
 npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, and checks every lesson and warm-up
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
-npm run build     # rebuilds dist/mainline.html after you change the source
+npm run build     # stamps index.html's links with file hashes and rebuilds dist/mainline.html
 ```
 
 `npm run test:ui` looks for Chrome at `/Applications/Google Chrome.app`. Set `CHROME=/path/to/browser` to use another Chromium-based browser.

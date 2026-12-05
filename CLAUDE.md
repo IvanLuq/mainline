@@ -6,7 +6,7 @@ Read README.md first: features, file map, mechanics, level format.
 
 - `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable, every level has a complete lesson). Run after any engine, level or puzzle change.
 - `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/theory.js`, `js/town.js` or `index.html`.
-- `npm run build`: regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the single file goes stale.
+- `npm run build`: stamps `index.html`'s stylesheet and script links with a hash of each file (`app.css?v=…`, so a browser never runs new scripts with an old cached stylesheet), then regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the stamps and the single file go stale.
 - `python3 tools/town.py`: after rendering the town in `art/town`, cuts its pictures into `assets/town/` and regenerates `js/town-data.js` (needs Pillow and cwebp).
 - `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`, and his animation frames (`renders/anim/<name>/`) into looping `*-loop.webp`.
 - `node tests/levels.test.js <levelId>` with `V=1` prints the full terminal transcript of one level.
@@ -18,6 +18,7 @@ Read README.md first: features, file map, mechanics, level format.
 - The UI (`graph.js`, `modes.js`, `app.js`, `coach.js`, `theory.js`, `town.js`) talks to the engine only through `ML.boot`, `ML.check`, `ML.step`, `w.shell.run`, `w.shell.write`, `w.shell.plan`, `w.pump`, and the world objects it draws.
 - Determinism matters. Hashes come from content plus a sequence number, and time comes from the virtual clock (`w.fakeNow` in the game, `instant` mode in tests). Do not add `Date.now()` or `Math.random()` to the engine (`World.now()` is the one place time is read), or undo and restore stop reproducing the same state. Puzzles use their own seeded generator.
 - Every player action that changes the world must go through `UI.record(step)` so undo and restore can replay it.
+- The game brings back the station you were on while `app.js` loads, before the scripts after it. A later script that wraps `UI.start` (like `theory.js`) must also catch up with `UI.restored` when it loads.
 - Stations open one at a time along their line (`UI.locked` in `modes.js`); `UI.start` refuses a locked station and shows `UI.lockedNote`. Anything that boards a station goes through `UI.start`, so the rule holds everywhere.
 - Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
 - Theory comes before practice (`js/theory.js`). A line's first station opens with its chapter (`ML.CHAPTERS`), and every station's first boarding with its lesson and two-question warm-up (`ML.LESSONS` in `js/lessons.js`); the Theory button reopens it. A new level needs its lesson, or `npm test` fails. Lessons teach the idea and the key command; they never give away the exercise's full solution.

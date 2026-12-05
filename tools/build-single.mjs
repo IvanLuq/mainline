@@ -1,15 +1,21 @@
 // Builds dist/mainline.html: the whole game in one file (CSS and every script inlined).
+// First it stamps index.html's stylesheet and script links with a hash of each file (app.css?v=1a2b3c4d), so a browser
+// that cached an old file fetches the new one, and a new script never runs with an old stylesheet.
 // Usage: node tools/build-single.mjs
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
-let html = read('index.html');
+const stamp = p => crypto.createHash('sha1').update(fs.readFileSync(path.join(root, p))).digest('hex').slice(0, 8);
+const page = read('index.html');
+let html = page.replace(/(<link rel="stylesheet" href="|<script src=")((?:css|js)\/[^"?]+)(?:\?v=[^"]*)?"/g, (m, a, p) => `${a}${p}?v=${stamp(p)}"`);
+if (html !== page) { fs.writeFileSync(path.join(root, 'index.html'), html); console.log('index.html: links stamped with new file hashes'); }
 
 /* inline the stylesheet */
-html = html.replace(/<link rel="stylesheet" href="([^"]+)">/, (m, href) => `<style>\n${read(href)}\n</style>`);
+html = html.replace(/<link rel="stylesheet" href="(css\/[^"?]+)(?:\?[^"]*)?">/, (m, href) => `<style>\n${read(href)}\n</style>`);
 
 /* pictures a script names ('assets/…') go inside the file too, as data URLs, so the single file still has them */
 const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
@@ -23,7 +29,7 @@ const inlinePics = code => code.replace(/(['"])(assets\/[\w/.-]+\.(webp|png|jpe?
 
 /* inline every local script, in the same order; keep "</script" from closing the tag early */
 let count = 0;
-html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (m, src) => {
+html = html.replace(/<script src="(js\/[^"?]+)(?:\?[^"]*)?"><\/script>/g, (m, src) => {
   count++;
   const code = inlinePics(read(src)).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   return `<script>/* ${src} */\n${code}\n</script>`;

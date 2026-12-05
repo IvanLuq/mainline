@@ -132,6 +132,13 @@ UI.replay = function (steps, times, now) {
   w.pump(); w.events = []; S.history = steps.slice(); S.times = times.slice(0, steps.length);
 };
 UI.restart = function () { UI.start(S.level, S.kind); };
+/* the terminal keeps the height you drag it to (never so tall that the map disappears); null goes back to the default */
+UI.termHeight = function (h) {
+  const play = $('#s-play'), g = $('#tgrip');
+  if (h == null) { play.style.removeProperty('--termh'); delete S.profile.termH; }
+  else { h = Math.round(Math.max(120, Math.min(h, (play.clientHeight || 2000) - 140))); play.style.setProperty('--termh', `min(${h}px, calc(100% - 140px))`); S.profile.termH = h; }
+  g.setAttribute('aria-valuemin', 120); g.setAttribute('aria-valuemax', Math.max(120, (play.clientHeight || 600) - 140)); g.setAttribute('aria-valuenow', Math.round($('#term').getBoundingClientRect().height) || h || 0);
+};
 /* a station that is not open yet: say which one opens it, and offer the line's next open station */
 UI.lockedNote = function (def) {
   const lv = ML.LEVELS.filter(l => l.line === def.line), before = lv[lv.indexOf(def) - 1], open = UI.lineNext(def) || lv[0];
@@ -524,6 +531,18 @@ function bind() {
   });
   $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; if (g === 'how') { if (UI.primer) UI.primer(0); return; } if (g === 'sandbox') { if (S.kind === 'sandbox' && S.w) UI.show('play'); else UI.start(sandboxDef, 'sandbox'); } else UI.show(g); });
   $('#home').addEventListener('click', () => UI.show('map'));
+  /* the terminal's height: drag its top edge, or use the arrow keys on it; a double-click resets it */
+  const grip = $('#tgrip'), termH = () => $('#term').getBoundingClientRect().height;
+  grip.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('drag');
+    const y0 = e.clientY, h0 = termH();
+    const move = ev => UI.termHeight(h0 - (ev.clientY - y0));
+    const up = () => { grip.classList.remove('drag'); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); UI.save(); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', () => { UI.termHeight(null); UI.save(); });
+  grip.addEventListener('keydown', e => { const k = { ArrowUp: 32, ArrowDown: -32 }[e.key]; if (k) { e.preventDefault(); UI.termHeight(termH() + k); UI.save(); } });
   const ro = new ResizeObserver(() => { if (S.screen === 'play') UI.renderGraph(); if (S.screen === 'map') UI.renderMap(); });
   ro.observe($('#gbox')); ro.observe($('.netwrap'));
   /* the world clock only moves while you are on the play screen */
@@ -545,10 +564,11 @@ function start(data) {
   let saved = data && data.profile ? data : null;
   if (!saved && store) { try { saved = JSON.parse(store.getItem('mainline.v1') || 'null'); } catch (e) { saved = null; } }
   if (saved && saved.profile) S.profile = Object.assign(S.profile, saved.profile, { quiz: Object.assign(S.profile.quiz, saved.profile.quiz || {}), yard: Object.assign(S.profile.yard, saved.profile.yard || {}) });
-  bind(); UI.renderMe();
+  bind(); UI.renderMe(); if (S.profile.termH) UI.termHeight(S.profile.termH);
   const fromHash = HASH_TO[location.hash.slice(1)];
   let screen = fromHash || (saved && saved.screen) || 'map';
   const sess = saved && saved.sess;
+  UI.restored = sess || null; /* scripts loaded after this one (theory.js) catch up with the station brought back here */
   /* bring back the station you were on, even if you were looking at another screen */
   if (sess) {
     try {

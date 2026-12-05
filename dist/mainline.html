@@ -97,7 +97,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .badge svg{flex:none}
 
 /* play layout */
-.play{display:grid;overflow:hidden;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,330px);grid-template-rows:minmax(0,1fr) minmax(220px,38%);grid-template-areas:"mission stage side" "mission term side"}
+.play{display:grid;overflow:hidden;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,330px);grid-template-rows:minmax(0,1fr) var(--termh,minmax(220px,38%));grid-template-areas:"mission stage side" "mission term side"}
 .mission{grid-area:mission;overflow:auto;padding:16px 18px 24px;border-right:1px solid var(--rule)}
 .mtitle{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .code{flex:none;min-width:38px;height:28px;padding:0 6px;border-radius:14px;display:grid;place-items:center;color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif}
@@ -145,7 +145,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .gtabs button.on{border-color:var(--ink);color:var(--ink)}
 .legendmini{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .legendmini i{display:inline-block;vertical-align:-2px;margin-right:5px}
-.lg-you{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.lg-you{width:11px;height:11px;border-radius:50% 50% 50% 0;background:var(--red);transform:rotate(-45deg);margin:0 1px 3px}
 .lg-ghost{width:20px;height:0;border-top:3px dashed #9aa3ad;vertical-align:3px!important}
 .lg-remote{width:20px;height:0;border-top:3px dotted var(--blue);vertical-align:3px!important}
 .gbox{flex:1;min-height:0;overflow:auto;position:relative}
@@ -155,15 +155,29 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ln.rm{stroke-dasharray:2 7}
 .st{cursor:pointer}
 .st.gh{opacity:.55}
-.st.sel circle:first-of-type{fill:var(--sel)}
+.st.sel .disc,.st.sel .jxo{fill:var(--sel)}
 .st.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{opacity:0}100%{opacity:1}}
-.st .ring{animation:ring 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes ring{0%{opacity:.8;transform:scale(.7)}100%{opacity:0;transform:scale(1.5)}}
-svg text.msg{font:500 13px Barlow,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-svg text.hash{font:400 13px "JetBrains Mono",monospace;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.stage{--gbg:var(--bg)}.mini{--gbg:var(--panel)}.target{--gbg:var(--surface)}
+/* the map sits on a faint grid, like a draughtsman's sheet */
+.gbox{background-image:radial-gradient(circle,light-dark(rgb(15 23 42/.10),rgb(255 255 255/.07)) 1px,transparent 1.6px);background-size:24px 24px;background-attachment:local}
+.cs{fill:none;stroke:var(--gbg);stroke-linecap:round;stroke-linejoin:round}
+.st .disc,.st .jxo{fill:#fff;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.32))}
+.st .disc.gd{fill:var(--gbg);filter:none}
+.st .jx{fill:#fff;stroke:#14161a}
+.st .halo{fill:#e4002b;opacity:0;animation:halo 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes halo{0%{opacity:.34;transform:scale(.35)}100%{opacity:0;transform:scale(1)}}
+.st .pin{filter:drop-shadow(0 2px 2px rgb(0 0 0/.35))}
+.st .pinb{animation:pinbob 2.6s ease-in-out infinite}
+@keyframes pinbob{50%{transform:translateY(-3px)}}
+.st .stem{stroke-width:2;opacity:.75}
+.pill{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.22))}
+.pill .rmb{fill:var(--gbg)}
+.pill .tagb{fill:var(--gbg);stroke:var(--ink)}
+svg text.msg{font:600 13px Barlow,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:4px}
+svg text.hash{font:400 13px "JetBrains Mono",monospace;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:4px}
 svg text.pt{font:600 13px "JetBrains Mono",monospace;text-anchor:middle}
-svg text.mp{font:600 13px "JetBrains Mono",monospace;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+svg text.mp{font:600 13px "JetBrains Mono",monospace;text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:3px}
 svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .target{margin-top:12px;background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:8px 10px}
 .target .note{margin:4px 0 0;font-size:13px}
@@ -630,18 +644,24 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .chstops li.on span{font-weight:600}
 
 /* ================= the now bar, above the terminal ================= */
-.nowbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;background:#171c23;border-bottom:1px solid rgb(255 255 255/.08);font:15px/1.3 Barlow,sans-serif;color:#eef1f4;min-height:52px}
+.nowbar{display:flex;align-items:center;gap:10px;padding:2px 14px 8px;background:#171c23;border-bottom:1px solid rgb(255 255 255/.07);font:15px/1.3 Barlow,sans-serif;color:#eef1f4}
 .nowbar[hidden]{display:none}
-.npin{flex:none;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgb(228 0 43/.28)}
-.nowbar.done .npin{background:var(--green);box-shadow:0 0 0 4px rgb(0 166 81/.28)}
-.nowbar .nt{flex:1;min-width:0;display:grid;gap:1px}
-.nowbar .nt small{font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa4ae}
-.nowbar .nt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.npin{flex:none;width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);margin:0 2px 3px 0}
+.nowbar.done .npin{background:var(--green)}
+.nowbar .nt{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.nowbar .nt small{flex:none;font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa4ae}
+.nowbar .nt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .nowbar .nmv{flex:none;color:#9aa4ae;font-size:14px;white-space:nowrap}
-.nowbar button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:rgb(255 255 255/.08);color:#fff;font:600 14.5px Barlow,sans-serif;transition-property:background-color,scale;transition-duration:.15s;transition-timing-function:ease-out}
-.nowbar button:hover{background:rgb(255 255 255/.15)}
-.nowbar button:active{scale:.96}
-.nowbar button:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
+/* the terminal's top edge is its handle: drag it to make the terminal taller or shorter */
+.tgrip{position:relative;flex:none;height:14px;background:#171c23;cursor:row-resize;touch-action:none}
+.tgrip::before{content:"";position:absolute;inset:-6px 0 0}
+.tgrip::after{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgb(255 255 255/.2);transition-property:background-color,width,margin-left;transition-duration:.15s;transition-timing-function:ease-out}
+.tgrip:hover::after,.tgrip.drag::after{background:rgb(255 255 255/.5);width:56px;margin-left:-28px}
+.tgrip:focus-visible{outline:none}
+.tgrip:focus-visible::after{background:#7fd4ff;width:56px;margin-left:-28px}
+.tgrip:has(+.nowbar[hidden]){border-bottom:1px solid rgb(255 255 255/.07)}
+/* the rail's buttons: Hint and Theory, then Undo and Restart */
+#mission>.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #s-play.night .nowbar .nt small{color:#aab6ff}
 
 /* ================= Night run: the map and the Files panel go dark ================= */
@@ -679,7 +699,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 @media (min-width:861px) and (max-width:1180px){.has-town .maphead .lede{display:none}.tguide{width:min(40%,440px)}.tgfig{width:31%}.tsay{margin-bottom:2%;font-size:14px;padding:8px 12px 9px}}
 @media (min-width:861px) and (max-width:1400px),(min-width:861px) and (max-height:860px){.has-town .next{max-width:272px;justify-self:end;padding:12px 14px}.has-town .next .nds{display:none}}
 @media (max-width:1180px){
-  .play{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(200px,36%) minmax(0,30%);grid-template-areas:"mission stage" "mission term" "mission side"}
+  .play{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--termh,minmax(200px,36%)) minmax(0,30%);grid-template-areas:"mission stage" "mission term" "mission side"}
   .side{border-left:0;border-top:1px solid var(--rule)}
   .me .xpbar{display:none}
   .modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -710,6 +730,8 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .stage{height:min(62vh,520px);border-bottom:1px solid var(--rule)}
   .term{height:min(56vh,440px)}
   .side{min-height:320px}
+  .tgrip{display:none}
+  .nowbar{padding-top:8px}
   .maphead{grid-template-columns:1fr}
   .primer{grid-template-columns:1fr;gap:12px}
   .lgrid,.chgrid,.chcols{grid-template-columns:1fr;gap:16px}
@@ -743,7 +765,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .nightoff{flex-wrap:wrap}.nightoff .btn{width:100%}
   .lsteps{max-width:none}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st .halo{opacity:.14}}
 
 </style>
 </head>
@@ -794,9 +816,9 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
       <div class="mstat" id="lstat"></div>
       <div class="mbtns">
         <button id="b-hint" title="Hints are free: only showing the full solution limits your stars">Hint</button>
+        <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
-        <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
       </div>
       <div class="hints" id="lhints"></div>
       <div class="learn" id="llearn"></div>
@@ -812,6 +834,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
       <div class="nightsky" id="nightsky" aria-live="polite"></div>
     </div>
     <div class="term" id="term">
+      <div class="tgrip" id="tgrip" role="separator" aria-orientation="horizontal" aria-label="Terminal height. Drag, or use the up and down arrow keys; double-click to reset" tabindex="0"></div>
       <div class="nowbar" id="nowbar" hidden></div>
       <div class="tout" id="tout" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
@@ -6063,19 +6086,24 @@ function layout(repo, opt = {}) {
   return { nodes, edges, cols: ids.length ? Math.max(...ids.map(i => gen[i])) + 1 : 0, lanes: Math.max(lanes, ids.length ? 1 : 0) };
 }
 
+/* the labels above a station: a branch is a filled tag in its line colour, HEAD on a branch is a red segment pointing
+   into it, a remote-tracking branch is dashed, a tag is a luggage label */
+const PH = 24, PR = 7;
 function pillSvg(p, x, y) {
-  const w = Math.max(30, p.text.length * 7.6 + 16) + (p.head ? 46 : 0);
-  const x0 = x - w / 2;
-  if (p.kind === 'head') return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="11" fill="${HEADC}"/><text x="${x}" y="${y + 4.5}" class="pt" fill="#fff">HEAD</text></g>` };
-  if (p.kind === 'tag') return { w, s: `<g class="pill"><path d="M${x0 + 8} ${y - 11}H${x0 + w}V${y + 11}H${x0 + 8}L${x0} ${y}Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x0 + 8}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${x + 4}" y="${y + 4.5}" class="pt" fill="var(--ink)">${esc(p.text)}</text></g>` };
-  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="var(--bg)" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${y + 4.5}" class="pt" fill="${p.color}">${esc(p.text)}</text></g>` };
-  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="${p.color}"/><path d="M${x0 + 4} ${y - 11}h38l8 11-8 11h-38a4 4 0 0 1-4-4v-14a4 4 0 0 1 4-4z" fill="${HEADC}"/><text x="${x0 + 23}" y="${y + 4.5}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 50 + (w - 50) / 2}" y="${y + 4.5}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
-  return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="${p.color}"/><text x="${x}" y="${y + 4.5}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
+  const w = Math.max(32, p.text.length * 7.6 + 18) + (p.head ? 48 : 0);
+  const x0 = x - w / 2, t = y - PH / 2, ty = y + 4.5;
+  if (p.kind === 'head') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PH / 2}" fill="${HEADC}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">HEAD</text></g>` };
+  if (p.kind === 'tag') return { w, s: `<g class="pill"><path d="M${x0 + 9} ${t}H${x0 + w - PR}a${PR} ${PR} 0 0 1 ${PR} ${PR}v${PH - 2 * PR}a${PR} ${PR} 0 0 1 -${PR} ${PR}H${x0 + 9}L${x0} ${y}Z" class="tagb" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x0 + 9}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${x + 4}" y="${ty}" class="pt" fill="var(--ink)">${esc(p.text)}</text></g>` };
+  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" class="rmb" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${ty}" class="pt" fill="${p.color}">${esc(p.text)}</text></g>` };
+  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><path d="M${x0 + PR} ${t}h37l9 ${PH / 2}-9 ${PH / 2}h-37a${PR} ${PR} 0 0 1 -${PR} -${PR}v-${PH - 2 * PR}a${PR} ${PR} 0 0 1 ${PR} -${PR}z" fill="${HEADC}"/><text x="${x0 + 24}" y="${ty}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 52 + (w - 52) / 2}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
+  return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
 }
+/* “you are here”: the red pin of the logo, its tip on the station */
+const PIN = 'M0 0C0 0-12.7-11.9-12.7-19.7A12.7 12.7 0 0 1 12.7-19.7C12.7-11.9 0 0 0 0Z', PIN_H = 32.4;
 
 /* drawing state lives on the svg element so redraws can animate from the previous positions */
 function draw(svg, repo, opt = {}) {
-  const mini = !!opt.mini, C = mini ? 46 : 116, R = mini ? 66 : 132, padX = mini ? 26 : 70, padY = mini ? 46 : 96;
+  const mini = !!opt.mini, C = mini ? 46 : 116, R = mini ? 66 : 150, padX = mini ? 26 : 70, padY = mini ? 46 : 124;
   const lay = layout(repo, opt);
   const box = svg.parentNode.getBoundingClientRect();
   const cw = padX * 2 + Math.max(0, lay.cols - 1) * C + (mini ? 30 : 120), ch = padY + Math.max(1, lay.lanes) * R - (mini ? 20 : 60) + (mini ? 0 : 20);
@@ -6101,20 +6129,28 @@ function draw(svg, repo, opt = {}) {
       const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to]; let d;
       if (Math.abs(y1 - y2) < 0.5) d = `M${x1} ${y1}H${x2}`;
       else { const span = Math.min(x2 - x1, C * 0.95); d = ed.first ? `M${x1} ${y1}C${x1 + span / 2} ${y1} ${x1 + span / 2} ${y2} ${x1 + span} ${y2}H${x2}` : `M${x1} ${y1}H${x2 - span}C${x2 - span / 2} ${y1} ${x2 - span / 2} ${y2} ${x2} ${y2}`; }
-      s += `<path d="${d}" class="ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}" stroke="${ed.ghost ? GHOST : ed.color}" stroke-width="${mini ? 5 : 9}"/>`;
+      /* a casing in the background colour under each line keeps crossings and the map grid apart */
+      s += `<path d="${d}" class="cs" stroke-width="${mini ? 9 : 15}"/><path d="${d}" class="ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}" stroke="${ed.ghost ? GHOST : ed.color}" stroke-width="${mini ? 5 : 8}"/>`;
     }
     for (const n of lay.nodes) {
-      const [x, y] = P[n.id], r = mini ? 6 : 12;
+      const [x, y] = P[n.id], r = mini ? 6 : 11;
       const cls = 'st' + (n.ghost ? ' gh' : '') + (opt.sel === n.id ? ' sel' : '') + (fresh.has(n.id) && t < 1 && !reduce ? ' pop' : '');
       s += `<g class="${cls}" data-id="${n.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${esc(n.hash + ' ' + n.msg)}</title>`;
       if (!mini) s += `<rect x="-${C / 2 - 4}" y="-${r + 8}" width="${C - 8}" height="${r * 2 + 50}" fill="transparent"/>`;
-      s += n.merge ? `<circle r="${r + 2}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${mini ? 3 : 4.5}"/>` : `<circle r="${r}" fill="var(--bg)" stroke="${n.ghost ? GHOST : n.color}" stroke-width="${mini ? 3 : 5}"${n.ghost ? ' stroke-dasharray="4 3"' : ''}/>`;
-      if (n.head) s += `<circle r="${mini ? 3.5 : 6.5}" fill="${HEADC}" class="you"/>${mini ? '' : `<circle r="${r + 9}" fill="none" stroke="${HEADC}" stroke-width="2.5" class="ring"/>`}`;
+      const pin = n.head && !mini;
+      if (pin) s += `<circle r="24" class="halo"/>`;
+      /* a station is a white disc ringed in its line's colour; a junction (a merge) is the white interchange ring */
+      s += n.merge ? `<circle r="${r + (mini ? 4 : 6)}" class="jxo"/><circle r="${r + (mini ? 2 : 3)}" class="jx" stroke-width="${mini ? 2.5 : 3.5}"/>`
+        : `<circle r="${r}" class="disc${n.ghost ? ' gd' : ''}" stroke="${n.ghost ? GHOST : n.color}" stroke-width="${mini ? 3 : 4.5}"${n.ghost ? ' stroke-dasharray="4 3"' : ''}/>`;
+      if (n.head && mini) s += `<circle r="3.5" fill="${HEADC}" class="you"/>`;
+      if (pin) s += `<g class="pin"><g class="pinb"><path d="${PIN}" fill="${HEADC}"/><circle cy="-19.7" r="5" fill="#fff"/></g></g>`;
       if (!mini) {
         const m = n.msg.length > 14 ? n.msg.slice(0, 13) + '…' : n.msg;
         s += `<text y="${r + 24}" class="msg">${esc(m)}</text><text y="${r + 41}" class="hash">${n.hash}</text>`;
-        let py = -r - 22; const show = n.pills.slice(0, 3);
-        show.forEach((p, i) => { const extra = i === 2 && n.pills.length > 3 ? { kind: 'tag', text: '+' + (n.pills.length - 2) } : p; s += pillSvg(extra, 0, py).s; py -= 26; });
+        const top = pin ? -PIN_H - 2 : -r, show = n.pills.slice(0, 3);
+        let py = top - 11 - PH / 2;
+        if (show.length) s += `<line y1="${py + PH / 2}" y2="${top}" class="stem" stroke="${show[0].kind === 'tag' ? 'var(--ink)' : show[0].kind === 'head' || show[0].head ? HEADC : show[0].color}"/>`;
+        show.forEach((p, i) => { const extra = i === 2 && n.pills.length > 3 ? { kind: 'tag', text: '+' + (n.pills.length - 2) } : p; s += pillSvg(extra, 0, py).s; py -= PH + 5; });
       } else if (n.pills.length && opt.pills !== false) {
         const ps = n.pills.length > 3 ? n.pills.slice(0, 2).concat([{ kind: 'tag', text: '+' + (n.pills.length - 2) }]) : n.pills;
         ps.forEach((p, k) => { s += `<text y="${-r - 7 - k * 14}" class="mp" fill="${p.kind === 'tag' ? 'var(--ink)' : p.kind === 'head' ? HEADC : p.color}">${esc(p.text)}</text>`; });
@@ -6627,6 +6663,13 @@ UI.replay = function (steps, times, now) {
   w.pump(); w.events = []; S.history = steps.slice(); S.times = times.slice(0, steps.length);
 };
 UI.restart = function () { UI.start(S.level, S.kind); };
+/* the terminal keeps the height you drag it to (never so tall that the map disappears); null goes back to the default */
+UI.termHeight = function (h) {
+  const play = $('#s-play'), g = $('#tgrip');
+  if (h == null) { play.style.removeProperty('--termh'); delete S.profile.termH; }
+  else { h = Math.round(Math.max(120, Math.min(h, (play.clientHeight || 2000) - 140))); play.style.setProperty('--termh', `min(${h}px, calc(100% - 140px))`); S.profile.termH = h; }
+  g.setAttribute('aria-valuemin', 120); g.setAttribute('aria-valuemax', Math.max(120, (play.clientHeight || 600) - 140)); g.setAttribute('aria-valuenow', Math.round($('#term').getBoundingClientRect().height) || h || 0);
+};
 /* a station that is not open yet: say which one opens it, and offer the line's next open station */
 UI.lockedNote = function (def) {
   const lv = ML.LEVELS.filter(l => l.line === def.line), before = lv[lv.indexOf(def) - 1], open = UI.lineNext(def) || lv[0];
@@ -7019,6 +7062,18 @@ function bind() {
   });
   $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; if (g === 'how') { if (UI.primer) UI.primer(0); return; } if (g === 'sandbox') { if (S.kind === 'sandbox' && S.w) UI.show('play'); else UI.start(sandboxDef, 'sandbox'); } else UI.show(g); });
   $('#home').addEventListener('click', () => UI.show('map'));
+  /* the terminal's height: drag its top edge, or use the arrow keys on it; a double-click resets it */
+  const grip = $('#tgrip'), termH = () => $('#term').getBoundingClientRect().height;
+  grip.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('drag');
+    const y0 = e.clientY, h0 = termH();
+    const move = ev => UI.termHeight(h0 - (ev.clientY - y0));
+    const up = () => { grip.classList.remove('drag'); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); UI.save(); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', () => { UI.termHeight(null); UI.save(); });
+  grip.addEventListener('keydown', e => { const k = { ArrowUp: 32, ArrowDown: -32 }[e.key]; if (k) { e.preventDefault(); UI.termHeight(termH() + k); UI.save(); } });
   const ro = new ResizeObserver(() => { if (S.screen === 'play') UI.renderGraph(); if (S.screen === 'map') UI.renderMap(); });
   ro.observe($('#gbox')); ro.observe($('.netwrap'));
   /* the world clock only moves while you are on the play screen */
@@ -7040,10 +7095,11 @@ function start(data) {
   let saved = data && data.profile ? data : null;
   if (!saved && store) { try { saved = JSON.parse(store.getItem('mainline.v1') || 'null'); } catch (e) { saved = null; } }
   if (saved && saved.profile) S.profile = Object.assign(S.profile, saved.profile, { quiz: Object.assign(S.profile.quiz, saved.profile.quiz || {}), yard: Object.assign(S.profile.yard, saved.profile.yard || {}) });
-  bind(); UI.renderMe();
+  bind(); UI.renderMe(); if (S.profile.termH) UI.termHeight(S.profile.termH);
   const fromHash = HASH_TO[location.hash.slice(1)];
   let screen = fromHash || (saved && saved.screen) || 'map';
   const sess = saved && saved.sess;
+  UI.restored = sess || null; /* scripts loaded after this one (theory.js) catch up with the station brought back here */
   /* bring back the station you were on, even if you were looking at another screen */
   if (sess) {
     try {
@@ -7471,7 +7527,7 @@ setTimeout(() => UI.maybeWelcome(), 0);
      be able to do, and the stations ahead.
    - The first time you board a station, a short lesson (the idea, the metro picture, its commands, what to watch) and
      a two-question warm-up come before the exercise. The Theory button opens them again.
-   - The now bar above the terminal keeps the goal you are on in view, with Theory and Hint at hand.
+   - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par.
    - Night run: a cleared station can be run again from memory, with no map, no Files panel and no hints, within par,
      for a bonus night star. */
 {
@@ -7579,7 +7635,7 @@ document.addEventListener('keydown', e => {
   if (e.key.length === 1 && i >= 0 && les.picks[les.step] == null) { e.preventDefault(); answer(i); }
 });
 
-/* ================= the now bar: the goal you are on, above the terminal ================= */
+/* ================= the now bar: the goal you are on, at the top of the terminal ================= */
 UI.renderNow = function () {
   const bar = $('#nowbar'); if (!bar) return;
   const d = S.level;
@@ -7589,17 +7645,11 @@ UI.renderNow = function () {
   bar.hidden = false;
   bar.classList.toggle('done', !!done);
   bar.innerHTML = `<i class="npin" aria-hidden="true"></i><span class="nt"><small>${tag}${done ? 'Station clear' : `Goal ${k + 1} of ${m}`}</small><span>${done ? 'Every goal is met.' : esc(d.goals[Math.max(0, k)][0])}</span></span>`
-    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>`
-    + (S.kind === 'level' && lessonOf(d) && !S.night ? '<button type="button" data-now="theory">Theory</button>' : '')
-    + (S.night || done ? '' : '<button type="button" data-now="hint">Hint</button>');
+    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>`;
 };
 const after0 = UI.afterChange;
 UI.afterChange = function () { const r = after0.apply(this, arguments); UI.renderNow(); return r; };
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-now], #b-theory'); if (!b) return;
-  if (b.id === 'b-theory' || b.dataset.now === 'theory') UI.lesson(S.level, { reopen: true });
-  else if (b.dataset.now === 'hint') UI.exec('hint');
-});
+document.addEventListener('click', e => { if (e.target.closest('#b-theory')) UI.lesson(S.level, { reopen: true }); });
 
 /* ================= Night run: the bonus star ================= */
 const MOON = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
@@ -7620,20 +7670,27 @@ const sky = () => {
   $('#s-play').classList.toggle('night', on);
   if (box) box.innerHTML = on ? `<div class="nsbox">${MOON}<b>Night run</b><p>The map and the Files panel are dark tonight, and there are no hints. Picture the lines in your head, and ask Git instead: <code>git status</code>, <code>git log --oneline --graph --all</code>. Looking is free.</p><p class="par">Clear every goal in ${mv(UI.parOf(S.level))} or fewer for the night star.</p></div>` : '';
 };
-const start1 = UI.start;
-UI.start = function (def, kind, restore) {
-  const was = S.night;
-  S.night = kind === 'level' && !!S.profile.done[def.id] && (restore ? !!restore.night : !!S.nightNext);
-  S.nightNext = false;
-  const r = start1.apply(this, arguments);
-  if (r === false) { S.night = was; return r; }
+const nightFor = (def, kind, restore) => kind === 'level' && !!S.profile.done[def.id] && (restore ? !!restore.night : !!S.nightNext);
+/* after a station is boarded: the night sky, the Theory button, the lesson the first time, the now bar */
+const boarded = (def, kind, restore) => {
   sky();
   if (S.night && !restore) UI.print([[['c-tip', `(Mainline: Night run. No map, no Files panel, no hints: look around with git status and git log, which are free. Par ${UI.parOf(def)}.)`]]]);
   const th = $('#b-theory'); if (th) th.hidden = !(kind === 'level' && lessonOf(def)) || S.night;
   if (kind === 'level' && !restore && !S.night && lessonOf(def) && !S.profile.done[def.id] && !(S.profile.lessons || {})[def.id]) UI.lesson(def);
   UI.renderNow();
+};
+const start1 = UI.start;
+UI.start = function (def, kind, restore) {
+  const was = S.night;
+  S.night = nightFor(def, kind, restore);
+  S.nightNext = false;
+  const r = start1.apply(this, arguments);
+  if (r === false) { S.night = was; return r; }
+  boarded(def, kind, restore);
   return r;
 };
+/* the game brings back the station you were on before this file loads: catch up with it */
+if (UI.restored && S.level && S.w) { S.night = nightFor(S.level, S.kind, UI.restored); boarded(S.level, S.kind, UI.restored); }
 const restart0 = UI.restart;
 UI.restart = function () { S.nightNext = !!S.night; return restart0.apply(this, arguments); };
 const hint0 = UI.nextHint, sol0 = UI.showSolution;

@@ -97,6 +97,18 @@ const th = await evaluate(`
 console.log(`${th.ok ? 'PASS' : 'FAIL'}  theory and night   ${Object.entries(th).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ')}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3c. a reload brings back the station you were on with its now bar and Theory button, a night run stays dark, and the
+   terminal keeps the height you dragged it to */
+const ticks = o => Object.entries(o).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ');
+await evaluate(`const UI = ML.UI, P = UI.S.profile; UI.close(); P.seen = { tour: 1, welcome: 1 }; P.done.init = { stars: 3, cmds: 2, t: 0 }; P.lessons = { init: 1, identity: 1 };
+  UI.nightRun(ML.LEVELS.find(l => l.id === 'init')); UI.termHeight(300); UI.save(); setTimeout(() => location.reload(), 50); return 1`); await sleep(2000);
+const r1 = await evaluate(`const q = s => document.querySelector(s); const night = q('#s-play').classList.contains('night'), now = !q('#nowbar').hidden && /Night run/.test(q('#nowbar').textContent), h = Math.round(q('#term').getBoundingClientRect().height);
+  ML.UI.start(ML.LEVELS.find(l => l.id === 'identity'), 'level'); ML.UI.save(); setTimeout(() => location.reload(), 50); return { night, now, height: Math.abs(h - 300) <= 2 };`); await sleep(2000);
+const r2 = await evaluate(`const q = s => document.querySelector(s); return { day: !q('#s-play').classList.contains('night'), now2: !q('#nowbar').hidden && /Goal 1 of/.test(q('#nowbar').textContent), theory: !q('#b-theory').hidden, station: ML.UI.S.level.id === 'identity' };`);
+const rl = Object.assign({}, r1, r2); rl.ok = Object.values(rl).every(Boolean);
+console.log(`${rl.ok ? 'PASS' : 'FAIL'}  reload restores   ${ticks(rl)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -131,7 +143,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

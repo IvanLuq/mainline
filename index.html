@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=6abd3850">
 </head>
 <body>
 <header class="top">
@@ -69,9 +69,9 @@
       <div class="mstat" id="lstat"></div>
       <div class="mbtns">
         <button id="b-hint" title="Hints are free: only showing the full solution limits your stars">Hint</button>
+        <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
-        <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
       </div>
       <div class="hints" id="lhints"></div>
       <div class="learn" id="llearn"></div>
@@ -87,6 +87,7 @@
       <div class="nightsky" id="nightsky" aria-live="polite"></div>
     </div>
     <div class="term" id="term">
+      <div class="tgrip" id="tgrip" role="separator" aria-orientation="horizontal" aria-label="Terminal height. Drag, or use the up and down arrow keys; double-click to reset" tabindex="0"></div>
       <div class="nowbar" id="nowbar" hidden></div>
       <div class="tout" id="tout" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
@@ -113,25 +114,25 @@
 
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 
-<script src="js/core.js"></script>
-<script src="js/repo.js"></script>
-<script src="js/history.js"></script>
-<script src="js/inspect.js"></script>
-<script src="js/remote.js"></script>
-<script src="js/world.js"></script>
-<script src="js/gh.js"></script>
-<script src="js/levels1.js"></script>
-<script src="js/levels2.js"></script>
-<script src="js/runner.js"></script>
-<script src="js/puzzles.js"></script>
-<script src="js/content.js"></script>
-<script src="js/lessons.js"></script>
-<script src="js/graph.js"></script>
-<script src="js/modes.js"></script>
-<script src="js/app.js"></script>
-<script src="js/coach.js"></script>
-<script src="js/theory.js"></script>
-<script src="js/town-data.js"></script>
-<script src="js/town.js"></script>
+<script src="js/core.js?v=234e8dc7"></script>
+<script src="js/repo.js?v=0b758e01"></script>
+<script src="js/history.js?v=75365e68"></script>
+<script src="js/inspect.js?v=d3742f4b"></script>
+<script src="js/remote.js?v=fb28cac1"></script>
+<script src="js/world.js?v=f3fff6f4"></script>
+<script src="js/gh.js?v=eabd6e6a"></script>
+<script src="js/levels1.js?v=4acb9dad"></script>
+<script src="js/levels2.js?v=2c6fb148"></script>
+<script src="js/runner.js?v=01c6d11b"></script>
+<script src="js/puzzles.js?v=093e41e1"></script>
+<script src="js/content.js?v=90689d69"></script>
+<script src="js/lessons.js?v=6b0a2cb6"></script>
+<script src="js/graph.js?v=8b42a0cd"></script>
+<script src="js/modes.js?v=762d1de9"></script>
+<script src="js/app.js?v=64a0213b"></script>
+<script src="js/coach.js?v=3c63582e"></script>
+<script src="js/theory.js?v=64263729"></script>
+<script src="js/town-data.js?v=6277b691"></script>
+<script src="js/town.js?v=4dc1f31b"></script>
 </body>
 </html>

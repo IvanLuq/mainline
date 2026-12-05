@@ -74,7 +74,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .badge svg{flex:none}
 
 /* play layout */
-.play{display:grid;overflow:hidden;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,330px);grid-template-rows:minmax(0,1fr) minmax(220px,38%);grid-template-areas:"mission stage side" "mission term side"}
+.play{display:grid;overflow:hidden;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,330px);grid-template-rows:minmax(0,1fr) var(--termh,minmax(220px,38%));grid-template-areas:"mission stage side" "mission term side"}
 .mission{grid-area:mission;overflow:auto;padding:16px 18px 24px;border-right:1px solid var(--rule)}
 .mtitle{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .code{flex:none;min-width:38px;height:28px;padding:0 6px;border-radius:14px;display:grid;place-items:center;color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif}
@@ -122,7 +122,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .gtabs button.on{border-color:var(--ink);color:var(--ink)}
 .legendmini{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .legendmini i{display:inline-block;vertical-align:-2px;margin-right:5px}
-.lg-you{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.lg-you{width:11px;height:11px;border-radius:50% 50% 50% 0;background:var(--red);transform:rotate(-45deg);margin:0 1px 3px}
 .lg-ghost{width:20px;height:0;border-top:3px dashed #9aa3ad;vertical-align:3px!important}
 .lg-remote{width:20px;height:0;border-top:3px dotted var(--blue);vertical-align:3px!important}
 .gbox{flex:1;min-height:0;overflow:auto;position:relative}
@@ -132,15 +132,29 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ln.rm{stroke-dasharray:2 7}
 .st{cursor:pointer}
 .st.gh{opacity:.55}
-.st.sel circle:first-of-type{fill:var(--sel)}
+.st.sel .disc,.st.sel .jxo{fill:var(--sel)}
 .st.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{opacity:0}100%{opacity:1}}
-.st .ring{animation:ring 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes ring{0%{opacity:.8;transform:scale(.7)}100%{opacity:0;transform:scale(1.5)}}
-svg text.msg{font:500 13px Barlow,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-svg text.hash{font:400 13px "JetBrains Mono",monospace;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.stage{--gbg:var(--bg)}.mini{--gbg:var(--panel)}.target{--gbg:var(--surface)}
+/* the map sits on a faint grid, like a draughtsman's sheet */
+.gbox{background-image:radial-gradient(circle,light-dark(rgb(15 23 42/.10),rgb(255 255 255/.07)) 1px,transparent 1.6px);background-size:24px 24px;background-attachment:local}
+.cs{fill:none;stroke:var(--gbg);stroke-linecap:round;stroke-linejoin:round}
+.st .disc,.st .jxo{fill:#fff;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.32))}
+.st .disc.gd{fill:var(--gbg);filter:none}
+.st .jx{fill:#fff;stroke:#14161a}
+.st .halo{fill:#e4002b;opacity:0;animation:halo 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes halo{0%{opacity:.34;transform:scale(.35)}100%{opacity:0;transform:scale(1)}}
+.st .pin{filter:drop-shadow(0 2px 2px rgb(0 0 0/.35))}
+.st .pinb{animation:pinbob 2.6s ease-in-out infinite}
+@keyframes pinbob{50%{transform:translateY(-3px)}}
+.st .stem{stroke-width:2;opacity:.75}
+.pill{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.22))}
+.pill .rmb{fill:var(--gbg)}
+.pill .tagb{fill:var(--gbg);stroke:var(--ink)}
+svg text.msg{font:600 13px Barlow,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:4px}
+svg text.hash{font:400 13px "JetBrains Mono",monospace;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:4px}
 svg text.pt{font:600 13px "JetBrains Mono",monospace;text-anchor:middle}
-svg text.mp{font:600 13px "JetBrains Mono",monospace;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+svg text.mp{font:600 13px "JetBrains Mono",monospace;text-anchor:middle;paint-order:stroke;stroke:var(--gbg,var(--bg));stroke-width:3px}
 svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .target{margin-top:12px;background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:8px 10px}
 .target .note{margin:4px 0 0;font-size:13px}
@@ -607,18 +621,24 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .chstops li.on span{font-weight:600}
 
 /* ================= the now bar, above the terminal ================= */
-.nowbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;background:#171c23;border-bottom:1px solid rgb(255 255 255/.08);font:15px/1.3 Barlow,sans-serif;color:#eef1f4;min-height:52px}
+.nowbar{display:flex;align-items:center;gap:10px;padding:2px 14px 8px;background:#171c23;border-bottom:1px solid rgb(255 255 255/.07);font:15px/1.3 Barlow,sans-serif;color:#eef1f4}
 .nowbar[hidden]{display:none}
-.npin{flex:none;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgb(228 0 43/.28)}
-.nowbar.done .npin{background:var(--green);box-shadow:0 0 0 4px rgb(0 166 81/.28)}
-.nowbar .nt{flex:1;min-width:0;display:grid;gap:1px}
-.nowbar .nt small{font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa4ae}
-.nowbar .nt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.npin{flex:none;width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);margin:0 2px 3px 0}
+.nowbar.done .npin{background:var(--green)}
+.nowbar .nt{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.nowbar .nt small{flex:none;font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa4ae}
+.nowbar .nt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .nowbar .nmv{flex:none;color:#9aa4ae;font-size:14px;white-space:nowrap}
-.nowbar button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:rgb(255 255 255/.08);color:#fff;font:600 14.5px Barlow,sans-serif;transition-property:background-color,scale;transition-duration:.15s;transition-timing-function:ease-out}
-.nowbar button:hover{background:rgb(255 255 255/.15)}
-.nowbar button:active{scale:.96}
-.nowbar button:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
+/* the terminal's top edge is its handle: drag it to make the terminal taller or shorter */
+.tgrip{position:relative;flex:none;height:14px;background:#171c23;cursor:row-resize;touch-action:none}
+.tgrip::before{content:"";position:absolute;inset:-6px 0 0}
+.tgrip::after{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgb(255 255 255/.2);transition-property:background-color,width,margin-left;transition-duration:.15s;transition-timing-function:ease-out}
+.tgrip:hover::after,.tgrip.drag::after{background:rgb(255 255 255/.5);width:56px;margin-left:-28px}
+.tgrip:focus-visible{outline:none}
+.tgrip:focus-visible::after{background:#7fd4ff;width:56px;margin-left:-28px}
+.tgrip:has(+.nowbar[hidden]){border-bottom:1px solid rgb(255 255 255/.07)}
+/* the rail's buttons: Hint and Theory, then Undo and Restart */
+#mission>.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #s-play.night .nowbar .nt small{color:#aab6ff}
 
 /* ================= Night run: the map and the Files panel go dark ================= */
@@ -656,7 +676,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 @media (min-width:861px) and (max-width:1180px){.has-town .maphead .lede{display:none}.tguide{width:min(40%,440px)}.tgfig{width:31%}.tsay{margin-bottom:2%;font-size:14px;padding:8px 12px 9px}}
 @media (min-width:861px) and (max-width:1400px),(min-width:861px) and (max-height:860px){.has-town .next{max-width:272px;justify-self:end;padding:12px 14px}.has-town .next .nds{display:none}}
 @media (max-width:1180px){
-  .play{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(200px,36%) minmax(0,30%);grid-template-areas:"mission stage" "mission term" "mission side"}
+  .play{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--termh,minmax(200px,36%)) minmax(0,30%);grid-template-areas:"mission stage" "mission term" "mission side"}
   .side{border-left:0;border-top:1px solid var(--rule)}
   .me .xpbar{display:none}
   .modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -687,6 +707,8 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .stage{height:min(62vh,520px);border-bottom:1px solid var(--rule)}
   .term{height:min(56vh,440px)}
   .side{min-height:320px}
+  .tgrip{display:none}
+  .nowbar{padding-top:8px}
   .maphead{grid-template-columns:1fr}
   .primer{grid-template-columns:1fr;gap:12px}
   .lgrid,.chgrid,.chcols{grid-template-columns:1fr;gap:16px}
@@ -720,4 +742,4 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
   .nightoff{flex-wrap:wrap}.nightoff .btn{width:100%}
   .lsteps{max-width:none}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st .halo{opacity:.14}}

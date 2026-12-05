@@ -76,19 +76,24 @@ function layout(repo, opt = {}) {
   return { nodes, edges, cols: ids.length ? Math.max(...ids.map(i => gen[i])) + 1 : 0, lanes: Math.max(lanes, ids.length ? 1 : 0) };
 }
 
+/* the labels above a station: a branch is a filled tag in its line colour, HEAD on a branch is a red segment pointing
+   into it, a remote-tracking branch is dashed, a tag is a luggage label */
+const PH = 24, PR = 7;
 function pillSvg(p, x, y) {
-  const w = Math.max(30, p.text.length * 7.6 + 16) + (p.head ? 46 : 0);
-  const x0 = x - w / 2;
-  if (p.kind === 'head') return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="11" fill="${HEADC}"/><text x="${x}" y="${y + 4.5}" class="pt" fill="#fff">HEAD</text></g>` };
-  if (p.kind === 'tag') return { w, s: `<g class="pill"><path d="M${x0 + 8} ${y - 11}H${x0 + w}V${y + 11}H${x0 + 8}L${x0} ${y}Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x0 + 8}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${x + 4}" y="${y + 4.5}" class="pt" fill="var(--ink)">${esc(p.text)}</text></g>` };
-  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="var(--bg)" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${y + 4.5}" class="pt" fill="${p.color}">${esc(p.text)}</text></g>` };
-  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="${p.color}"/><path d="M${x0 + 4} ${y - 11}h38l8 11-8 11h-38a4 4 0 0 1-4-4v-14a4 4 0 0 1 4-4z" fill="${HEADC}"/><text x="${x0 + 23}" y="${y + 4.5}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 50 + (w - 50) / 2}" y="${y + 4.5}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
-  return { w, s: `<g class="pill"><rect x="${x0}" y="${y - 11}" width="${w}" height="22" rx="4" fill="${p.color}"/><text x="${x}" y="${y + 4.5}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
+  const w = Math.max(32, p.text.length * 7.6 + 18) + (p.head ? 48 : 0);
+  const x0 = x - w / 2, t = y - PH / 2, ty = y + 4.5;
+  if (p.kind === 'head') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PH / 2}" fill="${HEADC}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">HEAD</text></g>` };
+  if (p.kind === 'tag') return { w, s: `<g class="pill"><path d="M${x0 + 9} ${t}H${x0 + w - PR}a${PR} ${PR} 0 0 1 ${PR} ${PR}v${PH - 2 * PR}a${PR} ${PR} 0 0 1 -${PR} ${PR}H${x0 + 9}L${x0} ${y}Z" class="tagb" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x0 + 9}" cy="${y}" r="2.2" fill="var(--ink)"/><text x="${x + 4}" y="${ty}" class="pt" fill="var(--ink)">${esc(p.text)}</text></g>` };
+  if (p.kind === 'remote') return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" class="rmb" stroke="${p.color}" stroke-width="2" stroke-dasharray="5 3"/><text x="${x}" y="${ty}" class="pt" fill="${p.color}">${esc(p.text)}</text></g>` };
+  if (p.head) return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><path d="M${x0 + PR} ${t}h37l9 ${PH / 2}-9 ${PH / 2}h-37a${PR} ${PR} 0 0 1 -${PR} -${PR}v-${PH - 2 * PR}a${PR} ${PR} 0 0 1 ${PR} -${PR}z" fill="${HEADC}"/><text x="${x0 + 24}" y="${ty}" class="pt" fill="#fff">HEAD</text><text x="${x0 + 52 + (w - 52) / 2}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
+  return { w, s: `<g class="pill"><rect x="${x0}" y="${t}" width="${w}" height="${PH}" rx="${PR}" fill="${p.color}"/><text x="${x}" y="${ty}" class="pt" fill="#fff">${esc(p.text)}</text></g>` };
 }
+/* “you are here”: the red pin of the logo, its tip on the station */
+const PIN = 'M0 0C0 0-12.7-11.9-12.7-19.7A12.7 12.7 0 0 1 12.7-19.7C12.7-11.9 0 0 0 0Z', PIN_H = 32.4;
 
 /* drawing state lives on the svg element so redraws can animate from the previous positions */
 function draw(svg, repo, opt = {}) {
-  const mini = !!opt.mini, C = mini ? 46 : 116, R = mini ? 66 : 132, padX = mini ? 26 : 70, padY = mini ? 46 : 96;
+  const mini = !!opt.mini, C = mini ? 46 : 116, R = mini ? 66 : 150, padX = mini ? 26 : 70, padY = mini ? 46 : 124;
   const lay = layout(repo, opt);
   const box = svg.parentNode.getBoundingClientRect();
   const cw = padX * 2 + Math.max(0, lay.cols - 1) * C + (mini ? 30 : 120), ch = padY + Math.max(1, lay.lanes) * R - (mini ? 20 : 60) + (mini ? 0 : 20);
@@ -114,20 +119,28 @@ function draw(svg, repo, opt = {}) {
       const [x1, y1] = P[ed.from], [x2, y2] = P[ed.to]; let d;
       if (Math.abs(y1 - y2) < 0.5) d = `M${x1} ${y1}H${x2}`;
       else { const span = Math.min(x2 - x1, C * 0.95); d = ed.first ? `M${x1} ${y1}C${x1 + span / 2} ${y1} ${x1 + span / 2} ${y2} ${x1 + span} ${y2}H${x2}` : `M${x1} ${y1}H${x2 - span}C${x2 - span / 2} ${y1} ${x2 - span / 2} ${y2} ${x2} ${y2}`; }
-      s += `<path d="${d}" class="ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}" stroke="${ed.ghost ? GHOST : ed.color}" stroke-width="${mini ? 5 : 9}"/>`;
+      /* a casing in the background colour under each line keeps crossings and the map grid apart */
+      s += `<path d="${d}" class="cs" stroke-width="${mini ? 9 : 15}"/><path d="${d}" class="ln${ed.ghost ? ' gh' : ''}${ed.remote ? ' rm' : ''}" stroke="${ed.ghost ? GHOST : ed.color}" stroke-width="${mini ? 5 : 8}"/>`;
     }
     for (const n of lay.nodes) {
-      const [x, y] = P[n.id], r = mini ? 6 : 12;
+      const [x, y] = P[n.id], r = mini ? 6 : 11;
       const cls = 'st' + (n.ghost ? ' gh' : '') + (opt.sel === n.id ? ' sel' : '') + (fresh.has(n.id) && t < 1 && !reduce ? ' pop' : '');
       s += `<g class="${cls}" data-id="${n.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${esc(n.hash + ' ' + n.msg)}</title>`;
       if (!mini) s += `<rect x="-${C / 2 - 4}" y="-${r + 8}" width="${C - 8}" height="${r * 2 + 50}" fill="transparent"/>`;
-      s += n.merge ? `<circle r="${r + 2}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${mini ? 3 : 4.5}"/>` : `<circle r="${r}" fill="var(--bg)" stroke="${n.ghost ? GHOST : n.color}" stroke-width="${mini ? 3 : 5}"${n.ghost ? ' stroke-dasharray="4 3"' : ''}/>`;
-      if (n.head) s += `<circle r="${mini ? 3.5 : 6.5}" fill="${HEADC}" class="you"/>${mini ? '' : `<circle r="${r + 9}" fill="none" stroke="${HEADC}" stroke-width="2.5" class="ring"/>`}`;
+      const pin = n.head && !mini;
+      if (pin) s += `<circle r="24" class="halo"/>`;
+      /* a station is a white disc ringed in its line's colour; a junction (a merge) is the white interchange ring */
+      s += n.merge ? `<circle r="${r + (mini ? 4 : 6)}" class="jxo"/><circle r="${r + (mini ? 2 : 3)}" class="jx" stroke-width="${mini ? 2.5 : 3.5}"/>`
+        : `<circle r="${r}" class="disc${n.ghost ? ' gd' : ''}" stroke="${n.ghost ? GHOST : n.color}" stroke-width="${mini ? 3 : 4.5}"${n.ghost ? ' stroke-dasharray="4 3"' : ''}/>`;
+      if (n.head && mini) s += `<circle r="3.5" fill="${HEADC}" class="you"/>`;
+      if (pin) s += `<g class="pin"><g class="pinb"><path d="${PIN}" fill="${HEADC}"/><circle cy="-19.7" r="5" fill="#fff"/></g></g>`;
       if (!mini) {
         const m = n.msg.length > 14 ? n.msg.slice(0, 13) + '…' : n.msg;
         s += `<text y="${r + 24}" class="msg">${esc(m)}</text><text y="${r + 41}" class="hash">${n.hash}</text>`;
-        let py = -r - 22; const show = n.pills.slice(0, 3);
-        show.forEach((p, i) => { const extra = i === 2 && n.pills.length > 3 ? { kind: 'tag', text: '+' + (n.pills.length - 2) } : p; s += pillSvg(extra, 0, py).s; py -= 26; });
+        const top = pin ? -PIN_H - 2 : -r, show = n.pills.slice(0, 3);
+        let py = top - 11 - PH / 2;
+        if (show.length) s += `<line y1="${py + PH / 2}" y2="${top}" class="stem" stroke="${show[0].kind === 'tag' ? 'var(--ink)' : show[0].kind === 'head' || show[0].head ? HEADC : show[0].color}"/>`;
+        show.forEach((p, i) => { const extra = i === 2 && n.pills.length > 3 ? { kind: 'tag', text: '+' + (n.pills.length - 2) } : p; s += pillSvg(extra, 0, py).s; py -= PH + 5; });
       } else if (n.pills.length && opt.pills !== false) {
         const ps = n.pills.length > 3 ? n.pills.slice(0, 2).concat([{ kind: 'tag', text: '+' + (n.pills.length - 2) }]) : n.pills;
         ps.forEach((p, k) => { s += `<text y="${-r - 7 - k * 14}" class="mp" fill="${p.kind === 'tag' ? 'var(--ink)' : p.kind === 'head' ? HEADC : p.color}">${esc(p.text)}</text>`; });
