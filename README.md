@@ -41,6 +41,7 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
 - **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
+- **Watch it:** a Field guide card with a demo plays it like a short clip. The commands are typed one at a time with Git's real output, the map grows station by station and Mayor Hedley says what each step changed. It has play/pause, step back and forward, restart, a step bar, speed, and keys (Space, the arrows, Escape). It plays in a world of its own, so your game and progress are never touched. A station's lesson offers the clip of its idea, unless that clip would give away the exercise's solution. With reduced motion it waits for you and types nothing.
 - **Sandbox:** free play with a GitHub repository. Buttons make a teammate push or open a pull request.
 - **The finale:** clear every station and Mayor Hedley opens Mainline City: your totals, what you can now do on each line, a graduation ticket with your name that you can save as a picture, and where to go next, with real Git and in the game.
 - **Progress**
@@ -132,6 +133,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/coach.js` | The coach, Mayor Hedley: the plain-English explanation after each step (a snapshot of the world before and after it), the tour of the play screen, Hedley's guide (the welcome) and the "How Git works" primer. |
 | `js/finale.js` | The finale once every station is cleared: the city complete, the seven lines' outcomes, the graduation ticket (drawn on a canvas, saved as PNG) and the next steps. |
 | `js/theory.js` | Theory first: the chapter intro, each station's lesson and warm-up, the now bar above the terminal, and the night run with its night star. |
+| `js/watch.js` | Watch it: plays a Field guide card's demo step by step in its own world (map, terminal, Hedley's caption, controls), from the card and from a lesson's learn page. |
 | `assets/3d/` | The welcome's and primer's pictures, WebP with transparency, feathered at the edges. |
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |
 | `art/town/` | The town's source: `mainline-town.blend`, the scripts that rebuild it, `layout.json` (every lot's place on screen) and `BRIEF.md`. Renders go to `art/town/renders/` (not in git). |

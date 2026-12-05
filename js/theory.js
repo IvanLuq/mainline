@@ -67,12 +67,15 @@ function chapter() {
 
 function learn() {
   const d = les.d, L = LINE(d.line), ls = lessonOf(d), lv = lvOf(d.line);
+  /* the idea played as a short clip (js/watch.js), when the lesson's first card has one that keeps the exercise's secret */
+  const clip = UI.lessonClip && UI.watchButton ? UI.lessonClip(d) : null;
   les.step = 'learn';
   UI.modal(wrap(d, `${stepper(0)}
     <div class="lhead"><span class="code" style="background:${L.color}">${esc(code(d))}</span><div><span class="eyebrow">${esc(L.name)} · station ${lv.indexOf(d) + 1} of ${lv.length}</span><h3>${esc(d.title)}</h3></div></div>
     <div class="lgrid"><div class="lidea">${safe(ls.idea)}${ls.analogy ? say(`<p>${safe(ls.analogy)}</p>`, 'smile') : ''}</div>
     <div class="lside"><h4 class="eyebrow">The commands</h4><ul class="lcmds">${ls.commands.map(([c, t]) => `<li><code>${esc(unent(c))}</code><span>${safe(t)}</span></li>`).join('')}</ul>
-    ${ls.watch ? `<div class="lwatch"><h4 class="eyebrow">What to watch</h4><p>${safe(ls.watch)}</p></div>` : ''}</div></div>
+    ${ls.watch ? `<div class="lwatch"><h4 class="eyebrow">What to watch</h4><p>${safe(ls.watch)}</p></div>` : ''}
+    ${clip ? `<div class="lclip"><h4 class="eyebrow">See it happen</h4>${UI.watchButton(clip, { lesson: true })}</div>` : ''}</div></div>
     <div class="row spread"><button class="btn" data-ls="skip">${les.reopen ? 'Back to the exercise' : 'Skip to the exercise'}</button><button class="btn pri" data-ls="q0">Warm up: two quick questions</button></div>`), closed);
   focus('[data-ls=q0]');
 }
@@ -106,6 +109,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-ls]'); if (!b) return;
   const a = b.dataset.ls;
   if (a === 'learn') learn(); else if (a === 'q0') question(0); else if (a === 'q1') question(1); else if (a === 'skip' || a === 'go') UI.close();
+  /* the clip takes the lesson's place for a moment; closing it brings the lesson back */
+  else if (a === 'watch' && UI.watch) UI.watch(b.dataset.clip, { back: learn, backLabel: 'Back to the lesson' });
 });
 document.addEventListener('keydown', e => {
   if (!active() || typeof les.step !== 'number' || e.metaKey || e.ctrlKey || e.altKey) return;
