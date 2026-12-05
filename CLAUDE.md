@@ -23,7 +23,7 @@ Read README.md first: features, file map, mechanics, level format.
 - Stations open one at a time along their line (`UI.locked` in `modes.js`); `UI.start` refuses a locked station and shows `UI.lockedNote`. Anything that boards a station goes through `UI.start`, so the rule holds everywhere.
 - Messages should match real Git and gh output where possible. Lines added by the game itself start with `(Mainline: …)`.
 - Theory comes before practice (`js/theory.js`). A line's first station opens with its chapter (`ML.CHAPTERS`), and every station's first boarding with its lesson and two-question warm-up (`ML.LESSONS` in `js/lessons.js`); the Theory button reopens it. A new level needs its lesson, or `npm test` fails. Lessons teach the idea and the key command; they never give away the exercise's full solution.
-- The night run replays a cleared station with the map, the Files panel, hints and the coach's explanations off; clearing it within par sets `done[id].night`, the bonus star. Anything that rewrites `done[id]` keeps `night`.
+- The night run replays a cleared station with the map, the Files panel, hints and the coach's explanations off; clearing it within par sets `done[id].night`, the bonus star. Anything that rewrites `done[id]` keeps `night`. Starting it keeps the run the player had (`S.dayRun`, saved with the session as `sess.day`), and Leave the night run replays it back.
 - `js/coach.js` explains each step by comparing a snapshot of the world before and after it (`UI.snap`, `UI.explainStep`). It only reads the world. A new kind of change gets its sentence there, checked against every level with the solutions played through the interface.
 
 ## Design rules

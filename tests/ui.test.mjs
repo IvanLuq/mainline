@@ -75,8 +75,9 @@ console.log(`${lock.ok ? 'PASS' : 'FAIL'}  locked stations    offer ${lock.offer
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
 /* 3b. theory first: a fresh player boarding S1 gets the Snapshots chapter intro, the lesson and its two-question warm-up,
-   then the exercise with the now bar. Then the night run: the map goes dark, hints are refused, and clearing it within
-   par gives the night star and turns the lights back on. */
+   then the exercise with the now bar, which offers the next station once it is cleared. Then the night run: the map goes
+   dark, leaving it gives back the cleared run, hints are refused, and clearing it within par gives the night star and
+   turns the lights back on. */
 const th = await evaluate(`
   const UI = ML.UI, L = id => ML.LEVELS.find(l => l.id === id), q = s => document.querySelector(s); UI.close();
   UI.S.profile.seen = Object.assign(UI.S.profile.seen || {}, { tour: 1, welcome: 1 });
@@ -89,21 +90,30 @@ const th = await evaluate(`
   const closed = q('#modal').hidden, now = !q('#nowbar').hidden && /Goal 1 of/.test(q('#nowbar').textContent);
   for (const st of L('init').solution) { UI.close(); UI.exec(st); }
   UI.close();
-  const dark = UI.nightRun(L('init')) !== false && q('#s-play').classList.contains('night') && getComputedStyle(q('#gbox')).visibility === 'hidden';
+  const nextId = ML.LEVELS[L('init').index + 1].id, dayN = UI.S.history.length;
+  const cont = !!q('#nowbar .ncont') && q('#nowbar .ncont').dataset.go === nextId;
+  const dark = UI.nightRun(L('init')) !== false && q('#s-play').classList.contains('night') && getComputedStyle(q('#gbox')).visibility === 'hidden' && !q('#b-day').hidden && !q('#nowbar .ncont');
+  q('#b-day').click();
+  const back = !q('#s-play').classList.contains('night') && UI.S.history.length === dayN && UI.S.completed && q('#b-day').hidden;
+  UI.nightRun(L('init'));
   UI.exec('hint'); const nohint = /No hints on a night run/.test(q('#tout').textContent);
   for (const st of L('init').solution) UI.exec(st);
   const star = !!(UI.S.profile.done.init && UI.S.profile.done.init.night) && !q('#s-play').classList.contains('night');
-  return { ok: chap && learn && right && closed && now && dark && nohint && star, chap, learn, right, closed, now, dark, nohint, star };`);
+  UI.close(); q('#nowbar .ncont').click(); const next = UI.S.level.id === nextId;
+  return { ok: chap && learn && right && closed && now && cont && dark && back && nohint && star && next, chap, learn, right, closed, now, cont, dark, back, nohint, star, next };`);
 console.log(`${th.ok ? 'PASS' : 'FAIL'}  theory and night   ${Object.entries(th).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ')}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
-/* 3c. a reload brings back the station you were on with its now bar and Theory button, a night run stays dark, and the
-   terminal keeps the height you dragged it to */
+/* 3c. a reload brings back the station you were on with its now bar and Theory button, a night run stays dark and still
+   keeps the run from before it, and the terminal keeps the height you dragged it to */
 const ticks = o => Object.entries(o).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ');
 await evaluate(`const UI = ML.UI, P = UI.S.profile; UI.close(); P.seen = { tour: 1, welcome: 1 }; P.done.init = { stars: 3, cmds: 2, t: 0 }; P.lessons = { init: 1, identity: 1 };
-  UI.nightRun(ML.LEVELS.find(l => l.id === 'init')); UI.termHeight(300); UI.save(); setTimeout(() => location.reload(), 50); return 1`); await sleep(2000);
+  const init = ML.LEVELS.find(l => l.id === 'init'); UI.start(init, 'level'); for (const st of init.solution) UI.exec(st); UI.close();
+  UI.nightRun(init); UI.termHeight(300); UI.save(); setTimeout(() => location.reload(), 50); return 1`); await sleep(2000);
 const r1 = await evaluate(`const q = s => document.querySelector(s); const night = q('#s-play').classList.contains('night'), now = !q('#nowbar').hidden && /Night run/.test(q('#nowbar').textContent), h = Math.round(q('#term').getBoundingClientRect().height);
-  ML.UI.start(ML.LEVELS.find(l => l.id === 'identity'), 'level'); ML.UI.save(); setTimeout(() => location.reload(), 50); return { night, now, height: Math.abs(h - 300) <= 2 };`); await sleep(2000);
+  const n = ML.LEVELS.find(l => l.id === 'init').solution.length; q('#b-day').click();
+  const kept = !q('#s-play').classList.contains('night') && ML.UI.S.history.length === n && ML.UI.S.completed;
+  ML.UI.start(ML.LEVELS.find(l => l.id === 'identity'), 'level'); ML.UI.save(); setTimeout(() => location.reload(), 50); return { night, now, kept, height: Math.abs(h - 300) <= 2 };`); await sleep(2000);
 const r2 = await evaluate(`const q = s => document.querySelector(s); return { day: !q('#s-play').classList.contains('night'), now2: !q('#nowbar').hidden && /Goal 1 of/.test(q('#nowbar').textContent), theory: !q('#b-theory').hidden, station: ML.UI.S.level.id === 'identity' };`);
 const rl = Object.assign({}, r1, r2); rl.ok = Object.values(rl).every(Boolean);
 console.log(`${rl.ok ? 'PASS' : 'FAIL'}  reload restores   ${ticks(rl)}`);

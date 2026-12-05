@@ -643,6 +643,9 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .tgrip:has(+.nowbar[hidden]){border-bottom:1px solid rgb(255 255 255/.07)}
 /* the rail's buttons: Hint and Theory, then Undo and Restart */
 #mission>.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#b-day{grid-column:1/-1}
+.nowbar .ncont{flex:none;min-height:40px;margin-left:4px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.nowbar:has(.ncont){padding-top:6px}
 #s-play.night .nowbar .nt small{color:#aab6ff}
 
 /* ================= Night run: the map and the Files panel go dark ================= */

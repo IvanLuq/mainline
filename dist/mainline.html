@@ -666,6 +666,9 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .tgrip:has(+.nowbar[hidden]){border-bottom:1px solid rgb(255 255 255/.07)}
 /* the rail's buttons: Hint and Theory, then Undo and Restart */
 #mission>.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#b-day{grid-column:1/-1}
+.nowbar .ncont{flex:none;min-height:40px;margin-left:4px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.nowbar:has(.ncont){padding-top:6px}
 #s-play.night .nowbar .nt small{color:#aab6ff}
 
 /* ================= Night run: the map and the Files panel go dark ================= */
@@ -823,6 +826,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
         <button id="b-theory" hidden title="The idea behind this station, and its warm-up">Theory</button>
         <button id="b-undo" title="Rewind the last command">Undo</button>
         <button id="b-reset">Restart</button>
+        <button id="b-day" hidden title="Turn the lights back on and get back the run you had before the night run">Leave the night run</button>
       </div>
       <div class="hints" id="lhints"></div>
       <div class="learn" id="llearn"></div>
@@ -7707,9 +7711,21 @@ UI.renderNow = function () {
   const tag = S.night ? 'Night run · ' : '';
   bar.hidden = false;
   bar.classList.toggle('done', !!done);
+  /* once it is cleared, the way on stays here after the clear ticket is closed */
+  const nx = S.kind === 'level' ? ML.LEVELS[d.index + 1] : null, arrow = ' <span aria-hidden="true">→</span>';
+  const cont = !S.completed || S.night ? ''
+    : S.kind === 'yard' ? `<button class="btn red ncont" data-go="yard">Next puzzle${arrow}</button>`
+    : S.kind !== 'level' ? ''
+    : nx ? `<button class="btn red ncont" data-go="${esc(nx.id)}" title="Next: ${esc(nx.title)}">Next station${arrow}</button>`
+    : `<button class="btn red ncont" data-go="map">Network map${arrow}</button>`;
   bar.innerHTML = `<i class="npin" aria-hidden="true"></i><span class="nt"><small>${tag}${done ? 'Station clear' : `Goal ${k + 1} of ${m}`}</small><span>${done ? 'Every goal is met.' : esc(d.goals[Math.max(0, k)][0])}</span></span>`
-    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>`;
+    + `<span class="nmv" title="Moves so far, and par for three stars">${n} move${n === 1 ? '' : 's'} · par ${par}</span>${cont}`;
 };
+document.addEventListener('click', e => {
+  const b = e.target.closest('#nowbar [data-go]'); if (!b) return;
+  const go = b.dataset.go;
+  if (go === 'yard') UI.newPuzzle(); else if (go === 'map') UI.show('map'); else UI.start(UI.levelById(go), 'level');
+});
 const after0 = UI.afterChange;
 UI.afterChange = function () { const r = after0.apply(this, arguments); UI.renderNow(); return r; };
 document.addEventListener('click', e => { if (e.target.closest('#b-theory')) UI.lesson(S.level, { reopen: true }); });
@@ -7723,15 +7739,36 @@ UI.nightOffer = function (d) {
   const done = S.profile.done[d.id];
   if (!done || S.kind !== 'level') return '';
   if (done.night) return `<div class="nightoff got">${nightStar(true)}<span><b>Night star earned.</b> You have cleared this station from memory.</span></div>`;
-  return `<div class="nightoff">${MOON}<span><b>Bonus: the night run.</b> Clear it again from memory, with no map, no Files panel and no hints, in ${mv(UI.parOf(d))} or fewer. It earns a night star and ${NIGHT_XP(d)} xp.</span><button class="btn" data-night="${d.id}">Try the night run</button></div>`;
+  return `<div class="nightoff">${MOON}<span><b>Bonus star: replay it from memory.</b> The night run starts this station again with no map, no Files panel and no hints. Clear it in ${mv(UI.parOf(d))} or fewer for a night star and ${NIGHT_XP(d)} xp. The run you just finished is kept: leave the night run to get it back.</span><button class="btn" data-night="${d.id}">Replay from memory</button></div>`;
 };
-UI.nightRun = function (d) { S.nightNext = true; UI.close(); return UI.start(d, 'level'); };
-document.addEventListener('click', e => { const b = e.target.closest('[data-night]'); if (b) UI.nightRun(UI.levelById(b.dataset.night)); });
+/* The night run starts the station again, so it keeps the run the player had (S.dayRun, saved with the session):
+   leaving the night run brings that run back, with the lights on. */
+const runOf = () => ({ history: S.history.slice(), times: S.times.slice(), now: S.w.fakeNow, hints: S.hints, sol: S.sol, completed: S.completed });
+UI.nightRun = function (d) {
+  const keep = S.night ? S.dayRun : S.kind === 'level' && S.w && S.level && S.level.id === d.id && S.history.length ? runOf() : null;
+  S.nightNext = true; UI.close();
+  const r = UI.start(d, 'level');
+  if (r !== false) { S.dayRun = keep; sky(); UI.save(); }
+  return r;
+};
+UI.leaveNight = function () {
+  if (!S.night || S.kind !== 'level') return;
+  const back = S.dayRun, r = UI.start(S.level, 'level', back ? Object.assign({}, back) : undefined);
+  if (r !== false) UI.print([[['c-say', back ? '(Mainline: Lights on. This is your run from before the night run.)' : '(Mainline: Lights on. The station starts again with the map and hints.)']]]);
+  return r;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-night]'); if (b) UI.nightRun(UI.levelById(b.dataset.night));
+  if (e.target.closest('#b-day')) UI.leaveNight();
+});
+const snap0 = UI.snapshot;
+UI.snapshot = function () { const d = snap0.apply(this, arguments); if (d && d.sess && S.night && S.dayRun) d.sess.day = S.dayRun; return d; };
 
 const sky = () => {
   const box = $('#nightsky'), on = !!S.night;
   $('#s-play').classList.toggle('night', on);
-  if (box) box.innerHTML = on ? `<div class="nsbox">${MOON}<b>Night run</b><p>The map and the Files panel are dark tonight, and there are no hints. Picture the lines in your head, and ask Git instead: <code>git status</code>, <code>git log --oneline --graph --all</code>. Looking is free.</p><p class="par">Clear every goal in ${mv(UI.parOf(S.level))} or fewer for the night star.</p></div>` : '';
+  const lv = $('#b-day'); if (lv) lv.hidden = !on;
+  if (box) box.innerHTML = on ? `<div class="nsbox">${MOON}<b>Night run</b><p>The map and the Files panel are dark tonight, and there are no hints. Picture the lines in your head, and ask Git instead: <code>git status</code>, <code>git log --oneline --graph --all</code>. Looking is free.</p><p class="par">Clear every goal in ${mv(UI.parOf(S.level))} or fewer for the night star.</p>${S.dayRun ? '<p>Your earlier run is kept: leave the night run to get it back.</p>' : ''}</div>` : '';
 };
 const nightFor = (def, kind, restore) => kind === 'level' && !!S.profile.done[def.id] && (restore ? !!restore.night : !!S.nightNext);
 /* after a station is boarded: the night sky, the Theory button, the lesson the first time, the now bar */
@@ -7749,11 +7786,12 @@ UI.start = function (def, kind, restore) {
   S.nightNext = false;
   const r = start1.apply(this, arguments);
   if (r === false) { S.night = was; return r; }
+  if (!S.night) S.dayRun = null; else if (restore) S.dayRun = restore.day || null;
   boarded(def, kind, restore);
   return r;
 };
 /* the game brings back the station you were on before this file loads: catch up with it */
-if (UI.restored && S.level && S.w) { S.night = nightFor(S.level, S.kind, UI.restored); boarded(S.level, S.kind, UI.restored); }
+if (UI.restored && S.level && S.w) { S.night = nightFor(S.level, S.kind, UI.restored); S.dayRun = S.night ? UI.restored.day || null : null; boarded(S.level, S.kind, UI.restored); }
 const restart0 = UI.restart;
 UI.restart = function () { S.nightNext = !!S.night; return restart0.apply(this, arguments); };
 const hint0 = UI.nextHint, sol0 = UI.showSolution;

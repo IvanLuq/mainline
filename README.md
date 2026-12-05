@@ -26,9 +26,9 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
 - **Theory first, then practice**
   - The first station of each line opens with its chapter: what this part of Git is for, a 3D picture of it, what you will be able to do, and the stations ahead.
   - Every station starts with a short lesson (the idea, a metro picture of it, its commands, what to watch on screen) and a two-question warm-up with instant feedback, then the exercise. The Theory button opens it again at any time.
-  - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par.
+  - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par. Once the station is clear it offers the next one, so you can close the clear ticket, look at what you built, and go on from there.
 - **A play screen you can arrange:** drag the terminal's top edge to make it taller or shorter (the arrow keys work on it too, and a double-click resets it). The game remembers the height.
-- **Night run, the bonus star:** a cleared station can be run again from memory. The map and the Files panel go dark and there are no hints: you look around with `git status` and `git log`, as on a real terminal. Clear it within par for a night star and extra xp.
+- **Night run, the bonus star:** a cleared station can be replayed from memory. It starts the station again, but the run you finished is kept: **Leave the night run** brings it back. The map and the Files panel go dark and there are no hints: you look around with `git status` and `git log`, as on a real terminal. Clear it within par for a night star and extra xp.
 - **A coach for newcomers**
   - A welcome on the first visit and a one-minute "How Git works" primer, illustrated with 3D dioramas rendered in Blender.
   - A four-stop tour of the play screen the first time you board a station.
