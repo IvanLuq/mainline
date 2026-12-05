@@ -177,16 +177,20 @@ UI.newPuzzle = function (ops) {
 $('#s-yard').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ops) UI.newPuzzle(+b.dataset.ops); if (b.hasAttribute('data-resume')) UI.show('play'); });
 
 /* ================= rapid fire ================= */
-const Q = UI.Q = { phase: 'menu', line: 'all', tier: 0, mode: 'sprint', pool: [], cur: null, score: 0, streak: 0, best: 0, right: 0, answered: 0, wrong: [], left: 60000, lock: false, picked: null, typed: '', ok: null, xp: 0, newBest: false };
+const Q = UI.Q = { phase: 'menu', line: 'mine', tier: 0, mode: 'sprint', pool: [], cur: null, score: 0, streak: 0, best: 0, right: 0, answered: 0, wrong: [], left: 60000, lock: false, picked: null, typed: '', ok: null, xp: 0, newBest: false };
 const TIERS = [[0, 'Mixed'], [1, 'Basics'], [2, 'Working knowledge'], [3, 'Expert']];
 const mult = () => Q.streak >= 10 ? 4 : Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1;
 const norm = s => String(s).trim().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/'/g, '"').replace(/\s+/g, ' ').replace(/[.;]$/, '').toLowerCase();
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* question text may mark commands with <code>: that tag alone is let through, everything else stays escaped */
 const qtext = t => esc(t).replace(/&lt;(\/?)code&gt;/g, '<$1code>');
+/* "Lines you've ridden": the lines with a station cleared, or the first line before any; the default, so the questions are
+   about what the player has met */
+const ridden = () => { const P = S().profile, ids = ML.LINES.filter(L => lvOf(L.id).some(l => P.done[l.id])).map(L => L.id); return ids.length ? ids : [ML.LINES[0].id]; };
 function quizPool() {
-  let p = BL().quiz.filter(q => (Q.line === 'all' || q.line === Q.line) && (!Q.tier || q.tier === Q.tier));
-  if (p.length < 5) p = BL().quiz.filter(q => Q.line === 'all' || q.line === Q.line);
+  const mine = Q.line === 'mine' ? ridden() : null, inTopic = q => Q.line === 'all' || (mine ? mine.includes(q.line) : q.line === Q.line);
+  let p = BL().quiz.filter(q => inTopic(q) && (!Q.tier || q.tier === Q.tier));
+  if (p.length < 5) p = BL().quiz.filter(inTopic);
   return p;
 }
 function quizStart() {
@@ -226,7 +230,7 @@ UI.renderQuiz = function () {
     const n = quizPool().length, acc = P.quiz.answered ? Math.round(P.quiz.right / P.quiz.answered * 100) + '%' : '–';
     box.innerHTML = `<div class="qwrap"><div class="qtop"><div><h2>Rapid fire</h2><p class="lede" style="max-width:52ch">Sixty seconds on the clock. Answer right three, six and ten times in a row to raise the multiplier to ×2, ×3 and ×4. Typed commands score more than picks.</p></div>
       <div class="qstats"><span><b>${P.quiz.best || 0}</b>best score</span><span><b>${P.quiz.streakBest || 0}</b>best streak</span><span><b>${acc}</b>accuracy</span></div></div>
-      <div class="qsetup"><h3 class="eyebrow">Topic</h3><div class="opts" data-k="line"><button data-v="all" class="${Q.line === 'all' ? 'on' : ''}">Everything</button>${ML.LINES.map(L => `<button data-v="${L.id}" class="${Q.line === L.id ? 'on' : ''}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${L.color};margin-right:6px"></span>${esc(L.name)}</button>`).join('')}</div>
+      <div class="qsetup"><h3 class="eyebrow">Topic</h3><div class="opts" data-k="line"><button data-v="mine" class="${Q.line === 'mine' ? 'on' : ''}" title="${esc(ridden().map(id => LINE(id).name).join(', '))}">Lines you’ve ridden</button><button data-v="all" class="${Q.line === 'all' ? 'on' : ''}">Everything</button>${ML.LINES.map(L => `<button data-v="${L.id}" class="${Q.line === L.id ? 'on' : ''}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${L.color};margin-right:6px"></span>${esc(L.name)}</button>`).join('')}</div>
       <h3 class="eyebrow">Level</h3><div class="opts" data-k="tier">${TIERS.map(([v, t]) => `<button data-v="${v}" class="${Q.tier === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       <h3 class="eyebrow">Mode</h3><div class="opts" data-k="mode"><button data-v="sprint" class="${Q.mode === 'sprint' ? 'on' : ''}">60-second sprint</button><button data-v="practice" class="${Q.mode === 'practice' ? 'on' : ''}">Practice: 12 questions, no clock</button></div>
       <p class="qgo"><button class="go" data-q="start">Start the clock</button><span>${n} questions in this set. Keys 1 to 4 pick an answer, Enter moves on.</span></p></div></div>`;
