@@ -4,13 +4,11 @@ Mainline is a browser game that teaches Git as a metro network: commits are stat
 
 You make the character in 3D and render a set of poses and head portraits. The game shows them as flat pictures (transparent WebP) next to speech bubbles. No 3D library runs in the page.
 
-Build it with the vibia-video-kit plugin's 3d-modeling skill, in the live Blender, so Ivan can watch in Myrta's Blender tab. Work in steps he can follow: blockout (proportions from primitives), then shapes (head, cap, coat, hands, props), then materials and light, then the rig and the poses, then the renders. Frame what you are working on in the viewport as you go.
-
-**Blender is busy until I tell you.** Other sessions are using the live Blender (the promo video, then the town). Until a message from the Myrta session "mainline readiness check" says Blender is free for you, do not connect to Blender or open a file in it. Read, plan and write your scripts meanwhile.
+Build it in Blender, in steps: blockout (proportions from primitives), then shapes (head, cap, coat, hands, props), then materials and light, then the rig and the poses, then the renders.
 
 ## Style
 
-Use the same toy-diorama language as the six dioramas in ~/GitLearn/art/3d. Look at their renders in ~/GitLearn/assets/3d/*.webp. Reuse what fits from art/3d/parts/common.py and parts/s4_light.py: the palette materials, the studio light and its exposure, the shadow catcher. Copy what you reuse into this folder; never change anything in art/3d.
+Use the same toy-diorama language as the six dioramas in art/3d. Look at their renders in assets/3d/*.webp. Reuse what fits from art/3d/parts/common.py and parts/s4_light.py: the palette materials, the studio light and its exposure, the shadow catcher. Copy what you reuse into this folder; never change anything in art/3d.
 
 - Matte, soft, rounded shapes, like a vinyl toy. Bevel everything and avoid sharp creases. Strong, simple silhouettes that still read at 40 px (the smallest head portrait) and at 260 px (a full figure).
 - Palette: main-line blue #0057b8, signal red #e4002b, green #00a651, ink #14161a, white #ffffff, light grey #eceef1, slate #5b6670, plus a warm brass/gold for the chain and buttons, and one warm, medium skin tone with soft rosy cheeks.
@@ -27,7 +25,7 @@ A friendly, slightly round mayor who is also the network's stationmaster. Chibi 
   - A small nose and rosy cheek discs.
   - The mouth is a separate shape per expression: smile, big open smile, small "o", sheepish wavy line.
   - Neat grey-white hair: sideburns and a little tuft at the back, under the cap. No moustache, no beard, no glasses.
-- **Cap:** a peaked stationmaster's cap in main-line blue #0057b8, with a red #e4002b band and a short, rounded peak in ink. On the front is a small badge in the game's logo (~/GitLearn/assets/logo/mainline.svg): a red map pin holding a white line that branches, its two stops drawn as white rings, all as geometry with no letters, set in a thin brass rim. The cap is the character's silhouette, so keep it chunky.
+- **Cap:** a peaked stationmaster's cap in main-line blue #0057b8, with a red #e4002b band and a short, rounded peak in ink. On the front is a small badge in the game's logo (assets/logo/mainline.svg): a red map pin holding a white line that branches, its two stops drawn as white rings, all as geometry with no letters, set in a thin brass rim. The cap is the character's silhouette, so keep it chunky.
 - **Coat:** a long, rounded coat in main-line blue, with a white shirt collar showing at the neck and two rows of three brass buttons.
 - **Chain of office:** a brass chain draped over the shoulders, with a round brass medallion carrying a big red dot (the HEAD marker, "you are here"). It is the mayor's signature: make it read clearly. (The pin shape is the cap badge, so the medallion stays round.)
 - **Lower body:** dark slate trousers, round ink shoes, and white cartoon gloves (mittens with a thumb, plus a pointing variant with the index finger out).
@@ -36,7 +34,7 @@ A friendly, slightly round mayor who is also the network's stationmaster. Chibi 
   - A rolled-out map: a sheet with three coloured lines and white station dots, no text.
   - Big ceremonial scissors with brass handles, and a short red ribbon.
 
-Rig it simply, so it can be posed: an armature with automatic weights, or the parts parented to bones. Use whatever the skill does best; the poses are all that matters.
+Rig it simply, so it can be posed: an armature with automatic weights, or the parts parented to bones. Use whatever works best; the poses are all that matters.
 
 ## Poses: full figure
 
@@ -74,13 +72,13 @@ The poses, one file each:
 ## Render
 
 - Cycles at the dioramas' quality, with the same exposure and colour management, transparent film, PNG RGBA.
-- Write the renders to `~/GitLearn/art/mayor/renders/`, with exactly the file names above.
+- Write the renders to `art/mayor/renders/`, with exactly the file names above.
 - Make a check sheet for yourself: every picture over white and over #0f1419, side by side. Look at it, and fix anything that sinks into the slate or shows an edge.
 
-## Deliverables (write only inside ~/GitLearn/art/mayor)
+## Deliverables (write only inside art/mayor)
 
 - `mayor.blend` (saved), and the scripts that rebuild it from scratch in steps (`build.py` plus `parts/…`, like art/3d). The renders aren't kept in git.
 - `renders/` with the 7 full figures and 4 heads.
 - A short `NOTES.md`: the measurements, the camera settings, and how to add a new pose later.
 
-Don't commit anything. When you finish, report the paths and anything you changed from this brief, and why.
+When you finish, list the paths and anything you changed from this brief, and why.

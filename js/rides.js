@@ -1,7 +1,8 @@
 /* Mainline: the one-minute rides. Seven short videos, one per line, narrated by Mayor Hedley: assets/video/<line>.mp4,
-   with its captions (<line>.vtt) and a poster (<line>.jpg), made in Remotion (~/videos/mainline-explainers). They open from
-   a line's chapter intro (js/theory.js) and from the Field guide's Videos tab. UI only, and optional: a video that cannot
-   load (the single-file build carries none) says where to watch it, and everything else works without them. */
+   with its captions (<line>.vtt) and a poster (<line>.jpg), made in Remotion in a separate project (not in this repository).
+   Hedley's voice is made with ElevenLabs, credited in the player and the Videos tab. They open from a line's chapter intro
+   (js/theory.js) and from the Field guide's Videos tab. UI only, and optional: a video that cannot load (the single-file
+   build carries none) says where to watch it, and everything else works without them. */
 {
 const ML = window.ML, UI = ML.UI, $ = UI.$, esc = UI.esc;
 const LINE = id => ML.LINES.find(l => l.id === id);
@@ -42,7 +43,7 @@ UI.ride = function (line, opt = {}) {
     <div class="rend" hidden><p><b>That was the ${esc(L.name)} line.</b>${board ? ` Its next station is ${esc(board.title)}.` : ''}</p><div class="row"><button type="button" class="btn" data-ride="again">Watch again</button>${board ? `<button type="button" class="btn red" data-ride="board" data-id="${esc(board.id)}">Board ${esc(board.title)}</button>` : ''}</div></div>
     <div class="rfail" hidden><p><b>This copy of the game has no videos.</b> They play on Mainline's website, or when you open the game from its full folder.</p></div></div>
     ${cues.length ? `<details class="rtrans"><summary>Read what Hedley says</summary>${transcript(cues)}</details>` : ''}
-    <p class="note">${cues.length ? 'Captions are on; the player’s own buttons switch them off, go full screen or change the speed.' : 'The player’s own buttons go full screen or change the speed.'}</p></div>`, () => { const v = $('#mbox video'); if (v) v.pause(); if (opt.back) opt.back(); });
+    <p class="note">${cues.length ? 'Captions are on; the player’s own buttons switch them off, go full screen or change the speed.' : 'The player’s own buttons go full screen or change the speed.'} Hedley’s voice was made with ElevenLabs.</p></div>`, () => { const v = $('#mbox video'); if (v) v.pause(); if (opt.back) opt.back(); });
   const box = $('#mbox'), v = box.querySelector('video'), fail = () => { v.hidden = true; box.querySelector('.rfail').hidden = false; };
   v.querySelector('source').addEventListener('error', fail); v.addEventListener('error', fail);
   /* the captions come from js/ride-captions.js (a browser will not load a .vtt file from file://) */
@@ -58,7 +59,7 @@ UI.ride = function (line, opt = {}) {
 /* the Field guide's Videos tab: the seven rides, in line order */
 UI.renderRides = function (el, q = '') {
   const list = ML.LINES.filter(L => RIDES[L.id] && (!q || `${L.name} ${strip(ML.CHAPTERS && ML.CHAPTERS[L.id] && ML.CHAPTERS[L.id].idea)}`.toLowerCase().includes(q)));
-  el.innerHTML = list.length ? `<p class="lede" style="margin:0 0 14px">One video for each line of the network, about a minute each, narrated by Mayor Hedley: the idea, the commands, and what they do to the map.</p>
+  el.innerHTML = list.length ? `<p class="lede" style="margin:0 0 14px">One video for each line of the network, about a minute each, narrated by Mayor Hedley: the idea, the commands, and what they do to the map. Hedley’s voice was made with ElevenLabs.</p>
     <div class="rides">${list.map(L => { const ch = ML.CHAPTERS && ML.CHAPTERS[L.id], idea = ch ? strip(ch.idea).split(/(?<=[.!?])\s/)[0] : ''; return `<button type="button" class="rcard" data-ride="${L.id}" style="--lc:${L.color}"><span class="rpic"><img src="${RIDES[L.id]}" alt="" decoding="async" loading="lazy" onerror="this.remove()"><span class="rplay">${PLAY}</span></span><span class="rtxt"><span class="eyebrow"><i class="ldot"></i>Line ${ML.LINES.indexOf(L) + 1}${watched(L.id) ? `<span class="rseen">${TICK}Watched</span>` : ''}</span><b>${esc(L.name)}</b><small>${esc(idea)}</small></span></button>`; }).join('')}</div>`
     : '<p>No video matches. Try another word, or clear the search.</p>';
 };

@@ -1,15 +1,15 @@
 # More 3D for Mainline: new dioramas, animated loops, badge medals
 
-You built the dioramas in this folder (`BRIEF.md`, `mainline-dioramas.blend`, `build.py` and `parts/`). This brief adds three sets of work, with the same kit, palette, studio light, exposure and colour management. Work in the live Blender so Ivan can watch it in Myrta's Blender tab. Build in steps he can follow (blockout, then shapes, then materials and light), and frame what you're working on in the viewport.
+You built the dioramas in this folder (`BRIEF.md`, `mainline-dioramas.blend`, `build.py` and `parts/`). This brief adds three sets of work, with the same kit, palette, studio light, exposure and colour management. Build in steps (blockout, then shapes, then materials and light).
 
-Do them in this order: A, then B, then C. Each set is useful on its own, so finish and report a set before starting the next.
+Do them in this order: A, then B, then C. Each set is useful on its own, so finish a set before starting the next.
 
 Rules for everything below (as in `BRIEF.md`):
 - Transparent background, no text, letters, numbers or logos anywhere.
 - Every picture must read on white `#ffffff` and on slate `#0f1419`.
 - Line colours: main/basics `#0057b8`, branches `#00a651`, rewrite `#8e3fa8`, undo `#f39200`, pro `#7a5c3e`, remote `#00a0b0`, GitHub `#e4007c`. Red `#e4002b` is HEAD (the pin), and nothing else is red.
 
-Add the new scenes to `mainline-dioramas.blend` (one scene per picture, its own camera), and extend `build.py` and `parts/` so they rebuild from nothing. Write renders only under `art/3d/renders/` (not kept in git). Don't commit anything.
+Add the new scenes to `mainline-dioramas.blend` (one scene per picture, its own camera), and extend `build.py` and `parts/` so they rebuild from nothing. Write renders only under `art/3d/renders/` (not kept in git).
 
 ## A. Ten new concept dioramas (stills)
 
@@ -68,6 +68,6 @@ The game has 14 badges. Make one round enamel medal for each: a coin with a rais
 
 Also render one **locked** medal, `art/3d/renders/badges/locked.png`: the same coin in flat pale grey with a small padlock symbol.
 
-## When you finish each set
+## When a set is finished
 
-Report back to the Myrta session "mainline readiness check" (machine macbook-pro-3, pane %64) with the file paths, anything you changed from this brief and why, and a check sheet path showing the set on white and on slate.
+List the file paths and anything changed from this brief and why, and make a check sheet showing the set on white and on slate.

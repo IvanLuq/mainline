@@ -2,13 +2,11 @@
 
 Mainline is a browser game that teaches Git as a metro network (commits are stations, branches are lines, the red pin is HEAD, "you are here"). Its home screen gets a 3D town that is built as the player advances: an empty town with its metro lines at the start, and one new building for every station (level) cleared. The game assembles the town in the page from pictures you render here, so the pictures must line up exactly. No 3D library runs in the page.
 
-Build it with the vibia-video-kit plugin's 3d-modeling skill, in the live Blender, so Ivan can watch in Myrta's Blender tab: blockout first (plinth, districts, tracks, lots), then the shapes (the building kit), then materials and light, then the renders. Frame what you are working on in the viewport as you go.
-
-**Blender is busy until I tell you.** Another session (the promo video) is using the live Blender right now. Until a message from the Myrta session "mainline readiness check" says Blender is free, do not connect to Blender or open a file in it: read, plan and write your scripts meanwhile.
+Build it in Blender, in steps: blockout first (plinth, districts, tracks, lots), then the shapes (the building kit), then materials and light, then the renders.
 
 ## Style
 
-The same toy-diorama language as the six dioramas in ~/GitLearn/art/3d (look at its renders, and reuse what fits from parts/common.py and parts/s4_light.py: measures, the kit of stations, crates, flags and the HEAD pin, the palette materials, the studio light and its exposure, the shadow catcher). Copy what you reuse into this folder; never change anything in art/3d.
+The same toy-diorama language as the six dioramas in art/3d (look at its renders, and reuse what fits from parts/common.py and parts/s4_light.py: measures, the kit of stations, crates, flags and the HEAD pin, the palette materials, the studio light and its exposure, the shadow catcher). Copy what you reuse into this folder; never change anything in art/3d.
 
 - Matte, rounded, chunky shapes that read at small size: each building shows at about 60 to 120 px wide on a laptop screen. Strong silhouettes, no fine detail that turns to noise.
 - Bodies in the neutral whites and greys (#eceef1, #d6dadf, #5b6670); each building's accent (roof, awnings, window frames) in its line's colour, so a district reads as its line at a glance.
@@ -95,7 +93,7 @@ Every building is different (footprint, height, roof, details); a parametric kit
 
 The dioramas' angle (35° up, 30° to the right of front, 85 mm), framed so the whole plinth fits a 2400×1500 frame with a margin. Leave the top-left corner of the frame empty (about 40% of the width and 25% of the height): the page puts its title there.
 
-## What to render (all 2400×1500 PNG with transparency, Cycles, the same camera, into ~/GitLearn/art/town/renders/)
+## What to render (all 2400×1500 PNG with transparency, Cycles, the same camera, into art/town/renders/)
 
 - base.png: the town with no buildings, no landmarks, no crane, no pin: the plinth, the tracks and stations of all seven lines, roads, water, the Central Station, and the 47 lots plus 7 landmark lots as empty slabs.
 - b-<level id>.png, one per station (47 files, e.g. b-init.png, b-rush-hour.png): only that building with its lot's extras and its own shadow on the ground (shadow catcher), everything else hidden, so the picture is transparent except for that building and its shadow. Same camera, same frame: do not crop.
@@ -105,7 +103,7 @@ The dioramas' angle (35° up, 30° to the right of front, 85 mm), framed so the 
 
 Sprites can use fewer samples than the base (denoise on); keep the exposure identical.
 
-## layout.json (in ~/GitLearn/art/town/)
+## layout.json (in art/town/)
 
 The screen position of every lot, from the same camera (bpy_extras.object_utils.world_to_camera_view; pixel x = u × 2400, y = (1 − v) × 1500, origin top-left):
 
@@ -121,4 +119,4 @@ anchor: the centre of the lot at ground level; depth: the distance from the came
 
 ## Files
 
-Write only inside ~/GitLearn/art/town: mainline-town.blend, build.py and parts/ (step scripts that rebuild the town from nothing, as in art/3d), renders/ and layout.json. Don't commit. When done, say what you made and where you had to choose.
+Everything lives in `art/town`: `mainline-town.blend`, `build.py` and `parts/` (step scripts that rebuild the town from nothing, as in `art/3d`), `renders/` and `layout.json`.

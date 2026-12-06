@@ -1,0 +1,25 @@
+# Runs the engine tests and the interface tests (every level played in headless Chrome) on every push to main and
+# every pull request. Nothing to install: the game has no dependencies.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Engine tests
+        run: npm test
+      - name: Interface tests (headless Chrome)
+        run: npm run test:ui

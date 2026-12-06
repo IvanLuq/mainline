@@ -77,7 +77,7 @@ function drawTicket(cv) {
   c.fillStyle = '#e4002b'; c.textAlign = 'center'; c.font = `700 40px ${FONT.head}`; c.fillText('NETWORK CLEAR', 0, 14); c.restore();
   cv.setAttribute('aria-label', `Graduation ticket for ${name}: every station on the Mainline network cleared on ${st.date}. ${st.stars} of ${st.maxStars} stars, ${st.night} night stars, ${n(st.xp)} xp, rank ${st.rank}. Signed, Mayor Hedley.`);
 }
-/* draw at once, and again when the game's fonts are ready (offline, the fallbacks stay) */
+/* draw at once, and again when the game's fonts are ready (if they fail to load, the fallbacks stay) */
 const paint = cv => { drawTicket(cv); if (document.fonts && document.fonts.load) Promise.all([`700 60px "Barlow Semi Condensed"`, '400 28px Barlow', '500 22px Barlow', '600 22px Barlow'].map(f => document.fonts.load(f))).then(() => { if (cv.isConnected) drawTicket(cv); }, () => {}); };
 UI.ticketBlob = () => new Promise(res => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; drawTicket(cv); cv.toBlob(res, 'image/png'); });
 async function saveTicket(btn) {

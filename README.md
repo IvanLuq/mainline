@@ -6,7 +6,7 @@ A browser game that teaches Git and GitHub through real commands. Every commit i
 
 https://github.com/user-attachments/assets/cc66a4fb-b759-4185-9bec-3a2977de74f9
 
-There is no server and no install. It is plain HTML, CSS and JavaScript, and it runs offline (only the Google Fonts need a connection; without one it falls back to system fonts).
+There is no server and no install. It is plain HTML, CSS and JavaScript with its fonts included, so it runs offline, and it is open source under the [MIT licence](LICENSE).
 
 ## What's in it
 
@@ -35,6 +35,7 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
   - A four-stop tour of the play screen the first time you board a station.
   - After every command, a plain-English line saying what changed ("Staged index.html…", "New junction station…"), and why a refused command was refused. `explain off` hides them.
   - The goal to work on now is marked, commands in hints are one click from the terminal, and the files panel explains its markers.
+- **One-minute rides:** a short narrated video for each line, where Mayor Hedley explains its idea and its commands on an animated map. Each one opens from its line's chapter intro and from the Field guide's Videos tab, with captions and a transcript.
 - **Mainline City:** the home screen is a 3D town that grows as you play. Every station you clear raises its building beside its line, a whole line cleared raises its district's landmark, and a crane with the red pin marks the next stop. Click any lot to board its station. Click the Town Hall in the middle for Mayor Hedley's story of the city: a chapter for each landmark, opened when you finish its line.
 - **Stations open in order:** the first station of every line is open; each next one opens when you clear the one before it. A locked station shows a padlock, and boarding it tells you which station opens it.
 - **Mayor Hedley:** the mayor of Mainline City is your guide, animated in short loops (still pictures if your system asks for reduced motion). He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
@@ -52,61 +53,35 @@ There is no server and no install. It is plain HTML, CSS and JavaScript, and it 
   - Saved in the browser as you play (localStorage, key `mainline.v1`), with no account and nothing sent anywhere.
   - A save code carries it to another device or browser, or keeps a backup: **Your progress** on the home page copies one and loads one. Loading merges, keeping the better result for every station, so a code never takes progress away. It doesn't carry the station you are on.
 
-## Run it on your Mac
+## Run it
 
 Pick one:
 
-1. **Double-click `dist/mainline.html`.** The whole game is in that one file. You can copy it anywhere, even email it.
-2. **Double-click `index.html`.** This is the same game loaded from the separate source files. Use it while you edit the code.
-3. **Local web server:** run `npm start` (or `python3 -m http.server 8000`) in this folder, then open http://localhost:8000.
+1. **Play online** at [ivanluq.github.io/mainline](https://ivanluq.github.io/mainline/).
+2. **Download the single file** from the [latest release](https://github.com/IvanLuq/mainline/releases/latest/download/mainline.html) and double-click it. The whole game is in that one file, pictures and fonts included, so you can copy it anywhere and play offline. Only the one-minute videos are left out: it says where to watch them.
+3. **From a clone:** double-click `index.html`, or run `npm start` (or `python3 -m http.server 8000`) in the folder and open http://localhost:8000. Use this while you change the code.
 
-Progress is saved per address. The file version and the localhost version each keep their own progress.
+Progress is saved per address, so the website, the single file and your local copy each keep their own. A save code (**Your progress** on the home page) moves it between them.
 
-## Put it online with GitHub Pages (good first exercise)
+## Host your own copy
 
-This is exactly what the game teaches. In Terminal, from this folder:
+Mainline is a static site, which makes it a good first GitHub Pages project. Fork the repository, then on github.com go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, and Save. After a minute your copy is live at `https://<your-username>.github.io/mainline/`, and every later push to main republishes it.
 
-```sh
-git init -b main
-git add .
-git commit -m "Mainline Git game"
-gh auth login                                   # once: signs the gh CLI in to your GitHub account
-gh repo create mainline --public --source . --push
-```
+## Contributing
 
-Then on github.com open the repository and go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, and Save.
-
-After a minute the game is live at `https://<your-username>.github.io/mainline/`. On a free account, Pages needs the repository to be public.
-
-You can also turn Pages on from the terminal:
-
-```sh
-gh api -X POST "repos/{owner}/{repo}/pages" -f "source[branch]=main" -f "source[path]=/"
-```
-
-Every later `git push` to main republishes the site.
-
-## Continue with Claude on your personal account
-
-- **Claude Code (recommended):** install Claude Code on the Mac, sign in with your personal account, then run `claude` inside this folder. `CLAUDE.md` loads automatically and gives Claude the architecture, the conventions and the test commands, so you can ask for changes right away.
-- **Publishing as a Claude artifact:** if your personal account can publish artifacts from Claude Code, ask Claude to publish this folder: `index.html` plus `css/` and `js/`. The files are ready as they are. Otherwise, GitHub Pages above gives you a public link.
-- **claude.ai chat:** the full game is about 550 KB, more than Claude can rewrite in one reply. In a chat, work on one file at a time: upload `CLAUDE.md` and the file you want to change.
-
-A first message that works well:
-
-> This folder is Mainline, a Git learning game. Read CLAUDE.md and README.md, run `npm test`, then [what you want: e.g. "add a level about git worktree"].
+Bug reports, clearer wording, new levels and translations are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers the tests and the rules that keep the game working. [CLAUDE.md](CLAUDE.md) is the full map of the code. It is written for Claude Code, so `claude` run in this folder already knows the architecture and the test commands.
 
 ## Tests
 
-Engine tests need Node.js 22 or later.
+The tests need Node.js 22 or later, and nothing else to install.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, checks every lesson and warm-up, and the Town Hall's story, and asks Hedley 151 questions
+npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 151 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
-npm run build     # stamps index.html's links with file hashes and rebuilds dist/mainline.html
+npm run build     # stamps index.html's links with file hashes and writes dist/mainline.html, the single file
 ```
 
-`npm run test:ui` looks for Chrome at `/Applications/Google Chrome.app`. Set `CHROME=/path/to/browser` to use another Chromium-based browser.
+`npm run test:ui` looks for Chrome at `/Applications/Google Chrome.app` on a Mac and `google-chrome` elsewhere. Set `CHROME=/path/to/browser` to use another Chromium-based browser. Both test commands run on GitHub for every push and pull request. `dist/` is not kept in git: the single file is attached to each release instead.
 
 ## How it is built
 
@@ -153,6 +128,9 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `tools/town.py` | Turns the town's renders and layout into `assets/town/` and `js/town-data.js`. |
 | `art/3d/` | Their source: `mainline-dioramas.blend` (one scene and camera per picture, a shared kit of stations, crates, flags and the HEAD pin), `build.py` and `parts/`, which rebuild it from nothing in Blender, and `BRIEF.md`. Renders go to `art/3d/renders/` (not in git). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |
+| `css/fonts.css` | The fonts, served from `assets/fonts/` with their licence texts, so nothing is fetched from a font service. |
+| `assets/video/` | The one-minute rides, ready-made: per line an mp4, its captions (`.vtt`, turned into `js/ride-captions.js` by `tools/captions.mjs`) and a poster. |
+| `.github/workflows/test.yml` | Runs `npm test` and `npm run test:ui` on GitHub for every push and pull request. |
 
 ### Mechanics worth knowing
 
@@ -199,7 +177,13 @@ In `js/content.js`:
 
 - Levels for `git worktree`, `git switch --detach`, `restore --source` and signed commits.
 - A daily freight yard puzzle (seed from the date) with a shared leaderboard.
-- Export and import of progress as a code, to move between devices.
-- Spanish translation (the texts live in `levels*.js`, `content.js` and `modes.js`).
+- Translations (the texts live in `js/levels*.js`, `js/lessons.js`, `js/content.js`, `js/story.js` and `js/modes.js`).
 
-All code and text were written with Claude. No third-party code. Fonts: Barlow, Barlow Semi Condensed and JetBrains Mono from Google Fonts (SIL Open Font License).
+## Licence and credits
+
+Mainline is released under the [MIT licence](LICENSE): the code, the texts and the 3D pictures. Two things keep their own terms: the fonts (SIL Open Font License) and the narration in the videos (ElevenLabs' terms), as below.
+
+- **Code and text:** written with Claude. No third-party code.
+- **Fonts:** Barlow, Barlow Semi Condensed and JetBrains Mono, under the SIL Open Font License 1.1. They are served with the game from `assets/fonts/`, where their licence texts are.
+- **3D pictures:** rendered in Blender from the scripts in `art/` (see [art/README.md](art/README.md)).
+- **Videos:** they come ready-made in `assets/video/`; the video project they were made in is not part of this repository. Mayor Hedley's voice was made with [ElevenLabs](https://elevenlabs.io) (the voice "George"), for this free, non-commercial game; reusing the narration elsewhere falls under ElevenLabs' terms, not the MIT licence. The music and sound effects were generated by a script, with no samples.

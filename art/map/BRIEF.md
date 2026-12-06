@@ -1,14 +1,14 @@
 # Map pieces in 3D: stations, junctions and the HEAD pin
 
-Mainline is a browser game that teaches Git as a metro network. Its play screen draws the player's repository as a map: commits are **stations**, branches are coloured **lines**, a merge is a **junction** (a station with two parents), and HEAD is the red **pin**, "you are here". The map is SVG, drawn from the repository on every command. Today its stations are flat circles. They should look like the toy pieces of the game's 3D pictures (the dioramas in `~/GitLearn/art/3d`, rendered in `~/GitLearn/assets/3d/*.webp`), so the map and those pictures read as one world.
+Mainline is a browser game that teaches Git as a metro network. Its play screen draws the player's repository as a map: commits are **stations**, branches are coloured **lines**, a merge is a **junction** (a station with two parents), and HEAD is the red **pin**, "you are here". The map is SVG, drawn from the repository on every command. Today its stations are flat circles. They should look like the toy pieces of the game's 3D pictures (the dioramas in `art/3d`, rendered in `assets/3d/*.webp`), so the map and those pictures read as one world.
 
 No 3D library runs in the page. You make the pieces in Blender and render each one as a small sprite (transparent PNG). The game places a sprite on every station point of its SVG map and draws the tracks between them itself, as raised bars.
 
-Build it with the vibia-video-kit plugin's 3d-modeling skill, in the live Blender, so Ivan can watch in Myrta's Blender tab. Work in steps he can follow: the pieces in clay, then shapes, then materials and light, then the camera and the renders. Frame what you are working on in the viewport.
+Build it in Blender, in steps: the pieces in clay, then shapes, then materials and light, then the camera and the renders.
 
 ## Reuse the dioramas' kit
 
-Start from the kit in `~/GitLearn/art/3d` (`parts/common.py`, `s2_shapes.py`, `s3_materials.py`, `s4_light.py`, `KIT Station`, the HEAD pin): the same rounded, matte vinyl-toy look, the same palette materials, the same studio light, exposure and colour management. Copy what you reuse into `~/GitLearn/art/map`; never change anything in `art/3d`.
+Start from the kit in `art/3d` (`parts/common.py`, `s2_shapes.py`, `s3_materials.py`, `s4_light.py`, `KIT Station`, the HEAD pin): the same rounded, matte vinyl-toy look, the same palette materials, the same studio light, exposure and colour management. Copy what you reuse into `art/map`; never change anything in `art/3d`.
 
 ## The camera: one for every sprite
 
@@ -63,10 +63,10 @@ The game draws the tracks itself in SVG, as raised bars: a top face in the line 
 - Then make a mock of the map: four stations on one blue track with the pin on the last one, and a green branch with a junction where it rejoins. Composite your own sprites at their anchor pixels, scaled down to 1/4, on `#0f1419` and on `#f6f7f9`.
 - Look at both: nothing sinks into the slate, nothing shows an edge in the alpha, and the anchors line up (each station top-centred on its point, the pin's tip on its station).
 
-## Deliverables (write only inside `~/GitLearn/art/map`)
+## Deliverables (write only inside `art/map`)
 
 - `map.blend` (saved), and the scripts that rebuild it from scratch in steps (`build.py` plus `parts/…`, like `art/3d`).
 - `renders/`: the 12 stations, `jct.png`, `pin.png` and `track-preview.png`, PNG RGBA. Renders are not kept in git.
 - A short `NOTES.md`: the camera (elevation, ortho scale, shift), each sprite's anchor pixel, and the track colours and measurements.
 
-Don't commit anything. When you finish, report the paths and anything you changed from this brief, and why.
+When you finish, list the paths and anything you changed from this brief, and why.

@@ -7,7 +7,7 @@ Read README.md first: features, file map, mechanics, level format.
 - `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable, every level has a complete lesson, the Town Hall's story has a chapter per line, Ask Hedley answers its 151 questions from the right source). Run after any engine, level, puzzle, content or lesson change.
 - `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/theory.js`, `js/watch.js`, `js/rides.js`, `js/askpanel.js`, `js/finale.js`, `js/town.js`, `js/hall.js` or `index.html`.
 - `node tests/ask.test.js` with `V=1` prints every Ask Hedley answer; `ML.ask._debug(question)` shows how a question was read and the four best documents.
-- `npm run build`: stamps `index.html`'s stylesheet and script links with a hash of each file (`app.css?v=…`, so a browser never runs new scripts with an old cached stylesheet), then regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the stamps and the single file go stale.
+- `npm run build`: stamps `index.html`'s stylesheet and script links with a hash of each file (`app.css?v=…`, so a browser never runs new scripts with an old cached stylesheet), then writes `dist/mainline.html` (single-file build), with the fonts and every `assets/…` picture a script names inlined as data URLs. Run it before committing, or the stamps go stale. `dist/` is not in git: the single file is attached to each GitHub release (`gh release create vX.Y dist/mainline.html`).
 - `python3 tools/town.py`: after rendering the town in `art/town`, cuts its pictures into `assets/town/` and regenerates `js/town-data.js` (needs Pillow and cwebp).
 - `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`, and his animation frames (`renders/anim/<name>/`) into looping `*-loop.webp`.
 - `python3 tools/map.py`: after rendering the map pieces in `art/map`, turns them into `assets/map/*.webp` (stations, junction, HEAD pin).
@@ -35,7 +35,7 @@ Read README.md first: features, file map, mechanics, level format.
 ## Design rules
 
 - The idea is a transit map. Signal red `#e4002b` is HEAD and "you are here". Main line blue is `#0057b8`. Line colours: basics `#0057b8`, branches `#00a651`, rewrite `#8e3fa8`, undo `#f39200`, pro `#7a5c3e`, remote `#00a0b0`, github `#e4007c`.
-- Fonts: Barlow Semi Condensed for headings, Barlow for text, JetBrains Mono for the terminal and code.
+- Fonts: Barlow Semi Condensed for headings, Barlow for text, JetBrains Mono for the terminal and code. They are served from `assets/fonts/` (`css/fonts.css`, SIL Open Font License, latin and latin-ext): the game never fetches anything from another site.
 - Light and dark themes come from `light-dark()` variables in `css/app.css`. Check both.
 - No text below 13 px, controls at least 40–44 px tall, nothing wider than a 360 px screen. Layout breakpoints are 1180, 860 and 600 px.
 - No emoji icons. No imitation of GitHub's branding: name only, own design.

@@ -12,7 +12,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2] || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const say = m => { if (process.env.DEBUG) console.error('· ' + m); };
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 /* 1. a static server for the game folder */
 const server = http.createServer((req, res) => {
@@ -33,7 +33,9 @@ const CHROME = process.env.CHROME || ({
 })[process.platform] || 'google-chrome';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mainline-chrome-'));
 const dport = 9300 + Math.floor(Math.random() * 600);
-const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+/* on a CI runner (GitHub sets CI) Chrome's sandbox is not available to an unprivileged user on recent Ubuntu */
+const ciFlags = process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
+const chrome = spawn(CHROME, ['--headless=new', ...ciFlags, `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
 chrome.on('error', e => { console.error(`Could not start Chrome at "${CHROME}". Set CHROME=/path/to/chrome.\n${e.message}`); process.exit(2); });
 const cleanup = () => { try { chrome.kill(); } catch (e) {} server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} };
 

@@ -50,14 +50,14 @@ If time allows, a sixth: **06-network**, a wide hero diorama of a small network 
 
 ## How to work
 
-- Build it in the live Blender, in steps the person can watch in Myrta's Blender tab: blockout, then shapes, then materials and light, framing what you work on.
-- Render each camera at 1600×1000 PNG with alpha to `~/GitLearn/art/3d/renders/`:
+- Build it in Blender in steps: blockout, then shapes, then materials and light.
+- Render each camera at 1600×1000 PNG with alpha to `art/3d/renders/`:
   - `01-three-areas.png`
   - `02-commits.png`
   - `03-branch.png`
   - `04-merge.png`
   - `05-remote.png`
   - `06-network.png`, if you make it
-- Save the scene as `~/GitLearn/art/3d/mainline-dioramas.blend` so the promo video can reuse it.
-- Another Claude session is editing the game's code in `~/GitLearn` at the same time. Write only inside `~/GitLearn/art/3d`, and do not commit or push anything.
+- Save the scene as `art/3d/mainline-dioramas.blend` so the promo video can reuse it.
+- Write only inside `art/3d`.
 - When done, list the files you made and say anything that did not turn out as asked.

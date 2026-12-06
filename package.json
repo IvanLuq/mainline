@@ -3,11 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "description": "Mainline: learn Git and GitHub by running a transit network. A browser game with a simulated Git engine.",
+  "license": "MIT",
+  "homepage": "https://ivanluq.github.io/mainline/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IvanLuq/mainline.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IvanLuq/mainline/issues"
+  },
   "scripts": {
     "start": "python3 -m http.server 8000",
     "build": "node tools/build-single.mjs",
     "test": "node tests/levels.test.js && node tests/puzzles.test.js && node tests/lessons.test.js && node tests/ask.test.js",
     "test:ui": "node tests/ui.test.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }

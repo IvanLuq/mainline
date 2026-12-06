@@ -7,3 +7,4 @@ art/mayor/renders/
 art/map/renders/
 .claude/
 *.blend1
+dist/
