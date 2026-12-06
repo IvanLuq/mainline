@@ -2,6 +2,7 @@
 # The first part (down to the line '# ==== modelling ====') is all the rig, the poses, the loops and the renders
 # need: the live Blender (MCP, safe mode) gets that part plus the step for those (s5b, s6, s9, s10); steps 1-5
 # get the whole file.
+import os
 import bpy, bmesh, math
 from mathutils import Vector, Matrix, Euler
 
@@ -10,7 +11,7 @@ def R(d):
     return math.radians(d)
 
 
-OUT = '/Users/IVANL/GitLearn/art/mayor/'
+OUT = os.path.expanduser('~/GitLearn/art/mayor/')
 SCN, SCN_HEAD = 'Mayor Hedley', 'Mayor Hedley head'
 
 # ---- measures in metres: a vinyl toy 0.57 m tall, about 2.4 heads. Front is -Y, the mayor's left is +X, feet on z = 0 ----

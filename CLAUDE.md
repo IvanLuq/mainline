@@ -4,7 +4,7 @@ Read README.md first: features, file map, mechanics, level format.
 
 ## Commands
 
-- `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable, every level has a complete lesson, Ask Hedley answers its 87 questions from the right source). Run after any engine, level, puzzle, content or lesson change.
+- `npm test`: engine tests (all 47 level solutions reach their goals, 900 puzzles are solvable, every level has a complete lesson, Ask Hedley answers its 149 questions from the right source). Run after any engine, level, puzzle, content or lesson change.
 - `npm run test:ui`: plays every level through the real interface in headless Chrome. Run after any change to `js/app.js`, `js/modes.js`, `js/graph.js`, `js/coach.js`, `js/theory.js`, `js/watch.js`, `js/rides.js`, `js/askpanel.js`, `js/finale.js`, `js/town.js` or `index.html`.
 - `node tests/ask.test.js` with `V=1` prints every Ask Hedley answer; `ML.ask._debug(question)` shows how a question was read and the four best documents.
 - `npm run build`: stamps `index.html`'s stylesheet and script links with a hash of each file (`app.css?v=…`, so a browser never runs new scripts with an old cached stylesheet), then regenerates `dist/mainline.html` (single-file build), with every `assets/…` picture a script names inlined as a data URL. Run before committing, or the stamps and the single file go stale.

@@ -114,7 +114,7 @@ UI.wordTip = function (t) {
 };
 document.addEventListener('click', e => { const t = e.target.closest('button.gterm[data-card]'); if (t) UI.wordTip(t); });
 if (S.level && $('#lbrief')) UI.linkTerms($('#lbrief')); // a station brought back while app.js loaded drew its brief before this
-const LOOPED = ['three-areas', 'commits', 'branch', 'merge']; // the pictures with a -loop.webp beside them in assets/3d (tests/lessons.test.js checks)
+const LOOPED = ['three-areas', 'commits', 'branch', 'merge', 'remote', 'network']; // the pictures with a -loop.webp beside them in assets/3d (tests/lessons.test.js checks)
 UI.loopPics = box => {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   box.querySelectorAll('.pimg img').forEach(img => {

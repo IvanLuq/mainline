@@ -1,9 +1,10 @@
 # Mainline City: shared helpers for Blender (after plan.py). Adapted from art/3d/parts/common.py.
 # Everything this build makes is named 'Town …' (and the scene 'Mainline City'), so a rebuild removes only its own data.
+import os
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
 
-OUT = '/Users/IVANL/GitLearn/art/town/'
+OUT = os.path.expanduser('~/GitLearn/art/town/')
 SCENE = 'Mainline City'
 P = plan()
 

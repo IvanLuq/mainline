@@ -45,37 +45,6 @@ for d in cp.devices:
     d.use = d.type != 'CPU'
 
 
-def fit(sc, cam, margin=0.07, D=None):
-    """Place the camera on VIEWDIR so the diorama fills the 16:10 frame, centred with lens shift."""
-    sc.view_layers[0].update()
-    pts = [ob.matrix_world @ Vector(c) for ob in sc.objects
-           if ob.type in ('MESH', 'CURVE') and not ob.name.startswith('ML ') for c in ob.bound_box]
-    lo = Vector([min(v[i] for v in pts) for i in range(3)])
-    hi = Vector([max(v[i] for v in pts) for i in range(3)])
-    c = (lo + hi) / 2
-    f = -VIEWDIR
-    r = f.cross(Vector((0, 0, 1))).normalized()
-    u = r.cross(f)
-    tx = 18 / 85
-    ty = tx * 1000 / 1600
-    fixed = D is not None
-    D = D or 3.0
-    for it in range(1 if fixed else 8):
-        X = [(p - c).dot(r) / (D - (p - c).dot(VIEWDIR)) for p in pts]
-        Y = [(p - c).dot(u) / (D - (p - c).dot(VIEWDIR)) for p in pts]
-        hx, hy = (max(X) - min(X)) / 2, (max(Y) - min(Y)) / 2
-        if not fixed:
-            D *= max(hx / (tx * (1 - margin)), hy / (ty * (1 - margin)))
-    X = [(p - c).dot(r) / (D - (p - c).dot(VIEWDIR)) for p in pts]
-    Y = [(p - c).dot(u) / (D - (p - c).dot(VIEWDIR)) for p in pts]
-    cd = cam.data
-    cd.shift_x = (max(X) + min(X)) / 2 / (2 * tx)
-    cd.shift_y = (max(Y) + min(Y)) / 2 / (2 * tx)
-    cam.location = c + VIEWDIR * D
-    cam.rotation_euler = VIEWDIR.to_track_quat('Z', 'Y').to_euler()
-    return D
-
-
 for name in SCENES:
     sc = bpy.data.scenes[name]
     sc.world = wd
@@ -103,6 +72,11 @@ for name in SCENES:
     sc.camera = cam
     # 02-04 share one distance, so the kit is the same size in all three pictures
     print(name, 'camera distance', round(fit(sc, cam, D=2.93 if name[:2] in ('02', '03', '04') else None), 3))
+    if name == '04-merge':
+        # 04's still was framed before its HEAD ring and halo grew (k = 1.4): keep that framing, so a rebuild
+        # gives the same picture as renders/04-merge.png and its loop (BRIEF-2, set B) starts from it.
+        cd.shift_x, cd.shift_y = 0.00615145917981863, -0.08677981048822403
+        cam.location = (1.2000577449798584, -2.0785610675811768, 1.8115791082382202)
 
 show(bpy.data.scenes['02-commits'])
 print('light done')

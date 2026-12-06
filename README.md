@@ -101,7 +101,7 @@ A first message that works well:
 Engine tests need Node.js 22 or later.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, checks every lesson and warm-up, and asks Hedley 87 questions
+npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, checks every lesson and warm-up, and asks Hedley 149 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
 npm run build     # stamps index.html's links with file hashes and rebuilds dist/mainline.html
 ```

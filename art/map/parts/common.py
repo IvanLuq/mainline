@@ -1,5 +1,6 @@
 # Mainline map sprites: measures, palette and helpers. build.py runs this before every step.
 # Copied from art/3d/parts/common.py (same kit, palette, helpers) and adapted to the map's sprite camera.
+import os
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
 
@@ -8,7 +9,7 @@ def R(d):
     return math.radians(d)
 
 
-OUT = '/Users/IVANL/GitLearn/art/map/'
+OUT = os.path.expanduser('~/GitLearn/art/map/')
 SCENES = ['map-kit', 'stn', 'jct', 'pin', 'track-preview']
 
 # One camera for every sprite: orthographic, from straight in front (azimuth 0), 60 deg above the ground,

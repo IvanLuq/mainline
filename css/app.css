@@ -864,7 +864,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .lclip .btn.wgo{display:flex;width:100%;border-radius:16px;padding:8px 14px 8px 8px;white-space:normal;text-align:left}
 .lclip .wgo .wgt{display:grid;gap:1px}
 @media (max-width:860px){.wterm .tout{height:9em}}
-@media (max-height:760px){.wsum{display:none}}
+@media (max-height:820px){.wsum{display:none}}
 /* a phone: the player fills the screen and the map takes the room left, the card's summary stays on the card, and the
    way out moves up beside the title so the controls keep one row */
 @media (max-width:600px){
@@ -996,7 +996,7 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .askcmds{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .askcmds li{display:grid;justify-items:start;gap:3px;font-size:14px;line-height:1.35;color:var(--muted)}
 .askcmds li code:not(.askcode){font-size:13px}
-.asklog .hbub p code{font-size:.84em}
+.asklog .hbub p code{font-size:max(13px,.84em)}
 .askcmd,.askcode{display:inline-flex;align-items:center;max-width:100%;border-radius:8px;background:var(--term);color:var(--tink);text-align:left}
 .askcmd{min-height:40px;padding:6px 12px;border:0;box-shadow:0 0 0 1px var(--ring);transition-property:background-color,box-shadow;transition-duration:.15s}
 .askcmd:hover{background:#1f2630;box-shadow:0 0 0 2px var(--blue)}

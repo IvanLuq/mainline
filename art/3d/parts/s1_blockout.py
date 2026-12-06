@@ -69,45 +69,6 @@ sp.use_cyclic_u = True
 bpy.data.objects.new('KIT TrackProfile', pc).use_fake_user = True
 
 
-# ---- diorama helpers ----
-def scene(name):
-    sc = bpy.data.scenes.new(name)
-    co = bpy.data.collections.new(name)
-    sc.collection.children.link(co)
-    return sc, co
-
-
-def plinth(name, w, d, h, r=0.07):
-    bm = bmesh.new()
-    prism(bm, rrect(w, d, r), h)
-    bm.normal_update()
-    for f in bm.faces:
-        f.material_index = 0 if f.normal.z > 0.9 else 1
-    es = [e for e in bm.edges if min(v.co.z for v in e.verts) > h - 1e-6 and e.calc_face_angle(0) > R(60)]
-    bmesh.ops.bevel(bm, geom=es, offset=0.008, segments=4, profile=0.5, affect='EDGES', clamp_overlap=True, material=0)
-    me = bpy.data.meshes.new(name)
-    me.materials.append(M('Top'))
-    me.materials.append(M('Side'))
-    return to_mesh(bm, me)
-
-
-def stations(co, p, pts, z=PT, crate=None):
-    for i, (x, y) in enumerate(pts):
-        put(co, f'{p} Station {i + 1}', ME('Station'), (x, y, z))
-        if crate:
-            put(co, f'{p} Crate {i + 1}', ME('Crate'), (x, y, z + ST), mats={0: crate})
-
-
-def head(co, p, x, y, zpin, zfloor=PT, k=1.0):
-    put(co, p + ' HEAD pin', ME('Pin'), (x, y, zpin), rz=AZ)
-    put(co, p + ' HEAD ring', ME('GlowRing'), (x, y, zfloor)).scale = (k, k, 1)
-    put(co, p + ' HEAD halo', ME('Halo'), (x, y, zfloor)).scale = (k, k, 1)
-
-
-def flag(co, name, x, y, colour, z=PT):
-    put(co, name, ME('Flag'), (x, y, z), mats={1: colour})
-
-
 # ---- 01 three areas: working folder, staging area, commit ----
 sc, co = scene('01-three-areas')
 put(co, '01 Plinth', plinth('01 Plinth', 1.30, 0.38, PT))
