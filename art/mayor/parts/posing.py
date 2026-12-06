@@ -365,7 +365,7 @@ def extents(s, fr):
     goto(fr)
     vl = s.view_layers[0]
     dg = vl.depsgraph
-    cam = s.camera
+    cam = s.camera.evaluated_get(dg)   # the original's matrix is only kept up to date for the scene in the window
     cd = cam.data
     W, H = s.render.resolution_x, s.render.resolution_y
     big = max(W, H)

@@ -5,8 +5,12 @@
 # For each loop the step prints the seam (how far the pose one frame past the end is from the first frame: 0) and
 # where the mayor reaches in the picture over all its frames, then plays it in the live viewport.
 # ONLY = ['full-wave'] or ['head-smile', ...] keys just those loops (the live Blender gets one pose per call).
+# MOVES = False (the game's choice since 6 Dec 2026): he holds his pose and only blinks, on frames 2-6 of the loop
+# (0001 is the still), and tools/mayor.py holds the still a few seconds between blinks. True brings back every move below.
 
 ONLY = None
+MOVES = False
+BLINK_AT = 1                            # the frame (from 0) a blink starts on when he only blinks
 TAU = 2.0 * math.pi
 BLINK = (0.55, 0.15, 0.1, 0.45, 0.85)   # how open the eyes are over a blink's five frames
 
@@ -66,6 +70,8 @@ def flutter(u):
 
 def motion(name, u, n, head=False):
     """A loop's offsets from the still at u (0 to 1), on its frame n (from 0)."""
+    if not MOVES:                            # only the blink: every other frame is the still
+        return {'blink': lid(n, BLINK_AT)}
     an = {'breath': hump(u), 'blink': lid(n, 30), 'head': [0.0, 2.0 * sn(u), 0.0]}
     hd = an['head']
     if head:     # the portraits: breathing, a blink, a slight tilt, and each face's own touch

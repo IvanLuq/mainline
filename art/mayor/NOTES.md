@@ -15,9 +15,9 @@ The mayor is built from nothing by scripts, in steps (like `art/3d`):
 | `s5_rig` | armature `Rig`; rigid parts parented to bones; sleeves skinned |
 | `s5b_anim_parts` | the parts that move in the loops: `Scissors B` (the lower half of the scissors), `Eye glints` (the eyes' highlights), the ribbon's two flutter shape keys, the talking mouth on its own frame, the head and arms keeping their size as the body breathes, the shadow's base size |
 | `s6_poses` | every pose and expression keyed as a still on the first frame of its loop, with a marker |
-| `s9_anim` | every frame of every loop, keyed |
+| `s9_anim` | every frame of every loop, keyed (the game's loops only blink: `MOVES = False`) |
 | `s7_render` | `renders/full-*.png`, `renders/head-*.png` (each loop's frame 1) |
-| `s10_anim_render` | `renders/anim/full-<pose>/0001.png …` and `renders/anim/head-<expression>/0001.png …` |
+| `s10_anim_render` | `renders/anim/full-<pose>/0001.png … 0006.png` and `renders/anim/head-<expression>/0001.png … 0006.png` (the still and the blink; `FRAMES = None` renders all 48 frames, for `MOVES = True`) |
 | `s8_save` | `mayor.blend` |
 
 `parts/posing.py` holds the poses, the faces, the timeline's layout and the code that puts a pose on the rig; steps 6 and 9 run after it.
@@ -26,6 +26,7 @@ The mayor is built from nothing by scripts, in steps (like `art/3d`):
   - From step 5b on, the first part of `common.py` (down to the line `# ==== modelling ====`) is enough. Steps 6 and 9 also need `parts/posing.py` between that and the step.
   - Step 9 plays each loop in the camera view when it is keyed (`watch()` in `common.py`). Set `ONLY = ['full-wave']` in `s9_anim.py` to key one loop per call; `s10_anim_render.py` takes `ONLY` and `FRAMES` the same way.
 - **Headless**: run `blender -b --python build.py -- --render --anim --save`. Both modes run the same text.
+- **Old renders**: `renders/anim-moving/<tag>/0001.png … 0048.png` are the 48-frame loops with every move (`MOVES = True`), kept from before the loops became blink-only.
 - **Check sheet**: `python3 checksheet.py` writes `renders/check-sheet.png`, with every picture over white and over #0f1419. It also prints the edge alpha and the figure's box for each picture.
 - **Loop check**: `python3 animcheck.py [tag …]` checks the loops (see Loops below) and writes `renders/anim-check/<tag>.png`.
 
@@ -107,7 +108,14 @@ To add a portrait expression, add its face to `FACES`, its name to `HEADS` and i
 
 ## Loops
 
-Every pose and portrait moves in a seamless loop of 48 frames at 24 fps (2 s). The loops are rendered into `renders/anim/<tag>/0001.png … 0048.png`: full figures at 800 × 1000 and portraits at 384 × 384, with the stills' cameras, light, exposure, contact shadow and Cycles settings. `tools/mayor.py` turns them into `assets/mayor/<tag>-loop.webp`.
+**The game's loops only blink** (`MOVES = False` in `parts/s9_anim.py`, since 6 December 2026: Ivan found the moves too busy, "it should be just closing and opening his eyes"). He holds his pose perfectly still: no breathing, tilt, nod, hop or pose moves.
+
+- Each loop is still keyed over 48 frames at 24 fps, but only its first six frames are rendered, into `renders/anim/<tag>/0001.png … 0006.png`: full figures at 800 × 1000 and portraits at 384 × 384, with the stills' cameras, light, exposure, contact shadow and Cycles settings.
+- **0001 is the still**, **0002–0006 are the blink** (the eyes 55%, 15%, 10%, 45% and 85% open; the happy eyes of cheer, ribbon and the cheer portrait squeeze instead), and frames 0007–0048 are the still again, so they are not rendered (`FRAMES = [1, 2, 3, 4, 5, 6]` in `s10_anim_render.py`).
+- Only the eyes change: `python3 animcheck.py` prints the box of every pixel that differs from 0001, and the largest difference outside it.
+- `tools/mayor.py` turns each one into `assets/mayor/<tag>-loop.webp`: it holds the still a few seconds between blinks, with a double blink now and then, and each loop starts its first hold at a different length.
+
+**With every move** (`MOVES = True`), every pose and portrait moves in a seamless loop of 48 frames at 24 fps (2 s), rendered in full (`FRAMES = None`) into `renders/anim/<tag>/0001.png … 0048.png`. `tools/mayor.py` plays a 48-frame loop on twos by default (every other frame, 12 fps). The rest of this section describes those loops; the old renders are in `renders/anim-moving/`.
 
 - **Frame 0001 is the still.** Every move in `motion()` (`parts/s9_anim.py`) is nothing at the loop's start and comes back to nothing at its end, so the frame after 0048 is 0001 again; it is not rendered twice. Step 9 prints each loop's seam (the largest difference between the pose one frame past the end and the first frame; 0 for every loop) and where the mayor reaches over all its frames.
 - **Every loop**: breathing (once per loop the body swells 1.8% across and front to back and 0.6% in height, about the body bone's root at z 0.10, and rises 1.5 mm; the head and arms ride along without growing), one blink over five frames, and the head tipping ±2° to his left and right once (oops tilts its own way instead).
@@ -129,14 +137,15 @@ Every pose and portrait moves in a seamless loop of 48 frames at 24 fps (2 s). T
 
 - **How the moves are made**: breathing scales the body bone; the hop lifts the `Rig` object; the arms are placed by their wrists through `arm()` in `posing.py` (`dw` moves the wrist, `fore` turns the forearm about the elbow, `hand` turns the hand about the wrist); props turn about their own origin (`props`, the scissors' halves about the screw); the face uses `gaze`, `blink`, `brows` and `jaw`; the ribbon's flutter is two shape keys a quarter-wave apart, driven round a circle that shrinks to nothing.
 - **No shimmer**: a fixed seed (0, not animated), 160 samples with adaptive sampling and the OpenImageDenoise denoiser, persistent data. Over each loop, the shoes and the ground beside them change by at most a few 255ths from frame to frame.
-- **Rendering**: live, `s10_anim_render.py` after the first part of `common.py`. With persistent data a full frame takes about 2.5 s on this Mac, so all eleven loops take about 15 minutes.
+- **Rendering**: live, `s10_anim_render.py` after the first part of `common.py`. With persistent data a full frame takes about 2.5 s on this Mac, so all eleven moving loops take about 15 minutes (the blink loops, six frames each, about 2).
 - **Checking**: `python3 animcheck.py` prints, for each loop:
   - the seam, against the median step between frames (about 1: the wrap is as smooth as the rest)
   - the difference between frame 0001 and the still (0: the same picture)
   - shimmer (the shoes' band for full figures, a second difference for portraits)
   - the edge alpha and the figure's box over all frames
+  - for a blink loop (12 frames or fewer), the box of what differs from 0001 by more than 3/255 (patches at least 3 px across), each frame's own box, and outside it how many lone pixels change and by how much (the brass reflects the face, so a few of its pixels change by a few 255ths while the eyes are shut)
   
-  It also writes a strip of frames 1, 7 … 43, 48 and 1 again, over white and over #0f1419.
+  It also writes a strip of frames 1, 7 … 43, 48 and 1 again (a blink loop: every frame and 1 again), over white and over #0f1419, and for a blink loop `<tag>-eyes.png`, the change box of every frame, 320 px wide.
 - **Adding or changing a loop**: give the pose a branch in `motion()` (keep every offset at nothing for u = 0 and u = 1), set its length in `LOOP` or `HEAD_LOOP` (a loop must fit in its hundred frames), run step 9 with `ONLY = ['full-name']`, watch it in the viewport, then render it with step 10 and check it.
 
 ## Changes from the brief, and why

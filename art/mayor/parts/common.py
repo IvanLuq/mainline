@@ -215,6 +215,8 @@ def watch(s, lo, hi, play=True):
         return
     stop_play()
     win.scene = s
+    # play by dropping frames, never synced to the sound clock: that clock (CoreAudio) once stopped Blender in playback
+    s.sync_mode = 'FRAME_DROP'
     s.use_preview_range = True
     s.frame_preview_start, s.frame_preview_end = lo, hi
     goto(lo)
