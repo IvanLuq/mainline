@@ -63,6 +63,8 @@ Pick one:
 
 Progress is saved per address, so the website, the single file and your local copy each keep their own. A save code (**Your progress** on the home page) moves it between them.
 
+**Updating keeps your progress.** The website updates itself. For the single file, download the new one and open it: in Chrome and Edge every copy of the file on your computer shares the same progress, so the new one carries on where you were, even under another name. Other browsers may keep each file apart, so copy your save code from the old copy first and load it in the new one. Updates never rename a station, and a save from any earlier version loads in a later one (the tests check both).
+
 ## Host your own copy
 
 Mainline is a static site, which makes it a good first GitHub Pages project. Fork the repository, then on github.com go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, and Save. After a minute your copy is live at `https://<your-username>.github.io/mainline/`, and every later push to main republishes it.

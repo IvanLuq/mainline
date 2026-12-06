@@ -450,6 +450,30 @@ const hall = await evaluate(`
 console.log(`${hall.ok ? 'PASS' : 'FAIL'}  town hall          ${ticks(hall)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3k. an update never loses progress. A save in the first version's shape (no seen sets, lessons or warm-ups, a session
+   without the night flag) and a field this version doesn't know load in this one: every station, the xp, the name, the
+   quiz and yard records and the station it was on all come back, no welcome greets a returning player, and saving again
+   writes the unknown field back, so going back to an older copy loses nothing either. */
+await evaluate(`
+  const UI = ML.UI, P = UI.S.profile, L = id => ML.LEVELS.find(l => l.id === id); UI.close();
+  P.done = { init: { stars: 3, cmds: 2, t: 5 }, identity: { stars: 2, cmds: 4, t: 9 } }; P.lessons = { stage: 1 }; P.seen = { welcome: 1, tour: 1 };
+  UI.start(L('stage'), 'level'); UI.close(); UI.exec('git status');
+  const sess = Object.assign({}, UI.snapshot().sess); delete sess.night;
+  localStorage.clear();
+  localStorage.setItem('mainline.v1', JSON.stringify({ screen: 'map', sess, profile: { done: { init: { stars: 3, cmds: 2, t: 5 }, identity: { stars: 2, cmds: 4, t: 9 } }, xp: 400, name: 'Ada', email: 'ada@example.com',
+    quiz: { rounds: 2, best: 9, right: 14, answered: 20, streakBest: 6 }, yard: { solved: 3, ops: 2 }, sandbox: 1, later: { kept: 1 } } }));
+  location.hash = ''; location.reload(); return 1`); await sleep(1800);
+const old = await evaluate(`
+  const UI = ML.UI, P = UI.S.profile, q = s => document.querySelector(s);
+  const kept = P.done.init.stars === 3 && P.done.identity.stars === 2 && P.xp === 400 && P.name === 'Ada' && P.quiz.best === 9 && P.quiz.rounds === 2 && P.yard.solved === 3;
+  const station = UI.S.kind === 'level' && UI.S.level.id === 'stage' && UI.S.history.length === 1;
+  const quiet = q('#modal').hidden;
+  UI.save(); const back = JSON.parse(localStorage.getItem('mainline.v1')).profile, written = !!back.later && back.later.kept === 1 && back.done.identity.stars === 2;
+  UI.show('map'); UI.renderMap(); const map = /2 stations cleared/.test(q('#saves').textContent);
+  return { ok: kept && station && quiet && written && map, kept, station, quiet, written, map };`);
+console.log(`${old.ok ? 'PASS' : 'FAIL'}  old save loads     ${ticks(old)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -484,7 +508,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1) + (hall.ok ? 0 : 1);
+let fails = (old.ok ? 0 : 1) + (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1) + (hall.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);
