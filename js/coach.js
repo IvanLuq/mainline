@@ -88,7 +88,7 @@ UI.linkTerms = function (el) {
 };
 document.addEventListener('click', e => { const t = e.target.closest('button.gterm[data-card]'); if (t && UI.cardModal) UI.cardModal(t.dataset.card); });
 if (S.level && $('#lbrief')) UI.linkTerms($('#lbrief')); // a station brought back while app.js loaded drew its brief before this
-const LOOPED = ['network', 'three-areas', 'commits', 'branch', 'merge', 'remote'];
+const LOOPED = ['three-areas', 'commits', 'branch', 'merge']; // the pictures with a -loop.webp beside them in assets/3d (tests/lessons.test.js checks)
 UI.loopPics = box => {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   box.querySelectorAll('.pimg img').forEach(img => {

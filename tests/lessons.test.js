@@ -18,6 +18,16 @@ for (const m of cardArt.matchAll(/^\s*'?([\w-]+)'?:\s*\['([\w-]+)',\s*'([^']+)'\
   if (cardIds.size && !cardIds.has(m[1])) bad('CARD_ART ' + m[1], 'no Field guide card has this id');
   if (!ARTS.includes(m[2])) bad('CARD_ART ' + m[1], `picture "${m[2]}" is not in ML.ART`);
 }
+/* every looped picture has its loop beside it, and every badge its medal (js/modes.js MEDALS) */
+const looped = ((coach.match(/const LOOPED = \[([^\]]*)\]/) || [])[1] || '').match(/'[^']+'/g) || [];
+for (const q of looped) { const k = q.slice(1, -1); if (!ARTMAP[k]) bad('LOOPED ' + k, 'not in ML.ART'); else if (!fs.existsSync(path.join(root, ARTMAP[k].replace(/\.webp$/, '-loop.webp')))) bad('LOOPED ' + k, 'its -loop.webp is missing'); }
+const modesSrc = fs.readFileSync(path.join(root, 'js', 'modes.js'), 'utf8');
+const medals = Object.fromEntries([...(((modesSrc.match(/const MEDALS = \{([\s\S]*?)\};/) || [])[1]) || '').matchAll(/(\w+): '([^']+)'/g)].map(m => [m[1], m[2]]));
+for (const [k, f] of Object.entries(medals)) if (!fs.existsSync(path.join(root, f))) bad('MEDALS ' + k, f + ' is missing');
+const badgeIds = [...modesSrc.matchAll(/^\s*\['(\w+)', '[^']+', '[^']+', p =>/gm)].map(m => m[1]);
+if (!medals.locked) bad('MEDALS', 'no locked medal');
+for (const id of badgeIds) if (!medals[id]) bad('MEDALS ' + id, 'this badge has no medal');
+if (badgeIds.length < 10) bad('modes.js', 'could not read the badge list (' + badgeIds.length + ')');
 const html = (where, s) => {
   if (typeof s !== 'string' || !s.trim()) return bad(where, 'empty');
   const tags = (s.match(/<\/?([a-z0-9]+)[^>]*>/gi) || []).map(t => t.replace(/[<>/]/g, '').split(/\s/)[0].toLowerCase());

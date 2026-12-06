@@ -48,14 +48,26 @@ const BADGES = [
   ['all', 'Network controller', 'Clear every station on the map', p => ML.LEVELS.every(l => p.done[l.id]), '#e4002b']
 ];
 UI.badges = () => BADGES.map(([id, name, how, test, color]) => ({ id, name, how, color, got: (() => { try { return test(S().profile); } catch (e) { return false; } })() }));
+/* the 3D medals (art/3d, set C; tools/art3d.py): an earned badge shows its own, one still to earn the locked one. A medal
+   that fails to load leaves the drawn badge in its place. */
+const MEDALS = {
+  first: 'assets/badges/first.webp', basics: 'assets/badges/basics.webp', branches: 'assets/badges/branches.webp',
+  rewrite: 'assets/badges/rewrite.webp', undo: 'assets/badges/undo.webp', pro: 'assets/badges/pro.webp',
+  remote: 'assets/badges/remote.webp', github: 'assets/badges/github.webp', perfect: 'assets/badges/perfect.webp',
+  quiz: 'assets/badges/quiz.webp', streak: 'assets/badges/streak.webp', yard: 'assets/badges/yard.webp',
+  night: 'assets/badges/night.webp', all: 'assets/badges/all.webp', locked: 'assets/badges/locked.webp'
+};
+const medal = b => { const src = MEDALS[b.got ? b.id : 'locked']; return src ? `<img class="medal" src="${src}" alt="" decoding="async" onerror="this.parentNode.classList.add('nomedal');this.remove()">` : ''; };
+UI.medal = medal;
 UI.checkBadges = function (before) {
   const now = UI.badges();
-  for (const b of now) if (b.got && before && !before.find(x => x.id === b.id).got) UI.flash(`Badge earned: ${b.name}`);
+  for (const b of now) if (b.got && before && !before.find(x => x.id === b.id).got) UI.flash(`Badge earned: ${b.name}`, MEDALS[b.id]);
 };
-UI.flash = function (text) {
-  const t = document.createElement('div'); t.className = 'toast pass'; t.innerHTML = `<i></i><span>${esc(text)}</span>`;
-  const box = S().screen === 'play' ? $('#toasts') : document.body;
-  if (box === document.body) { t.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:30'; }
+UI.flash = function (text, pic) {
+  const t = document.createElement('div'); t.className = 'toast pass' + (pic ? ' medalt' : ''); t.innerHTML = `${pic ? `<img class="medal" src="${pic}" alt="" onerror="this.parentNode.classList.remove('medalt');this.remove()">` : ''}<i></i><span>${esc(text)}</span>`;
+  /* on the play screen in its corner of the map; elsewhere in a stack at the bottom right, so two at once don't overlap */
+  let box = $('#toasts');
+  if (S().screen !== 'play') { box = $('#ftoasts'); if (!box) { box = document.createElement('div'); box.id = 'ftoasts'; box.className = 'ftoasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); } }
   box.appendChild(t); setTimeout(() => t.remove(), 5000);
 };
 
@@ -138,7 +150,8 @@ UI.renderMap = function () {
   /* legend & badges */
   $('#legend').innerHTML = ML.LINES.map(L => { const lv = lvOf(L.id), d = lv.filter(l => P.done[l.id]), st = d.reduce((a, l) => a + P.done[l.id].stars, 0); return `<div class="lrow"><span class="bul" style="background:${L.color}">${L.code}</span><span>${esc(L.name)}</span><small>${st}/${lv.length * 3} ★</small><span class="bar"><i style="width:${Math.round(d.length / lv.length * 100)}%;background:${L.color}"></i></span></div>`; }).join('');
   UI.renderSaves();
-  $('#badges').innerHTML = '<h3 style="flex-basis:100%;font-size:20px;margin-bottom:4px">Badges</h3>' + UI.badges().map(b => `<span class="badge${b.got ? ' got' : ''}" title="${esc(b.how)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${b.got ? b.color : 'none'}" stroke="${b.got ? 'var(--ink)' : 'var(--rule)'}" stroke-width="2.5"/>${b.got ? '<path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>${esc(b.name)}<small style="color:var(--muted)">${b.got ? '' : ' · ' + esc(b.how)}</small></span>`).join('');
+  const all = UI.badges(), got = all.filter(b => b.got).length;
+  $('#badges').innerHTML = `<h3 style="flex-basis:100%;font-size:20px;margin-bottom:4px">Badges <small class="bcount">${got} of ${all.length}</small></h3>` + all.map(b => `<span class="badge${b.got ? ' got' : ''}" title="${esc(b.how)}">${medal(b)}<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${b.got ? b.color : 'none'}" stroke="${b.got ? 'var(--ink)' : 'var(--rule)'}" stroke-width="2.5"/>${b.got ? '<path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg><span class="bt"><b>${esc(b.name)}</b><small>${b.got ? 'Earned' : esc(b.how)}</small></span></span>`).join('');
 };
 function boardLevel(id) { const l = ML.LEVELS.find(x => x.id === id); if (!l) return; if (S().kind === 'level' && S().level && S().level.id === id && S().w && !S().completed) UI.show('play'); else UI.start(l, 'level'); }
 UI.boardLevel = boardLevel;

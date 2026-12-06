@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns the 3D renders (art/3d/renders) into the game's pictures.
 
-Usage: python3 tools/art3d.py [--all] [--loop-size 640] [--every 2]
+Usage: python3 tools/art3d.py [--all] [--loop-size 640] [--every 2] [--frames 96]
 - Concept dioramas, art/3d/renders/NN-name.png (1600x1000) -> assets/3d/NN-name.webp at 1200x750. Only pictures that are
   not in assets/3d yet, unless --all (so a re-run doesn't rewrite the six first ones byte for byte).
 - Their loops, art/3d/renders/anim/NN-name/0001.png … (24 fps, the first frame is the still) -> assets/3d/NN-name-loop.webp,
@@ -13,7 +13,7 @@ import glob, os, re, subprocess, sys, tempfile
 from PIL import Image
 
 arg = lambda k, d: type(d)(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
-LOOP_W, EVERY, ALL = arg('--loop-size', 640), arg('--every', 2), '--all' in sys.argv
+LOOP_W, EVERY, ALL, FRAMES = arg('--loop-size', 640), arg('--every', 2), '--all' in sys.argv, arg('--frames', 96)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'art', '3d', 'renders')
@@ -47,7 +47,8 @@ loops = []
 for d in sorted(glob.glob(os.path.join(SRC, 'anim', '*'))):
     name = os.path.basename(d)
     files = sorted(glob.glob(os.path.join(d, '*.png')))
-    if len(files) < 2:
+    if len(files) < FRAMES:  # still rendering: never ship half a loop
+        if files: print(f'  {name}: {len(files)} of {FRAMES} frames, skipped')
         continue
     frames = []
     for f in files[::EVERY]:

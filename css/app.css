@@ -1092,3 +1092,21 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 }
 /* a phone's top bar keeps one row: the rank's name goes, the stars and the Ask button stay */
 @media (max-width:600px){.me span:nth-child(2){display:none}}
+/* the badges: a shelf of 3D medals (set C), each over its name and how to earn it; the drawn badge stays for a medal that
+   fails to load */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badges h3{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}
+.badges .bcount{font:500 14px Barlow,system-ui,sans-serif;color:var(--muted)}
+.badges .badge{flex-direction:column;justify-content:flex-start;text-align:center;border-radius:16px;padding:14px 10px 12px;gap:8px}
+.badges .badge .medal{width:76px;height:76px;flex:none;margin:0}
+.badges .badge:has(.medal) svg{display:none}
+.badges .badge:not(.got) .medal{opacity:.85}
+.badges .badge.nomedal svg{width:40px;height:40px;margin:6px 0}
+.badges .bt{display:grid;gap:2px;line-height:1.3}
+.badges .bt b{font-weight:600;font-size:15px}
+.badges .badge.got .bt small{color:var(--muted)}
+@media (max-width:600px){.badges{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.badges .badge{padding:10px 6px;gap:6px}.badges .badge .medal{width:56px;height:56px}.badges .bt b{font-size:14px}}
+.toast.medalt{align-items:center}
+.toast.medalt .medal{width:44px;height:44px;flex:none;margin:-6px 2px -6px -4px}
+.toast.medalt i{display:none}
+.ftoasts{position:fixed;right:16px;bottom:16px;z-index:30;display:grid;gap:8px;justify-items:end;pointer-events:none}
