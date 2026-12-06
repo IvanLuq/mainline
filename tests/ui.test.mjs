@@ -168,7 +168,10 @@ const fin = await evaluate(`
   const blob = await UI.ticketBlob(), png = !!blob && blob.type === 'image/png' && blob.size > 20000;
   q('[data-fin=next]').click(); const next = /Where to go from here/.test(q('#mbox').textContent) && q('#mbox').querySelectorAll('a[target=_blank]').length >= 3;
   q('#mbox [data-fin=map]').click(); const home = q('#modal').hidden && UI.S.screen === 'map' && !!q('#nextcard [data-finale]');
-  const back = await UI.readSaveCode(await UI.saveCode()), code = back.ticket === 'Ada Lovelace' && back.complete === P.complete;
+  P.seen = Object.assign(P.seen || {}, { ch: { basics: 1, branches: 1 }, rides: { undo: 1 } });
+  const back = await UI.readSaveCode(await UI.saveCode()), merged = UI.mergeSave(back, Object.assign({}, back, { seen: { ch: { remote: 1 } } }));
+  const code = back.ticket === 'Ada Lovelace' && back.complete === P.complete && !!back.seen.ch && back.seen.ch.branches === 1 && back.seen.rides.undo === 1
+    && merged.seen.ch.remote === 1 && merged.seen.ch.basics === 1;
   /* there is no Network tab: the Mainline name in the top bar is the way home */
   UI.start(ML.LEVELS[0], 'level'); const away = UI.S.screen === 'play' && !q('#home').hasAttribute('aria-current');
   q('#home').click(); const brand = away && UI.S.screen === 'map' && q('#home').getAttribute('aria-current') === 'page' && !q('#modes [data-go=map]');
@@ -292,7 +295,11 @@ const rd = await evaluate(`
   q('#gbody .rcard[data-ride="basics"]').click(); await wait(1500);
   const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && v.textTracks.length === 1 && v.textTracks[0].cues.length > 10 && !!q('#mbox .rtrans p') && !!v.getAttribute('poster');
   const plays = !!v && q('#mbox .rfail').hidden && v.readyState >= 1;
+  /* at the end: marked watched, and the way on is the line's first station */
+  v.dispatchEvent(new Event('ended')); const endBox = q('#mbox .rend');
+  const ended = !!endBox && !endBox.hidden && P.seen.rides && P.seen.rides.basics === 1 && q('#mbox [data-ride=board]').dataset.id === ML.LEVELS[0].id;
   q('#mbox [data-ride=close]').click(); const closed = q('#modal').hidden && v.paused;
+  UI.renderRides(q('#gbody')); const marked = !!q('#gbody .rcard[data-ride="basics"] .rseen') && !q('#gbody .rcard[data-ride="undo"] .rseen');
   /* a missing video says so instead of a black box */
   UI.ride('github'); const g = q('#mbox .ride video'); g.querySelector('source').src = 'assets/video/none.mp4'; g.load(); await wait(800);
   const fallback = !q('#mbox .rfail').hidden; UI.close();
@@ -302,7 +309,7 @@ const rd = await evaluate(`
   const fromChapter = !!q('#mbox .ride') && /Back to the line/.test(q('#mbox [data-ride=close]').textContent);
   q('#mbox [data-ride=close]').click(); const back = !q('#modal').hidden && !!q('#mbox [data-ls=learn]');
   UI.close();
-  return { ok: listed && opened && plays && closed && fallback && offered && fromChapter && back, listed, opened, plays, closed, fallback, offered, fromChapter, back };`);
+  return { ok: listed && opened && plays && ended && closed && marked && fallback && offered && fromChapter && back, listed, opened, plays, ended, closed, marked, fallback, offered, fromChapter, back };`);
 console.log(`${rd.ok ? 'PASS' : 'FAIL'}  rides              ${ticks(rd)}`);
 
 /* 3h. styles stay apart: on a station the terminal keeps its dark panel and monospace text in the light theme, and a Git

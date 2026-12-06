@@ -391,6 +391,13 @@ UI.saveCode = async function () {
 const num = (v, max = 1e9) => Number.isFinite(+v) && +v >= 0 ? Math.min(Math.floor(+v), max) : 0;
 const str = v => typeof v === 'string' ? v.slice(0, 120) : '';
 const ids = () => new Set(ML.LEVELS.map(l => l.id));
+/* what the player has already been shown: flags, plus two sets of lines (ch: chapter intros, rides: videos watched) */
+const NESTED = ['ch', 'rides'], isLine = k => ML.LINES.some(L => L.id === k);
+function seenOf(src, flags) {
+  const r = flags(src, k => /^[a-z]{1,20}$/.test(k) && !NESTED.includes(k));
+  for (const k of NESTED) { const f = flags(src && src[k], isLine); if (Object.keys(f).length) r[k] = f; }
+  return r;
+}
 function cleanSave(o) {
   if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('shape');
   const known = ids(), done = {}, flags = (src, ok) => { const r = {}; if (src && typeof src === 'object') for (const k of Object.keys(src)) if (ok(k) && src[k]) r[k] = 1; return r; };
@@ -404,7 +411,7 @@ function cleanSave(o) {
   return { at: num(o.at, 4e12), done, xp: num(o.xp, 1e7), name: str(o.name), email: str(o.email),
     quiz: { rounds: num(q.rounds), best: num(q.best), right: num(q.right), answered: num(q.answered), streakBest: num(q.streakBest) },
     yard: { solved: num(y.solved), ops: Math.max(1, Math.min(4, num(y.ops, 4) || 2)) }, sandbox: num(o.sandbox),
-    lessons: flags(o.lessons, k => known.has(k)), warm, seen: flags(o.seen, k => /^[a-z]{1,20}$/.test(k)),
+    lessons: flags(o.lessons, k => known.has(k)), warm, seen: seenOf(o.seen, flags),
     ticket: str(o.ticket).slice(0, 60), complete: num(o.complete, 4e12) };
 }
 UI.readSaveCode = async function (text) {
@@ -438,6 +445,7 @@ UI.mergeSave = function (A, B) {
   out.yard = Object.assign({}, A.yard, { solved: Math.max((A.yard || {}).solved || 0, (B.yard || {}).solved || 0) });
   out.sandbox = Math.max(A.sandbox || 0, B.sandbox || 0);
   out.lessons = Object.assign({}, B.lessons, A.lessons); out.seen = Object.assign({}, B.seen, A.seen);
+  for (const k of NESTED) { const m = Object.assign({}, (B.seen || {})[k], (A.seen || {})[k]); if (Object.keys(m).length) out.seen[k] = m; else delete out.seen[k]; }
   out.name = A.name || B.name || ''; out.email = A.email || B.email || ''; out.ticket = A.ticket || B.ticket || '';
   const ends = [A.complete, B.complete].filter(Boolean); out.complete = ends.length ? Math.min(...ends) : 0; /* the first time it was finished */
   return out;
