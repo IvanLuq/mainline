@@ -43,7 +43,7 @@
         summary: 'The staging area, also called the index, is the draft of your next commit: you choose exactly what goes in with git add.',
         body: `<p>Git does not commit everything you changed. It commits what is in the <b>staging area</b>, also called the <b>index</b>. Think of it as the platform: only the passengers waiting there board the next train.</p>
 <p><code>git add &lt;file&gt;</code> copies the current version of a file onto the platform. If you edit the file again afterwards, those new edits are not staged until you add it again. <code>git add -p</code> lets you pick individual chunks (hunks) of a file, so one messy session can become several clean commits.</p>
-<p>To take a file back off the platform without losing your edits, use <code>git restore --staged &lt;file&gt;</code>. <code>git diff --staged</code> shows exactly what the next commit will contain.</p>`,
+<p>To take a file back off the platform without losing your edits, use <code>git restore --staged &lt;file&gt;</code>. Before your first commit there is nothing to restore from, so use <code>git rm --cached &lt;file&gt;</code>, as <code>git status</code> suggests then. <code>git diff --staged</code> shows exactly what the next commit will contain.</p>`,
         commands: ['git add <file>', 'git add -p', 'git add .', 'git restore --staged <file>', 'git diff --staged'],
         pitfall: '<code>git commit -a</code> stages modified tracked files for you, but it skips brand-new untracked files. New files always need an explicit <code>git add</code> first.',
         demo: {

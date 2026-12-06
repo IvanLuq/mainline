@@ -72,7 +72,7 @@ L({ id: 'stage', line: 'basics', title: 'Board the platform',
   brief: `<p>Git commits only what waits in the <b>staging area</b>. You choose who boards.</p><p>The folder holds the homepage, the stylesheet and <code>notes.txt</code>, your private to-do list. Stage the two website files and leave the notes behind.</p>`,
   setup(w) { H.me(w); const r = w.repo('~/website'); r.work['index.html'] = F.index; r.work['style.css'] = F.style; r.work['notes.txt'] = 'ask Maya about the logo\nbuy coffee\n'; },
   goals: [['Stage index.html', g => !!g.r.index['index.html']], ['Stage style.css', g => !!g.r.index['style.css']], ['Keep notes.txt out of the staging area', g => !g.r.index['notes.txt']]],
-  hints: ['<code>git status</code> lists untracked files in red.', '<code>git add</code> takes file names: <code>git add index.html style.css</code>.', 'Staged something by mistake? <code>git restore --staged notes.txt</code> takes it back off the platform.'],
+  hints: ['<code>git status</code> lists untracked files in red.', '<code>git add</code> takes file names: <code>git add index.html style.css</code>.', 'Staged something by mistake? <code>git rm --cached notes.txt</code> takes it back off the platform and leaves it in your folder. Before the first commit that is the way, as <code>git status</code> says; after it, <code>git restore --staged</code> does the same.'],
   solution: ['git status', 'git add index.html style.css', 'git status'], par: 3, learn: ['staging-area', 'git-status'] });
 
 L({ id: 'first-commit', line: 'basics', title: 'First departure',

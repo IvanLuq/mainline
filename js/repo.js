@@ -14,8 +14,10 @@ class Repo {
   say(t, c) { this.o.say(t, c); }
 
   init(branch) {
-    Object.assign(this, { initialized: true, branches: {}, tags: {}, HEAD: { b: branch || this.w.cfg('init.defaultBranch') || 'main' }, index: {},
-      known: new Set(), reflog: [], stash: [], remotes: {}, rrefs: {}, upstream: {}, config: {}, op: null, conflicts: {}, bisect: null, prev: null, created: {} });
+    /* name-keyed maps have no prototype, so a branch, tag or remote called "constructor" or "toString" is just a name */
+    const M = () => Object.create(null);
+    Object.assign(this, { initialized: true, branches: M(), tags: M(), HEAD: { b: branch || this.w.cfg('init.defaultBranch') || 'main' }, index: {},
+      known: new Set(), reflog: [], stash: [], remotes: M(), rrefs: M(), upstream: M(), config: M(), op: null, conflicts: {}, bisect: null, prev: null, created: M() });
   }
   cfg(k) { k = k.toLowerCase(); return own(this.config, k) ? this.config[k] : this.w.cfg(k); }
   ident() {
@@ -70,8 +72,8 @@ class Repo {
     let m = /^(?:HEAD|@)?@\{(\d+)\}$/.exec(b);
     if (m) { const e = this.reflog[+m[1]]; if (!e) fail(`fatal: log for 'HEAD' only has ${this.reflog.length} entries`); return e.id; }
     m = /^(.*)@\{(u|upstream)\}$/.exec(b);
-    if (m) { const br = m[1] || this.HEAD.b; const up = this.upstream[br]; if (!up) fail(`fatal: no upstream configured for branch '${br}'`); return this.rrefs[up] || null; }
-    if (b === '-' && this.prev) return own(this.branches, this.prev) ? this.branches[this.prev] : this.prev;
+    if (m) { const br = m[1] || this.HEAD.b; if (!br) fail('fatal: HEAD does not point to a branch'); const up = this.upstream[br]; if (!up) fail(`fatal: no upstream configured for branch '${br}'`); return this.rrefs[up] || null; }
+    if (b === '-') { const p = this.prevRef(); if (p) return p.b ? this.branches[p.b] : p.id; }
     const bn = b.replace(/^refs\/heads\//, '');
     if (own(this.branches, bn)) return this.branches[bn];
     const rb = b.replace(/^refs\/remotes\//, '').replace(/^remotes\//, '');
@@ -183,7 +185,7 @@ class Repo {
       if (own(m.tree, p)) { this.index[p] = m.tree[p]; this.work[p] = m.tree[p]; } else { delete this.index[p]; delete this.work[p]; }
     }
     for (const c of m.conflicts) {
-      this.work[c.p] = c.text; this.conflicts[c.p] = c.kind;
+      this.work[c.p] = c.text; this.conflicts[c.p] = c.kind; (this.sides || (this.sides = {}))[c.p] = { ours: c.ours, theirs: c.theirs };
       if (c.ours === undefined) delete this.index[c.p]; else this.index[c.p] = c.ours;
     }
   }
@@ -235,7 +237,7 @@ class Repo {
     const op = this.op;
     if (op && op.type === 'rebase') {
       this.say(`${op.interactive ? 'interactive ' : ''}rebase in progress; onto ${short(op.onto)}`);
-      this.say(`You are currently rebasing branch '${op.branch}' on '${short(op.onto)}'.`);
+      this.say(op.branch ? `You are currently rebasing branch '${op.branch}' on '${short(op.onto)}'.` : `You are currently rebasing detached HEAD on '${short(op.onto)}'.`);
       this.say(s.unmerged.length ? '  (fix conflicts and then run "git rebase --continue")' : '  (all conflicts fixed: run "git rebase --continue")', 'dim');
       this.say('  (use "git rebase --skip" to skip this patch)\n  (use "git rebase --abort" to check out the original branch)', 'dim');
       this.say('');
@@ -247,8 +249,9 @@ class Repo {
     }
     if (op && (op.type === 'cherry' || op.type === 'revert')) this.say(`You are currently ${op.type === 'cherry' ? 'cherry-picking' : 'reverting'} commit ${short(op.cur && op.cur.id)}.\n  (${s.unmerged.length ? 'fix conflicts and run' : 'all conflicts fixed: run'} "git ${op.type === 'cherry' ? 'cherry-pick' : 'revert'} --continue")\n  (use "git ${op.type === 'cherry' ? 'cherry-pick' : 'revert'} --abort" to cancel the operation)\n`);
     if (this.bisect) this.say(`You are currently bisecting, started from branch '${this.bisect.orig.b || short(this.bisect.orig.d)}'.\n  (use "git bisect reset" to get back to the original branch)\n`);
+    if (!this.head()) this.say('No commits yet\n');
     if (s.staged.length) {
-      this.say('Changes to be committed:'); this.say('  (use "git restore --staged <file>..." to unstage)', 'dim');
+      this.say('Changes to be committed:'); this.say(this.head() ? '  (use "git restore --staged <file>..." to unstage)' : '  (use "git rm --cached <file>..." to unstage)', 'dim');
       for (const x of s.staged) this.say('\t' + (x.k + ':').padEnd(12) + (x.k === 'renamed' ? `${x.p} -> ${x.to}` : x.p), 'add');
       this.say('');
     }
@@ -268,8 +271,7 @@ class Repo {
       this.say('');
     }
     if (a.has('--ignored') && s.ignored.length) { this.say('Ignored files:'); s.ignored.forEach(p => this.say('\t' + p, 'dim')); this.say(''); }
-    if (!this.head() && !s.staged.length) this.say('No commits yet\n');
-    if (s.clean && !s.untracked.length) this.say(op ? '' : 'nothing to commit, working tree clean');
+    if (s.clean && !s.untracked.length) this.say(op ? '' : this.head() ? 'nothing to commit, working tree clean' : 'nothing to commit (create/copy files and use "git add" to track)');
     else if (!s.staged.length && !s.unmerged.length) this.say(s.unstaged.length ? 'no changes added to commit (use "git add" and/or "git commit -a")' : 'nothing added to commit but untracked files present (use "git add" to track)');
   }
 
@@ -304,13 +306,21 @@ class Repo {
     for (const p of paths) { delete this.index[p]; delete this.conflicts[p]; if (!cached) delete this.work[p]; this.say(`rm '${p}'`); }
   }
   git_mv(a) {
-    const [src, dst] = a._; if (!src || !dst) fail('usage: git mv [<options>] <source>... <destination>');
+    let [src, dst] = a._; if (!src || !dst) fail('usage: git mv [<options>] <source>... <destination>');
+    /* into a folder: git mv a.txt docs/ */
+    const dir = dst.replace(/\/$/, '');
+    if (dst.endsWith('/') || uni(this.work, this.index).some(p => p.startsWith(dir + '/'))) dst = dir + '/' + src.split('/').pop();
+    if (src === dst) fail(`fatal: can not move directory into itself, source=${src}, destination=${dst}`);
     if (!own(this.index, src)) fail(`fatal: not under version control, source=${src}, destination=${dst}`);
+    if (!own(this.work, src)) fail(`fatal: bad source, source=${src}, destination=${dst}`);
     if (own(this.work, dst) && !a.has('-f')) fail(`fatal: destination exists, source=${src}, destination=${dst}`);
     this.work[dst] = this.work[src]; delete this.work[src]; this.index[dst] = this.index[src]; delete this.index[src];
   }
   git_restore(a) {
     const files = [...a._, ...a.paths]; if (!files.length) fail('fatal: you must specify path(s) to restore');
+    if (a.has('--ours', '--theirs')) return this.takeSide(a.has('--ours') ? 'ours' : 'theirs', files);
+    /* before the first commit there is no HEAD to restore from */
+    if (a.has('-S', '--staged') && !a.val('-s', '--source') && !this.head()) fail(`fatal: could not resolve 'HEAD'`);
     const staged = a.has('-S', '--staged'), wt = a.has('-W', '--worktree') || !staged, srcRev = a.val('-s', '--source');
     const srcTree = srcRev ? this.tree(this.resolve(srcRev)) : null;
     if (staged) {
@@ -382,9 +392,11 @@ class Repo {
     this.say(`Warning: you are leaving ${plural(lost.length, 'commit')} behind, not connected to\nany of your branches:\n\n${lost.slice(0, 4).map(x => `  ${short(x)} ${first(this.obj(x).msg)}`).join('\n')}\n\nIf you want to keep ${lost.length > 1 ? 'them' : 'it'} by creating a new branch, this may be a good time\nto do so with:\n\n git branch <new-branch-name> ${short(oldId)}\n`, 'tip');
   }
   carried() { const s = this.statusData(); for (const x of [...s.staged, ...s.unstaged]) this.say(`${x.k === 'deleted' ? 'D' : x.k === 'new file' ? 'A' : 'M'}\t${x.p}`); }
+  /* @{-1}, where HEAD was before: a branch that still exists, or a commit; a branch deleted since is nowhere */
+  prevRef() { const p = this.prev; if (!p) return null; if (own(this.branches, p)) return { b: p }; if (this.obj(p) && this.obj(p).parents) return { id: p }; return null; }
   toBranch(name) {
     if (this.HEAD.b === name) { this.say(`Already on '${name}'`); this.trackMsg(name).forEach(t => this.say(t)); return; }
-    if (keys(this.conflicts).length) fail(`${keys(this.conflicts)[0]}: needs merge\nerror: you need to resolve your current index first`);
+    if (keys(this.conflicts).length) fail(`error: you need to resolve your current index first\n${keys(this.conflicts)[0]}: needs merge`);
     const id = this.branches[name], old = this.head(), from = this.HEAD.b || short(old);
     this.updateTree(id);
     this.leavingWarn(old, id);
@@ -395,7 +407,7 @@ class Repo {
     this.trackMsg(name).forEach(t => this.say(t, t.startsWith('  (') ? 'dim' : ''));
   }
   toDetached(id, label, quiet) {
-    if (keys(this.conflicts).length) fail(`${keys(this.conflicts)[0]}: needs merge\nerror: you need to resolve your current index first`);
+    if (keys(this.conflicts).length) fail(`error: you need to resolve your current index first\n${keys(this.conflicts)[0]}: needs merge`);
     const old = this.head(), from = this.HEAD.b || short(old);
     this.updateTree(id);
     this.leavingWarn(old, id);
@@ -426,12 +438,22 @@ class Repo {
     this.say(`branch '${t}' set up to track '${rr[0]}'.\nSwitched to a new branch '${t}'`);
     return true;
   }
+  /* git switch refuses in the middle of an operation, as Git does */
+  noSwitch() {
+    const t = this.op && this.op.type, v = { merge: ['merging', 'merge'], rebase: ['rebasing', 'rebase'], cherry: ['cherry-picking', 'cherry-pick'], revert: ['reverting', 'revert'] }[t];
+    if (v) fail(`fatal: cannot switch branch while ${v[0]}\nConsider "git ${v[1]} --quit" or "git worktree add".`);
+  }
   git_switch(a) {
+    this.noSwitch();
     const c = a.val('-c', '--create'), C = a.val('-C', '--force-create');
     if (c || C) return this.newBranchSwitch(c || C, a._[0], !!C);
     if (a.has('--detach', '-d')) { const r = a._[0] || 'HEAD'; return this.toDetached(this.resolve(r), r, true); }
     let t = a._[0]; if (!t) fail('fatal: missing branch or commit argument');
-    if (t === '-') { t = this.prev; if (!t) fail('fatal: invalid reference: @{-1}'); if (!own(this.branches, t)) return this.toDetached(t, short(t), true); }
+    if (t === '-') {
+      const p = this.prevRef(); if (!p) fail('fatal: invalid reference: @{-1}');
+      if (p.id) fail(`fatal: a branch is expected, got commit '${p.id}'\nhint: If you want to detach HEAD at the commit, try again with the --detach option.`);
+      t = p.b;
+    }
     if (own(this.branches, t)) return this.toBranch(t);
     if (this.dwimRemote(t)) return;
     const id = this.tryResolve(t);
@@ -444,18 +466,34 @@ class Repo {
     for (const p of hits) { if (!src && this.conflicts[p]) fail(`error: path '${p}' is unmerged`); if (own(T, p)) this.work[p] = T[p]; else delete this.work[p]; if (src) { if (own(T, p)) this.index[p] = T[p]; else delete this.index[p]; } }
     this.say(`Updated ${plural(hits.length, 'path')} from ${src ? short(src) : 'the index'}`);
   }
+  /* git checkout --ours/--theirs and git restore --ours/--theirs: a conflicted file as one side had it (still unmerged
+     until you git add it) */
+  takeSide(side, paths) {
+    if (!paths.length) fail(`fatal: you must specify path(s) to restore`);
+    const hits = this.match(uni(this.index, this.conflicts), paths, 'error');
+    for (const p of hits) {
+      if (!this.conflicts[p]) continue;
+      const s = (this.sides || {})[p] || {}, v = s[side];
+      if (v === undefined) fail(`error: path '${p}' does not have ${side === 'ours' ? 'our' : 'their'} version`);
+      this.work[p] = v;
+    }
+    this.say(`Updated ${plural(hits.length, 'path')} from the index`);
+  }
   git_checkout(a) {
+    if (a.has('--ours', '--theirs')) return this.takeSide(a.has('--ours') ? 'ours' : 'theirs', [...a._, ...a.paths]);
     const b = a.val('-b'), B = a.val('-B');
     if (b || B) return this.newBranchSwitch(b || B, a._[0], !!B);
     if (a.dd) return this.checkoutPaths(a._[0] ? this.resolve(a._[0]) : null, a.paths);
     const t = a._[0];
     if (!t) { if (this.HEAD.b) this.trackMsg(this.HEAD.b).forEach(x => this.say(x)); return; }
     if (a._.length === 1) {
-      if (t === '-') { const p = this.prev; if (!p) fail("error: pathspec '-' did not match any file(s) known to git"); return own(this.branches, p) ? this.toBranch(p) : this.toDetached(p, short(p)); }
-      if (own(this.branches, t)) return this.toBranch(t);
-      if (this.dwimRemote(t)) return;
+      /* checking out another branch forgets a merge, cherry-pick or revert in progress, as in Git */
+      const forget = () => { if (this.op && ['merge', 'squash', 'cherry', 'revert'].includes(this.op.type) && !keys(this.conflicts).length) this.op = null; };
+      if (t === '-') { const p = this.prevRef(); if (!p) fail("error: pathspec '-' did not match any file(s) known to git"); p.b ? this.toBranch(p.b) : this.toDetached(p.id, short(p.id)); return forget(); }
+      if (own(this.branches, t)) { const was = this.HEAD.b; this.toBranch(t); if (was !== t) forget(); return; }
+      if (this.dwimRemote(t)) return forget();
       const id = this.tryResolve(t);
-      if (id) return this.toDetached(id, t);
+      if (id) { this.toDetached(id, t); return forget(); }
       if (uni(this.index, this.conflicts).some(p => pathMatch(t, p))) return this.checkoutPaths(null, [t]);
       fail(`error: pathspec '${t}' did not match any file(s) known to git`);
     }
@@ -484,6 +522,7 @@ class Repo {
       if (!o || !n) fail('fatal: branch name required');
       if (!own(this.branches, o) && !(o === cur && !this.head())) fail(`error: refname refs/heads/${o} not found\nfatal: Branch rename failed`);
       this.validName(n);
+      if (o === n && own(this.branches, o)) return; /* git branch -M main on main: nothing to do */
       if (own(this.branches, n) && !a.has('-M')) fail(`fatal: a branch named '${n}' already exists`);
       if (own(this.branches, o)) { this.branches[n] = this.branches[o]; delete this.branches[o]; }
       this.created[n] = this.created[o] || ++this.w.bseq; delete this.created[o];

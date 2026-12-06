@@ -81,8 +81,8 @@ function mergeTrees(b, o, t, lo, lt) {
     if (O !== undefined && T !== undefined) {
       const r = merge3(B || '', O, T, lo, lt);
       if (!r.conflict) { tree[p] = r.text; continue; }
-      conflicts.push({ p, kind: B === undefined ? 'both added' : 'both modified', text: r.text, ours: O });
-    } else conflicts.push({ p, kind: O === undefined ? 'deleted by us' : 'deleted by them', text: O !== undefined ? O : T, ours: O });
+      conflicts.push({ p, kind: B === undefined ? 'both added' : 'both modified', text: r.text, ours: O, theirs: T });
+    } else conflicts.push({ p, kind: O === undefined ? 'deleted by us' : 'deleted by them', text: O !== undefined ? O : T, ours: O, theirs: T });
   }
   return { tree, conflicts, both };
 }

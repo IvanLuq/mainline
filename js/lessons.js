@@ -83,7 +83,7 @@ const parts = [
       analogy: `The staging area is the platform: only the passengers waiting there board the next train, and you decide who steps onto it.`,
       commands: [
         [`git add <file>`, `copies a file into the staging area`],
-        [`git restore --staged <file>`, `takes a file back out, keeping your edits`],
+        [`git rm --cached <file>`, `takes a file back out before your first commit, keeping it in your folder (after it, git restore --staged)`],
         [`git status`, `lists staged, modified and untracked files`]
       ],
       watch: `Watch the Files panel: a file you stage gets an A in the Staging area column, while a file you leave alone keeps its ? in the Working folder.`,

@@ -79,7 +79,7 @@ Bug reports, clearer wording, new levels and translations are all welcome. Read 
 The tests need Node.js 22 or later, and nothing else to install.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 194 questions
+npm test          # plays all 47 level solutions in the engine, checks Git's edge cases against real Git's answers, 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 194 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
 npm run build     # stamps index.html's links with file hashes and writes dist/mainline.html, the single file
 ```

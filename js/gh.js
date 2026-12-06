@@ -110,7 +110,8 @@ P.cliRepo = function (sh, s, a) {
     }
     const r = sh.repo; if (!r || !r.initialized) fail('not a git repository');
     const rem = own(r.remotes, 'upstream') ? 'upstream' : 'origin'; r.fetchFrom(rem);
-    const b = r.HEAD.b, tip = r.rrefs[`${rem}/${b}`]; if (!tip) fail(`can't find branch ${b} on ${rem}`);
+    const b = r.HEAD.b; if (!b) fail(`can't sync a detached HEAD: switch to a branch first`);
+    const tip = r.rrefs[`${rem}/${b}`]; if (!tip) fail(`can't find branch ${b} on ${rem}`);
     if (!r.isAnc(r.head(), tip)) fail(`can't sync because there are diverging changes; you can use \`--force\` to overwrite the destination branch`);
     r.updateTree(tip); r.setHead(tip, 'gh repo sync');
     o.say(`✓ Synced the "${b}" branch from "${rem}/${b}"`, 'ok'); return;
@@ -143,8 +144,11 @@ P.cliIssue = function (sh, s, a) {
     list.forEach(i => o.seg([i.state === 'open' ? 'ok' : 'dim', `#${i.n}`.padEnd(5)], ['', i.title.padEnd(40)], ['info', (i.labels || []).join(', ').padEnd(10)], ['dim', ago(i.time, this.w.clock)]));
     return;
   }
-  const n = +String(a._[0] || '').replace('#', ''), i = e.issues.find(x => x.n === n);
-  if (!i) fail(`GraphQL: Could not resolve to an issue or pull request with the number of ${a._[0]}. (repository.issue)`);
+  if (!['view', 'close', 'reopen', 'comment'].includes(s)) fail(`unknown command "${s}" for "gh issue"`);
+  if (!a._[0]) fail(`accepts 1 arg(s), received 0`);
+  const n = +String(a._[0]).replace(/^#/, ''), i = e.issues.find(x => x.n === n);
+  if (!Number.isInteger(n) || n < 1) fail(`invalid issue format: "${a._[0]}"`);
+  if (!i) fail(`GraphQL: Could not resolve to an issue or pull request with the number of ${n}. (repository.issue)`);
   if (s === 'view') { o.say(`${i.title} #${i.n}`, 'head'); o.say(`${i.state === 'open' ? 'Open' : 'Closed'} • ${i.by} opened ${ago(i.time, this.w.clock)}${i.closedBy ? ' • closed by #' + i.closedBy : ''}\n`, i.state === 'open' ? 'ok' : 'dim'); o.say('  ' + (i.body || 'No description provided')); return; }
   if (s === 'close') { if (i.state === 'closed') { o.say(`! Issue ${e.key}#${n} (${i.title}) is already closed`, 'tip'); return; } i.state = 'closed'; i.closedBy = 'you'; o.say(`✓ Closed issue ${e.key}#${n} (${i.title})`, 'del'); return; }
   if (s === 'reopen') { i.state = 'open'; o.say(`✓ Reopened issue ${e.key}#${n} (${i.title})`, 'ok'); return; }
@@ -160,6 +164,7 @@ P.cliPR = function (sh, s, a) {
     if (!pushE) fail('no git remotes found');
     const base = a.val('-R', '--repo') ? this.ctx(sh, a) : pushE.forkOf ? this.repos[pushE.forkOf] : pushE;
     const baseB = a.val('-B', '--base') || base.def;
+    if (!own(base.repo.branches, baseB)) fail(`pull request create failed: GraphQL: Base ref must be a branch (createPullRequest)`);
     if (!own(pushE.repo.branches, head)) fail(`aborted: you must first push the current branch to a remote, or use the --head flag`);
     if (r.branches[head] && pushE.repo.branches[head] !== r.branches[head] && r.isAnc(pushE.repo.branches[head], r.branches[head])) o.say(`Warning: 1 or more commits on ${head} are not pushed yet: the pull request only sees what is on GitHub`, 'tip');
     const ex = base.prs.find(p => p.state === 'open' && p.head === head && p.headKey === pushE.key);
@@ -241,11 +246,11 @@ P.cliPR = function (sh, s, a) {
     if (pr.draft) fail(`X Pull request ${e.key}#${pr.n} is still a draft. Run gh pr ready ${pr.n} first.`);
     const bl = a.has('--admin') ? [] : this.blockers(e, pr);
     if (bl.length) {
-      if (a.has('--auto')) { pr.auto = method; o.say(`✓ Pull request ${e.key}#${pr.n} will be automatically merged via ${method} when all requirements are met`, 'ok'); return; }
+      if (a.has('--auto')) { pr.auto = method; pr.autoAt = this.w.now(); o.say(`✓ Pull request ${e.key}#${pr.n} will be automatically merged via ${method} when all requirements are met`, 'ok'); return; }
       fail(`X Pull request ${e.key}#${pr.n} is not mergeable: the base branch policy prohibits the merge.\n${bl.map(b => '  - ' + b).join('\n')}\nTo have the pull request merged after all the requirements have been met, add the \`--auto\` flag.\nTo use administrator privileges to immediately merge the pull request, add the \`--admin\` flag.`);
     }
     if (this.checks(e, pr) === 'pending' && !a.has('--admin')) {
-      if (a.has('--auto')) { pr.auto = method; o.say(`✓ Pull request ${e.key}#${pr.n} will be automatically merged via ${method} when all requirements are met`, 'ok'); return; }
+      if (a.has('--auto')) { pr.auto = method; pr.autoAt = this.w.now(); o.say(`✓ Pull request ${e.key}#${pr.n} will be automatically merged via ${method} when all requirements are met`, 'ok'); return; }
       fail(`X Pull request ${e.key}#${pr.n} is not mergeable: checks are still running.\nWait with gh pr checks ${pr.n}, or add the \`--auto\` flag.`);
     }
     const closed = this.merge(e, pr, method, { del: a.has('-d', '--delete-branch') });
@@ -257,7 +262,8 @@ P.cliPR = function (sh, s, a) {
       else if (r.HEAD.b === pr.head && r.rrefs[`${rem}/${pr.base}`]) r.newBranchSwitch(pr.base, `${rem}/${pr.base}`);
       if (r.HEAD.b === pr.base) { r.fetchFrom(rem, { prune: true }); const t = r.rrefs[`${rem}/${pr.base}`]; if (t && r.isAnc(r.head(), t) && r.head() !== t) { r.updateTree(t); r.setHead(t, 'pull: Fast-forward'); } }
       if (own(r.branches, pr.head) && r.HEAD.b !== pr.head) { delete r.branches[pr.head]; delete r.upstream[pr.head]; }
-      o.say(`✓ Deleted local branch ${pr.head} and switched to branch ${r.HEAD.b}\n✓ Deleted remote branch ${pr.head}`, 'ok');
+      if (own(r.branches, pr.head)) o.say(`! Skipped deleting the local branch ${pr.head}: you have uncommitted changes, so it could not switch to ${pr.base}\n✓ Deleted remote branch ${pr.head}`, 'tip');
+      else o.say(`✓ Deleted local branch ${pr.head} and switched to branch ${r.HEAD.b}\n✓ Deleted remote branch ${pr.head}`, 'ok');
     }
     o.ui = { panel: 'github' }; return;
   }
@@ -282,7 +288,7 @@ P.cliRelease = function (sh, s, a) {
 };
 P.cliRun = function (sh, g, s, a) {
   const o = this.w.out, e = this.ctx(sh, a);
-  if (g === 'workflow') { if (!e.ci) { o.say('no workflows found'); return; } if (s === 'run') { const b = a.val('--ref') || e.def; this.startRun(e, 'workflow_dispatch', b, e.repo.branches[b], null); o.say(`✓ Created workflow_dispatch event for ${e.ci.file || 'ci.yml'} at ${b}`, 'ok'); return; } o.say(`${(e.ci.name || 'CI').padEnd(8)} active  ${e.ci.file || '.github/workflows/ci.yml'}`); return; }
+  if (g === 'workflow') { if (!e.ci) { o.say('no workflows found'); return; } if (s === 'run') { const b = a.val('--ref') || e.def; if (!own(e.repo.branches, b)) fail(`could not create workflow dispatch event: HTTP 422: No ref found for: ${b}`); this.startRun(e, 'workflow_dispatch', b, e.repo.branches[b], null); o.say(`✓ Created workflow_dispatch event for ${e.ci.file || 'ci.yml'} at ${b}`, 'ok'); return; } o.say(`${(e.ci.name || 'CI').padEnd(8)} active  ${e.ci.file || '.github/workflows/ci.yml'}`); return; }
   if (!e.ci) { o.say('no runs found'); return; }
   if (s === 'list' || !s) {
     if (!e.runs.length) { o.say('no runs found'); return; }

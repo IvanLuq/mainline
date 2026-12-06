@@ -523,7 +523,7 @@ for (const lid of ids) {
         ta.value = st.text; document.querySelector('[data-act=save]').click();
       } else if (st.plan) {
         if (!UI._todo) { err += ' rebase todo did not open;'; break; }
-        st.plan.forEach((p, i) => { const r = UI._todo.rows[i]; r.action = p[0]; if (p[1]) r.newMsg = p[1]; });
+        st.plan.forEach((p, i) => { const r = UI._todo.rows[i]; r.action = p[0]; if (p[1]) r[p[0] === 'squash' ? 'sqMsg' : 'newMsg'] = p[1]; });
         document.querySelector('[data-act=todo]').click();
       } else if (st.wait) { for (let k = 0; k < 30; k++) { UI.S.w.fakeNow += 1000; UI.S.w.pump(); } UI.afterChange(); }
     } catch (e) { err += ' ' + e.message; }

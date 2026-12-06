@@ -122,7 +122,8 @@ const PH = 24, PR = 7;
    text on the page is lightened in the dark theme. */
 const ONDARK = ['#f39200', '#00a651', '#00a0b0'];
 const onFill = c => ONDARK.includes(String(c).toLowerCase()) ? '#14161a' : '#fff';
-const ink = c => `light-dark(${c},color-mix(in srgb,${c} 55%,#fff))`;
+const LIGHTINK = [...ONDARK, '#e4007c'];
+const ink = c => `light-dark(${LIGHTINK.includes(String(c).toLowerCase()) ? `color-mix(in srgb,${c} 60%,#14161a)` : c},color-mix(in srgb,${c} 55%,#fff))`;
 function pillSvg(p, x, y) {
   const w = Math.max(32, p.text.length * 7.6 + 18) + (p.head ? 48 : 0);
   const x0 = x - w / 2, t = y - PH / 2, ty = y + 4.5;

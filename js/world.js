@@ -131,10 +131,12 @@ class Shell {
         const all = args.includes('-a') || args.includes('-la') || args.includes('-al'), tgt = args.find(x => !x.startsWith('-'));
         const files = keys(r.work).filter(p => !tgt || p.startsWith(tgt.replace(/\/$/, '') + '/') || p === tgt).map(p => tgt && p !== tgt ? p.slice(tgt.replace(/\/$/, '').length + 1) : p);
         const top = new Set(); files.forEach(p => top.add(c === 'tree' ? p : p.includes('/') ? p.split('/')[0] + '/' : p));
-        this.children(this.cwd).forEach(d => top.add(d + '/')); r.dirs.forEach(d => top.add(d + '/'));
+        /* folders: at the top, or inside the one asked for (ls docs never lists docs/ inside itself) */
+        if (!tgt) { this.children(this.cwd).forEach(d => top.add(d + '/')); r.dirs.forEach(d => top.add(d.split('/')[0] + '/')); }
+        else { const t = tgt.replace(/\/$/, '') + '/'; r.dirs.forEach(d => { if (d.startsWith(t)) top.add(d.slice(t.length).split('/')[0] + '/'); }); }
         const list = [...top].filter(x => all || !x.startsWith('.')).sort();
         if (all && r.initialized) list.unshift('.git/');
-        if (tgt && !files.length && !w.fs[this.resolveDir(tgt)]) fail(`ls: cannot access '${tgt}': No such file or directory`);
+        if (tgt && !files.length && !w.fs[this.resolveDir(tgt)] && !r.dirs.has(tgt.replace(/\/$/, ''))) fail(`ls: cannot access '${tgt}': No such file or directory`);
         if (tgt && w.fs[this.resolveDir(tgt)] && !files.length) { const d = w.fs[this.resolveDir(tgt)]; return o.say(keys(d.work).sort().join('  ')); }
         if (list.length) o.seg(...list.map((x, i) => [x.endsWith('/') ? 'info' : '', (i ? '  ' : '') + x]));
         return;
@@ -171,7 +173,9 @@ class Shell {
       case 'mv': case 'cp': {
         const [s, d] = args; if (!s || !d) fail(`${c}: missing file operand`);
         if (!own(r.work, s)) fail(`${c}: cannot stat '${s}': No such file or directory`);
-        const dst = d.endsWith('/') ? d + s.split('/').pop() : d;
+        const dir = d.replace(/\/$/, ''), into = d.endsWith('/') || keys(r.work).some(p => p.startsWith(dir + '/'));
+        const dst = into ? dir + '/' + s.split('/').pop() : d;
+        if (dst === s) fail(`${c}: '${s}' and '${dst}' are the same file`);
         r.work[dst] = r.work[s]; if (c === 'mv') delete r.work[s]; return;
       }
       case 'history': this.hist.slice(-30).forEach((h, i) => o.say(`${String(this.hist.length - Math.min(30, this.hist.length) + i + 1).padStart(4)}  ${h}`)); return;

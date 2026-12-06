@@ -446,7 +446,7 @@ UI.renderFiles = function () {
     now[p] = state + '|' + (W[p] || '').length + '|' + (I[p] || '').length + '|' + (H[p] || '').length;
     const chg = was && was[p] !== now[p] ? ' class="chg"' : '';
     if (ign.has(p)) return `<tr${chg}><td><button class="fn" data-file="${esc(p)}" style="opacity:.55">${esc(p)}</button></td><td><span class="chip ign" title="Ignored: .gitignore tells Git to leave it alone">ign</span></td><td><span class="chip none">·</span></td><td><span class="chip none">·</span></td><td class="fstate">ignored</td></tr>`;
-    return `<tr${chg}><td><button class="fn" data-file="${esc(p)}" title="Open ${esc(p)}">${esc(p)}</button></td><td>${conf ? '<span class="chip" style="background:var(--red)" title="Conflict: open it and choose what to keep">!</span>' : cell(inW, W[p], inW && inI && W[p] !== I[p] ? 'M' : inW && !inI ? '?' : '✓')}</td><td>${cell(inI, I[p], inI && I[p] !== H[p] ? (inH ? 'M' : 'A') : '✓')}</td><td>${cell(inH, H[p], '✓')}</td><td class="fstate"${state === 'conflict' ? ' style="color:var(--red)"' : ''}>${state}</td></tr>`;
+    return `<tr${chg}><td><button class="fn" data-file="${esc(p)}" title="Open ${esc(p)}">${esc(p)}</button></td><td>${conf ? '<span class="chip" style="background:var(--red)" title="Conflict: open it and choose what to keep">!</span>' : cell(inW, W[p], inW && inI && W[p] !== I[p] ? 'M' : inW && !inI ? '?' : '✓')}</td><td>${cell(inI, I[p], inI && I[p] !== H[p] ? (inH ? 'M' : 'A') : '✓')}</td><td>${cell(inH, H[p], '✓')}</td><td class="fstate${state === 'conflict' ? ' conftxt' : ''}">${state}</td></tr>`;
   }).join('');
   S.ui.fstate = now;
   let banner = '';
@@ -468,6 +468,7 @@ UI.renderGithub = function () {
   const sig = JSON.stringify(keys.map(k => { const e = gh.repos[k]; return [k, e.repo.branches, e.prs.map(p => [p.state, p.reviews.length, gh.checks(e, p), gh.headTip(p)]), e.issues.map(i => i.state), e.runs.map(x => x.status + x.conclusion), e.releases.length, Object.keys(e.repo.tags)]; }));
   if (sig === S.ui.ghSig) return; S.ui.ghSig = sig;
   $('#ghtab').hidden = !keys.length;
+  if (!keys.length && S.ui.side === 'github') UI.side('files'); // a station with no GitHub repo shows its files
   if (!keys.length) { box.innerHTML = '<p class="note">No GitHub repositories in this level.</p>'; return; }
   box.innerHTML = keys.map(k => {
     const e = gh.repos[k], R = e.repo, br = Object.keys(R.branches);
@@ -531,13 +532,13 @@ UI.askMessage = function (ask, line) {
   UI._msgLine = line;
 };
 UI.todoModal = function (info) {
-  UI._todo = { info, rows: info.items.map(it => ({ id: it.id, msg: it.msg, action: 'pick', newMsg: it.msg })) };
+  UI._todo = { info, rows: info.items.map(it => ({ id: it.id, msg: it.msg, action: 'pick', newMsg: it.msg, sqMsg: '' })) };
   UI.renderTodo();
 };
 UI.renderTodo = function () {
   const T = UI._todo, acts = ['pick', 'reword', 'edit', 'squash', 'fixup', 'drop'];
   UI.modal(`<h3>Interactive rebase onto ${esc(T.info.label)}</h3><p class="note">Commits run top to bottom, oldest first. <b>pick</b> keeps, <b>reword</b> keeps with a new message, <b>squash</b> melts into the previous commit and combines messages, <b>fixup</b> melts in and drops its message, <b>drop</b> removes, <b>edit</b> stops so you can amend.</p>
-    <div class="todo">${T.rows.map((r, i) => `<div class="it${r.action === 'drop' ? ' drop' : ''}"><select data-i="${i}" aria-label="Action for ${esc(r.msg)}">${acts.map(a => `<option${a === r.action ? ' selected' : ''}>${a}</option>`).join('')}</select><span class="h">${r.id.slice(0, 7)}</span>${r.action === 'reword' || r.action === 'squash' ? `<input class="m" data-i="${i}" value="${esc(r.newMsg)}" aria-label="New message">` : `<span class="m">${esc(r.msg)}</span>`}<span class="mv"><button data-up="${i}" aria-label="Move up">↑</button><button data-dn="${i}" aria-label="Move down">↓</button></span></div>`).join('')}</div>
+    <div class="todo">${T.rows.map((r, i) => `<div class="it${r.action === 'drop' ? ' drop' : ''}"><select data-i="${i}" aria-label="Action for ${esc(r.msg)}">${acts.map(a => `<option${a === r.action ? ' selected' : ''}>${a}</option>`).join('')}</select><span class="h">${r.id.slice(0, 7)}</span>${r.action === 'reword' ? `<input class="m" data-i="${i}" value="${esc(r.newMsg)}" aria-label="New message for ${esc(r.msg)}">` : r.action === 'squash' ? `<input class="m" data-i="${i}" data-sq="1" value="${esc(r.sqMsg)}" placeholder="Keep both messages, or type a new one" aria-label="Message for the combined commit (empty keeps both messages)">` : `<span class="m">${esc(r.msg)}</span>`}<span class="mv"><button data-up="${i}" aria-label="Move up">↑</button><button data-dn="${i}" aria-label="Move down">↓</button></span></div>`).join('')}</div>
     <div class="row"><button class="btn" data-act="close">Close without saving (no rebase)</button><button class="btn pri" data-act="todo">Save todo and start rebase</button></div>`, () => { if (!UI._todoDone) UI.print([[['c-dim', 'Nothing to do: the todo list was closed, so no rebase happened.']]]); UI._todoDone = false; });
 };
 UI.helpModal = function () {
@@ -591,7 +592,7 @@ function bind() {
     if (act === 'close') return UI.close();
     if (act === 'save') { const p = b.dataset.path; let text = $('#ed').value; if (text && !text.endsWith('\n')) text += '\n'; UI.record({ write: p, text }); let before = null; try { before = UI.snap && UI.snap(S.w); } catch (e) { /* no explanation */ } S.w.shell.write(p, text); UI.print([[['c-dim', `(saved ${p})`]]]); if (before && UI.narrateSave) try { UI.narrateSave(before, p, text); } catch (e) { /* no explanation */ } UI.close(); UI.afterChange(); return; }
     if (act === 'msg') { const m = $('#msg').value.trim(); UI._msgSaved = !!m; const line = UI._msgLine; UI.close(); if (!m) return; const parts = m.split(/\n\s*\n/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean); UI.exec(line + ' ' + parts.map(x => '-m "' + x.replace(/(["\\$`])/g, '\\$1') + '"').join(' ')); return; }
-    if (act === 'todo') { const T = UI._todo; const plan = T.rows.map(r => ({ action: r.action, id: r.id, msg: r.action === 'reword' || r.action === 'squash' ? r.newMsg : undefined })); UI._todoDone = true; UI.close(); UI.record({ plan, info: T.info }); let before = null; try { before = UI.snap && UI.snap(S.w); } catch (e) { /* no explanation */ } const out = S.w.shell.plan(T.info, plan); if (!out.ok) UI.failed(); UI.print(out.lines); if (UI.narrate) UI.narrate(before, 'git rebase -i', out); UI.afterChange(); return; }
+    if (act === 'todo') { const T = UI._todo; const plan = T.rows.map(r => ({ action: r.action, id: r.id, msg: r.action === 'reword' ? r.newMsg : r.action === 'squash' && r.sqMsg.trim() ? r.sqMsg.trim() : undefined })); UI._todoDone = true; UI.close(); UI.record({ plan, info: T.info }); let before = null; try { before = UI.snap && UI.snap(S.w); } catch (e) { /* no explanation */ } const out = S.w.shell.plan(T.info, plan); if (!out.ok) UI.failed(); UI.print(out.lines); if (UI.narrate) UI.narrate(before, 'git rebase -i', out); UI.afterChange(); return; }
     if (act === 'restart') { UI.close(); UI.restart(); return; }
     if (act === 'next') { UI.close(); UI.start(UI.levelById(b.dataset.id), 'level'); return; }
     if (act === 'yard-next') { UI.close(); UI.newPuzzle(); return; }
@@ -603,7 +604,7 @@ function bind() {
     if (act === 'guide') { UI.close(); UI.GS.card = b.dataset.id; UI.GS.tab = 'concepts'; UI.GS.q = ''; UI.show('guide'); return; }
   });
   $('#modal').addEventListener('change', e => { const s = e.target.closest('select[data-i]'); if (s) { const T = UI._todo, r = T.rows[+s.dataset.i]; r.action = s.value; UI.renderTodo(); } });
-  $('#modal').addEventListener('input', e => { const s = e.target.closest('input.m[data-i]'); if (s) UI._todo.rows[+s.dataset.i].newMsg = s.value; });
+  $('#modal').addEventListener('input', e => { const s = e.target.closest('input.m[data-i]'); if (s) UI._todo.rows[+s.dataset.i][s.dataset.sq ? 'sqMsg' : 'newMsg'] = s.value; });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#modal').hidden) { UI.close(); return; }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#modal').hidden) { const p = $('#mbox').querySelector('.btn.pri'); if (p) p.click(); }

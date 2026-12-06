@@ -93,12 +93,20 @@ P.git_push = function (a) {
     if (del) { dst = src; src = ''; }
     dst = dst.replace(/^refs\/heads\//, '');
     if (!src) {
+      if (dst === e.def && own(R.branches, dst)) { out.push(['err', ` ! [remote rejected] ${dst} (refusing to delete the current branch: refs/heads/${dst})`]); rejected = rejected || 'default'; continue; }
       if (!own(R.branches, dst)) { out.push(['err', `error: unable to delete '${dst}': remote ref does not exist`]); rejected = rejected || 'gone'; continue; }
       if (e.protect[dst]) { remoteMsgs.push(`remote: error: GH006: Protected branch update failed for refs/heads/${dst}.\nremote: error: Cannot delete this protected branch`); out.push(['err', ` ! [remote rejected] ${dst} (protected branch hook declined)`]); rejected = 'protect'; continue; }
       delete R.branches[dst]; delete this.rrefs[`${remote}/${dst}`]; out.push(['', ` - [deleted]         ${dst}`]); changed = true;
       this.w.gh.onBranchDeleted(e, dst); continue;
     }
-    if (src === 'HEAD' && dst === 'HEAD') dst = cur;
+    const shown = src;
+    if (src === 'HEAD') {
+      if (dst === 'HEAD') {
+        if (!cur) fail(`error: The destination you provided is not a full refname (i.e.,\nstarting with "refs/"). You are not on a branch, so HEAD names no branch on the remote.\nhint: Name one: git push ${remote} HEAD:<branch>\nerror: failed to push some refs to '${url}'`);
+        dst = cur;
+      }
+      if (cur) src = cur; /* git push -u origin HEAD sets the current branch's upstream */
+    }
     if (own(this.tags, src) && !own(this.branches, src)) { if (!own(R.tags, src)) { R.importFrom(this, this.tags[src].target); R.tags[src] = cp(this.tags[src]); out.push(['', ` * [new tag]         ${src} -> ${src}`]); changed = true; } continue; }
     const id = this.resolve(src);
     if (!own(this.branches, src) && src !== 'HEAD' && !spec.includes(':')) fail(`error: src refspec ${src} does not match any\nerror: failed to push some refs to '${url}'`);
@@ -106,14 +114,14 @@ P.git_push = function (a) {
     if (old === id) { if (setUp && own(this.branches, src)) { this.upstream[src] = `${remote}/${dst}`; after.push(`branch '${src}' set up to track '${remote}/${dst}'.`); } this.rrefs[`${remote}/${dst}`] = id; continue; }
     if (prot && prot.pr) {
       remoteMsgs.push(`remote: error: GH006: Protected branch update failed for refs/heads/${dst}.\nremote: \nremote: - Changes must be made through a pull request.`);
-      out.push(['err', ` ! [remote rejected] ${src} -> ${dst} (protected branch hook declined)`]); rejected = 'protect'; continue;
+      out.push(['err', ` ! [remote rejected] ${shown} -> ${dst} (protected branch hook declined)`]); rejected = 'protect'; continue;
     }
     let line;
     if (old && !R.isAnc(old, id)) {
-      if (lease) { const known = this.rrefs[`${remote}/${dst}`]; if (known !== old) { out.push(['err', ` ! [rejected]        ${src} -> ${dst} (stale info)`]); rejected = 'stale'; continue; } }
-      else if (!f1) { const fetchFirst = !this.known.has(old); out.push(['err', ` ! [rejected]        ${src} -> ${dst} (${fetchFirst ? 'fetch first' : 'non-fast-forward'})`]); rejected = fetchFirst ? 'fetch' : 'nff'; continue; }
-      line = ` + ${short(old)}...${short(id)} ${src} -> ${dst} (forced update)`;
-    } else line = old ? `   ${short(old)}..${short(id)}  ${src} -> ${dst}` : ` * [new branch]      ${src} -> ${dst}`;
+      if (lease) { const known = this.rrefs[`${remote}/${dst}`]; if (known !== old) { out.push(['err', ` ! [rejected]        ${shown} -> ${dst} (stale info)`]); rejected = 'stale'; continue; } }
+      else if (!f1) { const fetchFirst = !this.known.has(old); out.push(['err', ` ! [rejected]        ${shown} -> ${dst} (${fetchFirst ? 'fetch first' : 'non-fast-forward'})`]); rejected = fetchFirst ? 'fetch' : 'nff'; continue; }
+      line = ` + ${short(old)}...${short(id)} ${shown} -> ${dst} (forced update)`;
+    } else line = old ? `   ${short(old)}..${short(id)}  ${shown} -> ${dst}` : ` * [new branch]      ${shown} -> ${dst}`;
     R.importFrom(this, id); R.branches[dst] = id; if (!own(R.created, dst)) R.created[dst] = ++this.w.bseq;
     out.push(['', line]); changed = true;
     if (!old && dst !== e.def) remoteMsgs.push(`remote: \nremote: Create a pull request for '${dst}' on GitHub by visiting:\nremote:      https://github.com/${e.key}/pull/new/${dst}\nremote: `);
@@ -165,7 +173,7 @@ P.git_remote = function (a) {
 
 /* ================= simulated GitHub ================= */
 class GitHub {
-  constructor(w) { this.w = w; this.repos = {}; this.user = 'you'; this.runSeq = 100; }
+  constructor(w) { this.w = w; this.repos = Object.create(null); this.user = 'you'; this.runSeq = 100; }
   url(key) { return `https://github.com/${key}.git`; }
   keyOf(u) { const m = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(u || ''); return m ? `${m[1]}/${m[2]}` : null; }
   byUrl(u) { const k = this.keyOf(u); return k ? this.repos[k] || null : null; }
@@ -203,7 +211,7 @@ class GitHub {
   onBranchDeleted() {}
   onTag() {}
   startRun(e, event, branch, sha, pr) {
-    const run = { id: ++this.runSeq, workflow: e.ci.name || 'CI', event, branch, sha, pr, status: 'in_progress', conclusion: null, due: this.w.now() + (this.w.instant ? 0 : (e.ci.ms || 3200)), title: first(e.repo.obj(sha).msg), log: [] };
+    const run = { id: ++this.runSeq, workflow: e.ci.name || 'CI', event, branch, sha, pr, status: 'in_progress', conclusion: null, due: (this.at != null ? this.at : this.w.now()) + (this.w.instant ? 0 : (e.ci.ms || 3200)), title: first(e.repo.obj(sha).msg), log: [] };
     e.runs.unshift(run);
     this.w.toast(`${run.workflow} started on ${branch}${pr ? ' (PR #' + pr + ')' : ''}`, 'ci');
     if (this.w.instant) this.finishRun(e, run);
@@ -216,10 +224,21 @@ class GitHub {
     this.w.hook('ciDone', { entry: e, run });
   }
   tick(now) {
-    for (const e of Object.values(this.repos)) {
-      for (const run of e.runs) if (run.status !== 'completed' && run.due <= now) this.finishRun(e, run);
-      for (const pr of e.prs) if (pr.state === 'open' && pr.auto && !this.blockers(e, pr).length && this.checks(e, pr) !== 'pending') { try { this.merge(e, pr, pr.auto, {}); } catch (err) { pr.auto = null; this.w.toast(`Auto-merge of #${pr.n} failed`, 'fail'); } }
+    /* again while something happened: a run an auto-merge starts may already be due */
+    for (let more = true, k = 0; more && k < 5; k++) { more = false; for (const e of Object.values(this.repos)) more = this.tickRepo(e, now) || more; }
+  }
+  tickRepo(e, now) {
+    let did = false;
+    {
+      for (const run of e.runs) if (run.status !== 'completed' && run.due <= now) { this.finishRun(e, run); did = true; }
+      for (const pr of e.prs) if (pr.state === 'open' && pr.auto && !this.blockers(e, pr).length && this.checks(e, pr) !== 'pending') {
+        /* the merge happens when its checks finished (and not before --auto was asked), however late the clock is read: a
+           replay that jumps ahead gets the same times as live play */
+        const run = e.runs.find(r => r.pr === pr.n && r.sha === this.headTip(pr) && r.status === 'completed');
+        this.at = run && isFinite(run.due) ? Math.min(now, Math.max(run.due, pr.autoAt || 0)) : null;
+        try { this.merge(e, pr, pr.auto, {}); did = true; } catch (err) { pr.auto = null; this.w.toast(`Auto-merge of #${pr.n} failed`, 'fail'); } finally { this.at = null; } }
     }
+    return did;
   }
   headTip(pr) { const h = this.repos[pr.headKey]; return h && h.repo.branches[pr.head]; }
   checks(e, pr) {

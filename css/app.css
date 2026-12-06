@@ -153,7 +153,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .hcmd{background:none;border:0;padding:0;margin:0;cursor:pointer;font:inherit}
 .hcmd code{border:1px solid color-mix(in srgb,var(--amber) 70%,transparent)}
 .hcmd:hover code{background:var(--sel)}
-.more{display:none;background:none;border:0;padding:4px 0;color:var(--blue);font-weight:600;min-height:40px}
+.more{display:none;background:none;border:0;padding:4px 0;color:var(--focus);font-weight:600;min-height:40px}
 .hint{background:var(--panel);border-left:4px solid var(--amber);padding:8px 10px;font-size:14.5px;border-radius:0 6px 6px 0}
 .sol{background:var(--panel);border-left:4px solid var(--red);padding:8px 10px;font-size:14px;border-radius:0 6px 6px 0}
 .sol button{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0;font:13.5px "JetBrains Mono",monospace;color:var(--ink)}
@@ -399,7 +399,8 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .glist button{text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;font-size:15px;display:flex;justify-content:space-between;gap:6px}
 .glist button:hover{background:var(--panel)}
 .glist button.on{background:var(--ink);color:var(--bg)}
-.glist button small{color:var(--green);font-weight:600}
+.glist button small{color:light-dark(#007a3c,#5fd394);font-weight:600}
+.glist button.on small{color:inherit}
 /* a line's heading in the Concepts list opens its section page (an explanation and its one-minute ride) */
 .glist .gsec{margin-top:10px;align-items:center;justify-content:flex-start;gap:8px;font:700 16px/1.2 'Barlow Semi Condensed',sans-serif}
 .glist .gsec:first-child{margin-top:0}
@@ -490,7 +491,7 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .ttip .tstars{color:#e4b100;letter-spacing:1px}.ttip .tstars i{font-style:normal;color:var(--rule)}
 .ttip .nx{color:#e4002b}
 .tcall{position:absolute;transform:translate(-50%,calc(-100% - 8px));display:grid;justify-items:center;gap:1px;min-height:44px;padding:7px 14px 8px;border:0;border-radius:10px;background:#e4002b;color:#fff;font:700 17px/1.1 "Barlow Semi Condensed",sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgb(228 0 43/.28)}
-.tcall small{font:600 13px/1.1 Barlow,sans-serif;opacity:.9}
+.tcall small{font:600 13px/1.1 Barlow,sans-serif}
 .tcall::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#e4002b;transform:translateX(-50%) rotate(45deg);border-radius:2px}
 .tcall:hover{background:#c90026}.tcall:hover::after{background:#c90026}
 .tcall:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
@@ -524,7 +525,7 @@ svg text.empty{font:500 16px Barlow,sans-serif;fill:var(--muted)}
 .whed{position:absolute;left:-2%;bottom:-8%;height:118%;width:auto}
 /* the tour bubble and the play screen */
 #coach .bhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-#coach .bhead small b{color:var(--blue)}
+#coach .bhead small b{color:var(--focus)}
 .has-hed .bhd{float:left;width:46px;height:46px;margin:3px 12px 4px 0;shape-outside:circle(50%)}
 .has-hed .hhd{float:left;width:34px;height:34px;margin:0 9px 2px 0}
 .has-hed .tout .l>.c-say:first-child,.has-hed .tout .l>.c-hint:first-child{display:block;position:relative;padding-left:1.85em}
@@ -698,7 +699,7 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .nowbar .nmv{flex:none;color:#9aa4ae;font-size:14px;white-space:nowrap}
 /* the terminal's top edge is its handle: drag it to make the terminal taller or shorter */
 .tgrip{position:relative;flex:none;height:14px;background:#171c23;cursor:row-resize;touch-action:none}
-.tgrip::before{content:"";position:absolute;inset:-6px 0 0}
+.tgrip::before{content:"";position:absolute;inset:-20px 0 -6px;z-index:1} /* a 40 px hit area, mostly above, clear of the now bar */
 .tgrip::after{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgb(255 255 255/.2);transition-property:background-color,width,margin-left;transition-duration:.15s;transition-timing-function:ease-out}
 .tgrip:hover::after,.tgrip.drag::after{background:rgb(255 255 255/.5);width:56px;margin-left:-28px}
 .tgrip:focus-visible{outline:none}
@@ -910,7 +911,9 @@ code{background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
 .nowtag{color:light-dark(#e4002b,#ff6b85)}
 .svmsg[role=alert]{color:light-dark(#b00020,#ff8a8a)}
 /* dark text on the lighter line colours (white on orange, green or teal is hard to read) */
-:is(.code,.bul,.tcode)[style*="#f39200" i],:is(.code,.bul,.tcode)[style*="#00a651" i],:is(.code,.bul,.tcode)[style*="#00a0b0" i]{color:#14161a}
+:is(.code,.bul,.tcode,.chip)[style*="#f39200" i],:is(.code,.bul,.tcode,.chip)[style*="#00a651" i],:is(.code,.bul,.tcode,.chip)[style*="#00a0b0" i],.chip[style*="#6d8a00" i]{color:#14161a}
+/* a conflict named in text: the lighter red in the dark theme */
+.conftxt{color:light-dark(#e4002b,#ff6b85)}
 /* stars not earned yet still show as empty stars */
 .nostar{fill:color-mix(in srgb,var(--muted) 55%,transparent)}
 .ttip .tstars i{color:color-mix(in srgb,var(--muted) 55%,transparent)}
@@ -1075,6 +1078,8 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .ride .rhead h3{margin:2px 0 0}
 .ride .rvid{position:relative;border-radius:12px;overflow:hidden;background:#0f1419;aspect-ratio:16/9}
 .ride video{display:block;width:100%;height:100%;background:#0f1419}
+.ride .rposter{display:block;width:100%;height:100%;object-fit:cover;opacity:.3}
+.ride .rfail a{color:#8ab4ff;font-weight:600}
 .ride .rfail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#eef1f4;text-align:center;font-size:16px}
 .ride .rfail[hidden]{display:none}
 .ride .note{margin:10px 0 0;color:var(--muted);font-size:14px}

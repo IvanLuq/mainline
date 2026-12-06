@@ -19,7 +19,7 @@ There is nothing to install: no framework, no bundler, no dependencies.
 ## Before you open a pull request
 
 ```sh
-npm test          # the engine: every level's solution, 900 puzzles, the lessons, the Town Hall's story, Ask Hedley
+npm test          # the engine: every level's solution, Git's edge cases, 900 puzzles, the lessons, the Town Hall's story, Ask Hedley
 npm run test:ui   # every level played through the real interface in headless Chrome
 npm run build     # stamps index.html's links with file hashes; commit index.html afterwards
 ```

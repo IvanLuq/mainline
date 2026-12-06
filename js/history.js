@@ -44,6 +44,7 @@ P.doMerge = function (name, theirs, opt = {}) {
   this.stat(before, this.index, 'stat');
 };
 P.git_merge = function (a) {
+  if (a.has('--quit')) { if (this.op && ['merge', 'squash'].includes(this.op.type)) this.op = null; return; } /* forget the merge, keep the files */
   if (a.has('--abort')) {
     if (!this.op || !['merge', 'squash'].includes(this.op.type)) fail('fatal: There is no merge to abort (MERGE_HEAD missing).');
     this.updateTree(this.head(), true); this.op = null; return;
@@ -67,11 +68,12 @@ P.requireClean = function (what) {
 P.toReplay = function (upId, head) { return this.between(upId, head).filter(x => this.obj(x).parents.length < 2); };
 P.git_rebase = function (a) {
   const op = this.op;
+  if (a.has('--quit')) { if (!op || op.type !== 'rebase') fail('fatal: No rebase in progress?'); this.op = null; return; } /* forget the rebase, HEAD stays where it is */
   if (a.has('--abort')) {
     if (!op || op.type !== 'rebase') fail('fatal: No rebase in progress?');
     this.updateTree(op.orig, true);
     if (op.branch) { this.branches[op.branch] = op.orig; this.HEAD = { b: op.branch }; } else this.HEAD = { d: op.orig };
-    this.logRef(op.orig, `rebase (abort): returning to refs/heads/${op.branch}`); this.op = null; return;
+    this.logRef(op.orig, `rebase (abort): returning to ${op.branch ? 'refs/heads/' + op.branch : short(op.orig)}`); this.op = null; return;
   }
   if (a.has('--continue')) {
     if (!op || op.type !== 'rebase') fail('fatal: No rebase in progress?');
@@ -87,21 +89,22 @@ P.git_rebase = function (a) {
   if (op) fail(op.type === 'rebase' ? 'fatal: It seems that there is already a rebase-merge directory, and\nI wonder if you are in the middle of another rebase.  If that is the\ncase, please try\n\tgit rebase (--continue | --abort | --skip)' : `fatal: a ${op.type} is in progress; finish or abort it first.`);
   if (!this.head()) fail('fatal: invalid upstream: no commits yet');
   this.requireClean('rebase');
+  if (a.has('--root')) fail('(Mainline: git rebase --root is not part of this simulation. To rewrite every commit after the first, use git rebase -i with the first commit\'s hash.)');
   let up = a._[0];
-  if (!up) { up = this.upstream[this.HEAD.b]; if (!up) fail('There is no tracking information for the current branch.\nPlease specify which branch you want to rebase against.\nSee git-rebase(1) for details.\n\n    git rebase \'<branch>\'\n\nIf you wish to set tracking information for this branch you can do so with:\n\n    git branch --set-upstream-to=origin/<branch> ' + this.HEAD.b); }
+  if (!up) { up = this.HEAD.b && this.upstream[this.HEAD.b]; if (!up) fail('There is no tracking information for the current branch.\nPlease specify which branch you want to rebase against.\nSee git-rebase(1) for details.\n\n    git rebase \'<branch>\'\n\nIf you wish to set tracking information for this branch you can do so with:\n\n    git branch --set-upstream-to=origin/<branch> ' + this.HEAD.b); }
   if (a._[1]) { if (!own(this.branches, a._[1])) fail(`fatal: no such branch/commit '${a._[1]}'`); if (this.HEAD.b !== a._[1]) this.toBranch(a._[1]); }
   const upId = this.resolve(up), ontoRev = a.val('--onto'), onto = ontoRev ? this.resolve(ontoRev) : upId, head = this.head();
   const todo = this.toReplay(upId, head);
   if (a.has('-i', '--interactive')) {
-    if (!todo.length) { this.say('Successfully rebased and updated refs/heads/' + this.HEAD.b + '.'); return; }
+    if (!todo.length) { this.say(`Successfully rebased and updated ${this.HEAD.b ? 'refs/heads/' + this.HEAD.b : 'detached HEAD'}.`); return; }
     this.o.ui = { rebase: { onto, label: ontoRev || up, items: todo.map(id => ({ id, msg: first(this.obj(id).msg) })) } };
     this.say(`hint: Waiting for your editor to close the file... (${plural(todo.length, 'commit')} to plan)`, 'dim');
     return;
   }
   if (!ontoRev && this.isAnc(upId, head)) { this.say(`Current branch ${this.HEAD.b || 'HEAD'} is up to date.`); return; }
   if (!todo.length && this.isAnc(head, onto)) {
-    this.updateTree(onto); this.setHead(onto, `rebase (finish): refs/heads/${this.HEAD.b} onto ${onto}`);
-    this.say(`Successfully rebased and updated refs/heads/${this.HEAD.b}.`); return;
+    this.updateTree(onto); this.setHead(onto, `rebase (finish): ${this.HEAD.b ? 'refs/heads/' + this.HEAD.b : 'HEAD'} onto ${onto}`);
+    this.say(`Successfully rebased and updated ${this.HEAD.b ? 'refs/heads/' + this.HEAD.b : 'detached HEAD'}.`); return;
   }
   this.startRebase(todo.map(id => ({ action: 'pick', id })), onto, ontoRev || up, false);
 };
@@ -133,9 +136,9 @@ P.rebaseRun = function () {
   }
   const fin = this.head();
   if (op.branch) { this.branches[op.branch] = fin; this.HEAD = { b: op.branch }; }
-  this.logRef(fin, `rebase (finish): returning to refs/heads/${op.branch}`);
+  this.logRef(fin, `rebase (finish): returning to ${op.branch ? 'refs/heads/' + op.branch : 'HEAD'}`);
   this.op = null;
-  this.say(`Successfully rebased and updated refs/heads/${op.branch || 'HEAD'}.`, 'ok');
+  this.say(`Successfully rebased and updated ${op.branch ? 'refs/heads/' + op.branch : 'detached HEAD'}.`, 'ok');
 };
 P.rebaseCommit = function (step, c, fromContinue) {
   const head = this.head(), H = this.obj(head);
@@ -187,8 +190,9 @@ P.seqRun = function () {
     }
     const label = `${short(id)} (${first(c.msg)})`;
     const m = type === 'cherry' ? mergeTrees(this.tree(parent), this.headTree(), c.tree, 'HEAD', label) : mergeTrees(c.tree, this.headTree(), this.tree(parent), 'HEAD', `parent of ${label}`);
-    this.guardMerge(m, type === 'cherry' ? 'cherry-pick' : 'revert');
-    this.applyResult(m);
+    try { this.guardMerge(m, type === 'cherry' ? 'cherry-pick' : 'revert'); }
+    catch (e) { if (!op.applied) this.op = null; throw e; } /* refused before it changed anything: no operation in progress */
+    this.applyResult(m); op.applied = (op.applied || 0) + 1;
     const msg = type === 'cherry' ? c.msg + (op.x ? `\n\n(cherry picked from commit ${id})` : '') : `Revert "${first(c.msg)}"\n\nThis reverts commit ${id}.`;
     const step = { id, msg, author: type === 'cherry' ? { name: c.author, email: c.email } : null };
     if (m.conflicts.length) {
@@ -200,7 +204,7 @@ P.seqRun = function () {
     if (op.nocommit) continue;
     if (teq(this.index, this.headTree())) {
       op.cur = step; op.msg = msg;
-      this.say(`On branch ${this.HEAD.b}\nYou are currently ${type === 'cherry' ? 'cherry-picking' : 'reverting'} commit ${short(id)}.\n\nnothing to commit, working tree clean\nThe previous ${type === 'cherry' ? 'cherry-pick' : 'revert'} is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git ${type === 'cherry' ? 'cherry-pick' : 'revert'} --skip'`);
+      this.say(`${this.HEAD.b ? 'On branch ' + this.HEAD.b : 'HEAD detached at ' + short(this.head())}\nYou are currently ${type === 'cherry' ? 'cherry-picking' : 'reverting'} commit ${short(id)}.\n\nnothing to commit, working tree clean\nThe previous ${type === 'cherry' ? 'cherry-pick' : 'revert'} is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git ${type === 'cherry' ? 'cherry-pick' : 'revert'} --skip'`);
       this.o.ok = false; return;
     }
     this.seqCommit(step);
@@ -222,7 +226,7 @@ P.git_revert = function (a) { return this.seqCmd(a, 'revert'); };
 P.git_reset = function (a) {
   const mode = a.has('--soft') ? 'soft' : a.has('--hard') ? 'hard' : a.has('--keep') ? 'keep' : 'mixed';
   let args = a._.slice(), paths = a.paths.slice();
-  if (!paths.length && args.length) { const id = this.tryResolve(args[0]); if (!id) { paths = args; args = []; } else if (args.length > 1) { paths = args.slice(1); args = [args[0]]; } }
+  if (!paths.length && args.length) { const id = this.tryResolve(args[0]); if (!id) { if (/[~^@]/.test(args[0]) && !own(this.index, args[0]) && !own(this.work, args[0])) fail(`fatal: ambiguous argument '${args[0]}': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'`); paths = args; args = []; } else if (args.length > 1) { paths = args.slice(1); args = [args[0]]; } }
   if (paths.length) {
     if (mode !== 'mixed') fail(`fatal: Cannot do ${mode} reset with paths.`);
     const src = args[0] ? this.tree(this.resolve(args[0])) : this.headTree();
@@ -231,7 +235,9 @@ P.git_reset = function (a) {
     if (s.unstaged.length) { this.say('Unstaged changes after reset:'); s.unstaged.forEach(x => this.say(`${x.k === 'deleted' ? 'D' : 'M'}\t${x.p}`)); }
     return;
   }
-  const rev = args[0] || 'HEAD', target = this.resolve(rev);
+  const rev = args[0] || 'HEAD';
+  if (rev === 'HEAD' && !this.head()) { if (mode !== 'soft') { this.index = {}; this.conflicts = {}; } return; } /* before the first commit: unstage everything */
+  const target = this.resolve(rev);
   if (!target) fail(`fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.`);
   if (mode === 'keep') this.updateTree(target, false, 'reset');
   if (mode === 'hard') this.updateTree(target, true);
@@ -245,7 +251,7 @@ P.git_reset = function (a) {
 /* ---- stash ---- */
 P.git_stash = function (a) {
   const sub = ['push', 'save', 'list', 'pop', 'apply', 'drop', 'clear', 'show', 'branch'].includes(a._[0]) ? a._.shift() : 'push';
-  const pick = () => { const r = a._[0] || 'stash@{0}', m = /^(?:stash@\{)?(\d+)\}?$/.exec(r); const i = m ? +m[1] : -1; if (!this.stash[i]) fail(`error: ${r} is not a valid reference`); return i; };
+  const pick = () => { if (!this.stash.length) fail('No stash entries found.'); const r = a._[0] || 'stash@{0}', m = /^(?:stash@\{)?(\d+)\}?$/.exec(r); const i = m ? +m[1] : -1; if (!this.stash[i]) fail(`error: ${r} is not a valid reference`); return i; };
   if (sub === 'list') { this.stash.forEach((s, i) => this.say(`stash@{${i}}: ${s.msg}`)); return; }
   if (sub === 'clear') { this.stash = []; return; }
   if (sub === 'drop') { const i = pick(); const s = this.stash.splice(i, 1)[0]; this.say(`Dropped stash@{${i}} (${s.id})`); return; }
@@ -294,7 +300,7 @@ P.applyStash = function (s) {
   for (const p of uni(cur2, m.tree)) { if (m.conflicts.find(c => c.p === p)) continue; if (own(m.tree, p)) this.work[p] = m.tree[p]; else delete this.work[p]; }
   for (const p of keys(s.index)) if (!own(B, p) && own(m.tree, p)) this.index[p] = m.tree[p];
   for (const [p, c] of Object.entries(s.untracked || {})) if (!own(this.work, p)) this.work[p] = c;
-  for (const c of m.conflicts) { this.work[c.p] = c.text; this.conflicts[c.p] = c.kind; }
+  for (const c of m.conflicts) { this.work[c.p] = c.text; this.conflicts[c.p] = c.kind; (this.sides || (this.sides = {}))[c.p] = { ours: c.ours, theirs: c.theirs }; }
   if (m.conflicts.length) { this.sayConflicts(m); return false; }
   return true;
 };
