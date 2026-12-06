@@ -17,8 +17,12 @@ const RIDES = ML.RIDES = {
   remote: 'assets/video/remote.jpg',
   github: 'assets/video/github.jpg'
 };
-/* the words as a transcript: a new paragraph after a pause of a second or more */
-const transcript = cues => { const paras = [[]]; cues.forEach(([a, , t], i) => { if (i && a - cues[i - 1][1] >= 1) paras.push([]); paras[paras.length - 1].push(t); }); return paras.map(p => `<p>${esc(p.join(' '))}</p>`).join(''); };
+/* the words as a transcript: a new paragraph at the end of a sentence once the one before has about 35 words */
+const transcript = cues => {
+  const paras = [[]], words = p => p.join(' ').split(/\s+/).length;
+  for (const [, , t] of cues) { const p = paras[paras.length - 1]; p.push(t); if (/[.!?]["”’)]?$/.test(t) && words(p) >= 35) paras.push([]); }
+  return paras.filter(p => p.length).map(p => `<p>${esc(p.join(' '))}</p>`).join('');
+};
 /* rides watched to the end (profile.seen.rides, carried by the save code), and the station a ride can board */
 const seen = () => (UI.S.profile.seen = UI.S.profile.seen || {});
 const watched = line => !!(seen().rides || {})[line];
