@@ -78,7 +78,7 @@ UI.linkTerms = function (el) {
       if (!best) continue;
       used.add(best.id);
       const after = n.splitText(best.m.index); after.data = after.data.slice(best.m[0].length);
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.dataset.card = best.id; b.textContent = best.m[0];
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'gterm'; b.dataset.card = best.id; b.textContent = best.m[0];
       b.title = 'What is this? Open its Field guide card';
       n.parentNode.insertBefore(b, after);
       walk({ childNodes: [after] }); // the rest of the text may hold other terms
@@ -86,7 +86,7 @@ UI.linkTerms = function (el) {
   };
   walk(el);
 };
-document.addEventListener('click', e => { const t = e.target.closest('button.term[data-card]'); if (t && UI.cardModal) UI.cardModal(t.dataset.card); });
+document.addEventListener('click', e => { const t = e.target.closest('button.gterm[data-card]'); if (t && UI.cardModal) UI.cardModal(t.dataset.card); });
 if (S.level && $('#lbrief')) UI.linkTerms($('#lbrief')); // a station brought back while app.js loaded drew its brief before this
 const LOOPED = ['network', 'three-areas', 'commits', 'branch', 'merge', 'remote'];
 UI.loopPics = box => {

@@ -304,6 +304,21 @@ const rd = await evaluate(`
   UI.close();
   return { ok: listed && opened && plays && closed && fallback && offered && fromChapter && back, listed, opened, plays, closed, fallback, offered, fromChapter, back };`);
 console.log(`${rd.ok ? 'PASS' : 'FAIL'}  rides              ${ticks(rd)}`);
+
+/* 3h. styles stay apart: on a station the terminal keeps its dark panel and monospace text in the light theme, and a Git
+   word linked in the brief stays a word (a class name shared by two parts once turned the terminal white). */
+const sty = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), P = UI.S.profile;
+  UI.close(); P.seen = { welcome: 1, tour: 1, ch: { basics: 1, branches: 1 } }; P.lessons = {};
+  ML.LEVELS.slice(0, 13).forEach(l => { P.done[l.id] = { stars: 2, cmds: 1, t: 1 }; P.lessons[l.id] = 1; });
+  document.documentElement.dataset.theme = 'light';
+  const lv = ML.LEVELS.find(l => l.id === 'ff-merge'); P.lessons[lv.id] = 1; UI.start(lv, 'level'); UI.close();
+  const cs = getComputedStyle(q('#term')), rgb = (cs.backgroundColor.match(/\\d+/g) || [255, 255, 255]).map(Number);
+  const dark = rgb[0] + rgb[1] + rgb[2] < 200 && (rgb.length < 4 || rgb[3] > 0), mono = /JetBrains Mono/.test(cs.fontFamily), plain = cs.textDecorationLine === 'none';
+  const w = q('#lbrief .gterm'), word = !!w && w.getBoundingClientRect().height < 40 && getComputedStyle(w).display !== 'flex';
+  delete document.documentElement.dataset.theme;
+  return { ok: dark && mono && plain && word, dark, mono, plain, word };`);
+console.log(`${sty.ok ? 'PASS' : 'FAIL'}  styles apart       ${ticks(sty)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
@@ -340,7 +355,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);
