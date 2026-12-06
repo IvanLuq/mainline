@@ -481,6 +481,8 @@ UI.side = function (tab) { S.ui.side = tab; if (tab === 'github') { S.ui.ghDot =
 /* The game's one dialog. It opens at its top, names itself after its heading, keeps focus inside (the page behind is
    inert) and gives focus back to where it was when it closes. The control it starts on is the first of FIRST that it
    has, in that order of preference, not page order (so a conflict editor starts in its text, not on "Keep HEAD side"). */
+/* everything behind the dialog: the top bar, the screen, and Ask Hedley's drawer when it is open */
+const behind = on => { for (const el of [$('.top'), $('#app'), $('#askp')]) if (el) el.inert = on; };
 const FIRST = ['textarea:not([readonly])', 'input:not([type=hidden])', 'select', '.btn.red', '.btn.pri', 'button'];
 UI.focusIn = el => { if (el) el.focus({ preventScroll: true }); }; // the dialog stays at its top: its title and picture first
 UI.modal = function (html, onClose) {
@@ -489,17 +491,18 @@ UI.modal = function (html, onClose) {
   box.innerHTML = html; m.hidden = false; UI._onClose = onClose || null; box.scrollTop = 0;
   const h = box.querySelector('h1, h2, h3');
   if (h) { if (!h.id) h.id = 'mtitle'; box.setAttribute('aria-labelledby', h.id); } else box.removeAttribute('aria-labelledby');
-  $('.top').inert = $('#app').inert = true;
+  behind(true);
   setTimeout(() => { if (m.hidden || box.contains(document.activeElement)) return; const f = FIRST.map(s => box.querySelector(s)).find(Boolean); if (f) f.focus({ preventScroll: true }); box.scrollTop = 0; }, 30);
 };
 UI.close = function () {
   if ($('#modal').hidden) return;
-  $('#modal').hidden = true; $('.top').inert = $('#app').inert = false;
+  $('#modal').hidden = true; behind(false);
   const f = UI._onClose; UI._onClose = null; if (f) f();
   if (!$('#modal').hidden) return; // what ran on close opened the next page
   const back = UI._ret; UI._ret = null;
   if (S.screen === 'play' && matchMedia('(min-width: 861px)').matches) $('#tinput').focus();
-  else if (back && back.isConnected && back !== document.body && !back.closest('[inert]')) back.focus({ preventScroll: true });
+  else if (back && back.isConnected && back !== document.body && !back.closest('[inert]') && back.getClientRects().length) back.focus({ preventScroll: true });
+  else if (!$('#askp') || $('#askp').hidden) { const a = $('#askbtn'); if (back && a && back.closest && back.closest('#askp')) a.focus({ preventScroll: true }); } // it came from a drawer that has closed
 };
 UI.editor = function (path) {
   const r = S.w.shell.repo; if (!r) return;

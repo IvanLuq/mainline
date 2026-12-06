@@ -11,6 +11,7 @@ Read README.md first: features, file map, mechanics, level format.
 - `python3 tools/town.py`: after rendering the town in `art/town`, cuts its pictures into `assets/town/` and regenerates `js/town-data.js` (needs Pillow and cwebp).
 - `python3 tools/mayor.py`: after rendering Mayor Hedley in `art/mayor`, turns his poses and portraits into `assets/mayor/*.webp`, and his animation frames (`renders/anim/<name>/`) into looping `*-loop.webp`.
 - `python3 tools/map.py`: after rendering the map pieces in `art/map`, turns them into `assets/map/*.webp` (stations, junction, HEAD pin).
+- `node tools/captions.mjs`: after the videos in `assets/video/` change, turns their `.vtt` captions into `js/ride-captions.js` (a browser will not load a `.vtt` from `file://`).
 - `python3 tools/art3d.py`: after rendering in `art/3d`, turns new dioramas into `assets/3d/*.webp` (`--all` redoes every one), their frames (`renders/anim/<name>/`) into `*-loop.webp`, and the badge medals into `assets/badges/`.
 - `node tests/levels.test.js <levelId>` with `V=1` prints the full terminal transcript of one level.
 

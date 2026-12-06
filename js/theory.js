@@ -119,7 +119,7 @@ document.addEventListener('click', e => {
   /* the clip takes the lesson's place for a moment; closing it brings the lesson back */
   else if (a === 'watch' && UI.watch) UI.watch(b.dataset.clip, { back: learn, backLabel: 'Back to the lesson' });
   /* the line's one-minute video (js/rides.js), and back to the chapter */
-  else if (a === 'ride' && UI.ride) UI.ride(les.d.line, { back: chapter, backLabel: 'Back to the line' });
+  else if (a === 'ride' && UI.ride) UI.ride(les.d.line, { back: () => { chapter(); setTimeout(() => { const r = $('#mbox [data-ls=ride]'); if (r) UI.focusIn(r); }, 60); }, backLabel: 'Back to the line' });
 });
 document.addEventListener('keydown', e => {
   if (!active() || typeof les.step !== 'number' || e.metaKey || e.ctrlKey || e.altKey) return;

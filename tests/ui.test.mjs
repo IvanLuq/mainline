@@ -290,7 +290,7 @@ const rd = await evaluate(`
   UI.GS.tab = 'rides'; UI.GS.q = ''; UI.show('guide');
   const cards = document.querySelectorAll('#gbody .rcard').length, listed = cards === ML.LINES.length;
   q('#gbody .rcard[data-ride="basics"]').click(); await wait(1500);
-  const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && !!v.querySelector('track[kind=captions]') && !!v.getAttribute('poster');
+  const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && v.textTracks.length === 1 && v.textTracks[0].cues.length > 10 && !!q('#mbox .rtrans p') && !!v.getAttribute('poster');
   const plays = !!v && q('#mbox .rfail').hidden && v.readyState >= 1;
   q('#mbox [data-ride=close]').click(); const closed = q('#modal').hidden && v.paused;
   /* a missing video says so instead of a black box */

@@ -920,8 +920,8 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 /* the play screen between 861 and 1180 px: the map keeps the full height of its column; the Files panel sits under the
    mission, its State column dropped */
 @media (min-width:861px) and (max-width:1180px){
-  .play{grid-template-rows:minmax(0,1fr) var(--termh,minmax(200px,40%));grid-template-areas:"mission stage" "side term"}
-  .side{border-top:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .play{grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);grid-template-rows:minmax(0,1fr) var(--termh,minmax(200px,40%));grid-template-areas:"mission stage stage" "mission term side"}
+  .side{border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
   .trees th:last-child,.trees td:last-child{display:none}
 }
 /* the Freight yard has no files to show: its target gets the room */
@@ -1079,3 +1079,16 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .gterm{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
 .gterm:hover{color:var(--focus);text-decoration-color:currentColor}
 @media (pointer:coarse){.gterm{padding:6px 0}}
+.ride .rtrans{margin-top:12px;border-radius:10px;background:var(--panel);padding:0 14px}
+.ride .rtrans summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px;box-sizing:border-box}
+.ride .rtrans p{margin:0 0 10px;max-width:72ch;font-size:15px;line-height:1.55}
+/* a lesson's buttons stay in reach when its page is taller than the screen */
+.mbox .lesson > .row.spread:last-child{position:sticky;bottom:-22px;z-index:2;margin:12px -24px -22px;padding:12px 24px 22px;background:var(--surface);box-shadow:0 -1px 0 var(--rule)}
+@media (max-height:920px){.lside .pimg{aspect-ratio:auto;height:150px}}
+/* the play screen between 861 and 1180 px: a long brief folds, so Hint, Theory, Undo and Restart stay in sight */
+@media (min-width:861px) and (max-width:1180px){
+  .brief:not(.open){max-height:7.6em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .more{display:inline-block}
+}
+/* a phone's top bar keeps one row: the rank's name goes, the stars and the Ask button stay */
+@media (max-width:600px){.me span:nth-child(2){display:none}}

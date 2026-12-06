@@ -17,6 +17,8 @@ const RIDES = ML.RIDES = {
   remote: 'assets/video/remote.jpg',
   github: 'assets/video/github.jpg'
 };
+/* the words as a transcript: a new paragraph after a pause of a second or more */
+const transcript = cues => { const paras = [[]]; cues.forEach(([a, , t], i) => { if (i && a - cues[i - 1][1] >= 1) paras.push([]); paras[paras.length - 1].push(t); }); return paras.map(p => `<p>${esc(p.join(' '))}</p>`).join(''); };
 const PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 
 UI.rideButton = (line, attrs = '') => RIDES[line] ? `<button type="button" class="btn ridego" ${attrs}><span class="rgi">${PLAY}</span><span class="rgt"><span>Watch the one-minute ride</span><small>Mayor Hedley explains the ${esc(LINE(line).name)} line</small></span></button>` : '';
@@ -24,13 +26,16 @@ UI.rideButton = (line, attrs = '') => RIDES[line] ? `<button type="button" class
 /* the player, in the game's dialog; closing it pauses the video, then goes back where it came from (opt.back) */
 UI.ride = function (line, opt = {}) {
   const L = LINE(line); if (!L || !RIDES[line]) return;
-  const n = ML.LINES.indexOf(L) + 1;
+  const n = ML.LINES.indexOf(L) + 1, cues = (ML.RIDE_CUES && ML.RIDE_CUES[line]) || [];
   UI.modal(`<div class="ride" style="--lc:${L.color}"><div class="rhead"><div><span class="eyebrow"><i class="ldot"></i>The one-minute ride · line ${n} of ${ML.LINES.length}</span><h3>${esc(L.name)}</h3></div><button type="button" class="btn" data-ride="close">${esc(opt.backLabel || 'Close')}</button></div>
-    <div class="rvid"><video controls playsinline preload="metadata" poster="${RIDES[line]}" aria-label="${esc(`The ${L.name} line, explained by Mayor Hedley`)}"><source src="assets/video/${line}.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="assets/video/${line}.vtt" default></video>
+    <div class="rvid"><video controls playsinline preload="metadata" poster="${RIDES[line]}" aria-label="${esc(`The ${L.name} line, explained by Mayor Hedley`)}"><source src="assets/video/${line}.mp4" type="video/mp4"></video>
     <div class="rfail" hidden><p><b>This copy of the game has no videos.</b> They play on Mainline's website, or when you open the game from its full folder.</p></div></div>
-    <p class="note">Captions are on; the player's own buttons switch them off, go full screen or change the speed.</p></div>`, () => { const v = $('#mbox video'); if (v) v.pause(); if (opt.back) opt.back(); });
+    ${cues.length ? `<details class="rtrans"><summary>Read what Hedley says</summary>${transcript(cues)}</details>` : ''}
+    <p class="note">${cues.length ? 'Captions are on; the player’s own buttons switch them off, go full screen or change the speed.' : 'The player’s own buttons go full screen or change the speed.'}</p></div>`, () => { const v = $('#mbox video'); if (v) v.pause(); if (opt.back) opt.back(); });
   const box = $('#mbox'), v = box.querySelector('video'), fail = () => { v.hidden = true; box.querySelector('.rfail').hidden = false; };
   v.querySelector('source').addEventListener('error', fail); v.addEventListener('error', fail);
+  /* the captions come from js/ride-captions.js (a browser will not load a .vtt file from file://) */
+  if (cues.length && v.addTextTrack && window.VTTCue) { const t = v.addTextTrack('captions', 'English', 'en'); for (const [a, b, text] of cues) t.addCue(new VTTCue(a, b, text)); t.mode = 'showing'; }
   if (!still()) v.play().catch(() => { /* the browser wants a click on the player first */ });
 };
 
