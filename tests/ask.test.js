@@ -76,6 +76,9 @@ const CASES = [
   ['what is the difference between staging and committing', 'compare'],
   /* the game */
   ['how do I save my progress', 'faq:progress'],
+  ['how do I reset my progress', 'faq:progress'],
+  ['how do I start the whole game over from scratch', 'faq:progress'],
+  ['delete everything and start over', 'faq:progress'],
   ['how do I move my progress to another computer', 'faq:save-code'],
   ['what does the dotted line mean', 'faq:map'],
   ['what does the red pin mean', 'faq:map'],

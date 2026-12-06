@@ -105,12 +105,13 @@ const faqs = BL => {
   const N = (BL.quiz || []).length, C = (BL.cards || []).length, R = (BL.commands || []).length;
   const lv = (ML.LEVELS || []).length, ln = (ML.LINES || []).length, last = (ML.LEVELS || []).find(l => l.boss);
   return [
-    { id: 'progress', title: 'Saving your progress', keys: 'save saving saved progress autosave keep lose lost browser localstorage device account private window clear data',
+    { id: 'progress', title: 'Saving your progress', keys: 'save saving saved progress autosave keep lose lost browser localstorage device account private window clear data reset wipe erase start over scratch',
       say: ['You never need to press save: I keep your stars, stations, xp and badges as you play, in this browser on this device.',
         'The station you were on waits for you, just as you left it.',
         'There is no account, and nothing is sent anywhere.',
         'To play on another device or browser, or to keep a backup, copy your save code from the home page, under Your progress.',
         'Private windows forget everything when you close them, and clearing this browser’s data starts you over.',
+        'To start again from nothing, choose Start over under Your progress on the home page. It can’t be undone, so copy your save code first if you might want your progress back.',
         'Progress is kept per address, so the single-file version and a local web server each keep their own.'],
       action: { act: 'save-copy', label: 'Copy my save code' } },
     { id: 'save-code', title: 'The save code', keys: 'save code copy load paste another device browser computer phone laptop backup transfer move carry merge',
@@ -415,6 +416,7 @@ const INTENTS = [
   I(/\breleases?\b/, 'release', { 'card:releases': .8 }),
   I(/\b(alias|aliases|shortcut for|abbreviat\w*)\b/, 'alias', { 'card:aliases': 1.2 }),
   /* the game: my notes */
+  I(/\b(reset|wipe|erase|delete|clear|start over|restart)\b.*\b(progress|saves?|everything|all|whole game|the game)\b|\bstart (over|again) from (scratch|nothing|the (very )?beginning)\b|\bfrom scratch\b/, 'start over reset progress', { 'faq:progress': 2.4 }),
   I(/\bprogress\b|\bsave (my )?game\b|\b(lose|lost|keep|kept)\b.*\b(my )?(stars|stations|xp|progress)\b|\blocalstorage\b|\bprivate (window|mode|browsing)\b/, 'progress saving', { 'faq:progress': 1.6, 'faq:save-code': .6 }),
   I(/\bsave code\b|\b(another|other|new|second|different) (device|browser|computer|phone|laptop)\b|\bbackup\b|\btransfer\b.*\bprogress\b/, 'save code device', { 'faq:save-code': 2 }),
   I(/\bstars?\b|\bpar\b|\bhow many moves\b|\bmoves? (count|counted)\b|\bcount(ed)? as (a )?moves?\b|\blooking (around )?is free\b|\bfree commands?\b/, 'stars par moves', { 'faq:stars': 1.6 }, { not: /\bnight\b/ }),
@@ -430,7 +432,7 @@ const INTENTS = [
   I(/\btown\b|\bcity\b|\bbuildings?\b|\bcrane\b|\blandmarks?\b|\blots?\b/, 'town city', { 'faq:town': 2 }),
   I(/\b(dotted|dashed|dots|dashes|dot|dash|symbols?|legend|faded|ghost|ghosts|grey|gray|luggage)\b|\bred (pin|marker|dot)\b|\bthe pin\b|\bon the map\b|\bmap mean\b|\bthe map\b/, 'map symbols', { 'faq:map': 1.8 }),
   I(/\bexplain (on|off)\b|\bpurple\b|\bexplanations?\b|\bplain[- ]words?\b/, 'explain', { 'faq:explain': 1.8 }),
-  I(/\bundo (button|a move|my move|a step|the step|my step|my last step)\b|\brestart\b|\bstart (the station |this station )?(again|over)\b/, 'undo restart button', { 'faq:undo': 1.8 }),
+  I(/\bundo (button|a move|my move|a step|the step|my step|my last step)\b|\brestart\b|\bstart (the station |this station )?(again|over)\b/, 'undo restart button', { 'faq:undo': 1.8 }, { not: /\b(progress|everything|whole game|from scratch|all my|saves?)\b/ }),
   I(/\bterminal\b|\bwhat can i type\b|\bkeyboard\b|\bkeys\b|\btab (key|completion)\b/, 'terminal', { 'faq:terminal': 1 }),
   I(/\bfiles panel\b|\bfiles tab\b|\bcolumns?\b|\bchips?\b|\bmarkers? in the files\b/, 'files panel', { 'faq:files': 1.6 }),
   I(/\bgithub (panel|tab)\b|\bsimulated github\b/, 'github panel', { 'faq:github-panel': 1.6 }),

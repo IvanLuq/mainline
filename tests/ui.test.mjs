@@ -156,6 +156,29 @@ const sv = await evaluate(`
   const saved = JSON.parse(localStorage.getItem('mainline.v1')).profile.xp === want;
   return { ok: guide && savePage && panel && shaped && refused && merged && xp && name && told && saved, guide, savePage, panel, shaped, refused, merged, xp, name, told, saved };`);
 console.log(`${sv.ok ? 'PASS' : 'FAIL'}  guide and save code ${ticks(sv)}`);
+
+/* 3d2. Start over, under Your progress: it asks first (Cancel keeps everything), then clears this browser's progress but
+   keeps the device's own settings, and Mainline opens as on a first visit, with no Start over until there is progress again. */
+const ov1 = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s); UI.close(); UI.show('map'); UI.renderMap();
+  UI.S.profile.termH = 260; UI.save();
+  const shown = !!q('#saves [data-save=over]');
+  q('#saves [data-save=over]').click();
+  const asked = !q('#modal').hidden && /Start over\\?/.test(q('#mbox').textContent) && /your 3 cleared stations/.test(q('#mbox').textContent) && !!q('#mbox [data-save=copy]');
+  q('#mbox [data-act=close]').click();
+  const kept = q('#modal').hidden && Object.keys(UI.S.profile.done).length === 3 && Object.keys(JSON.parse(localStorage.getItem('mainline.v1')).profile.done).length === 3;
+  q('#saves [data-save=over]').click(); setTimeout(() => q('#mbox [data-save=wipe]').click(), 50);
+  return { shown, asked, kept };`); await sleep(2200);
+const ov2 = await evaluate(`
+  const UI = ML.UI, P = UI.S.profile, q = s => document.querySelector(s), raw = JSON.parse(localStorage.getItem('mainline.v1') || 'null');
+  const cleared = !Object.keys(P.done).length && P.xp === 0 && !P.name && !P.lessons && (!raw || !Object.keys(raw.profile.done || {}).length);
+  const device = P.termH === 260;
+  const first = !q('#modal').hidden && !!q('#mbox .ride') && !!q('#mbox [data-ride=guide]');
+  q('#mbox [data-ride=guide]').click(); UI.close(); UI.show('map'); UI.renderMap();
+  const quiet = !!q('#saves [data-save=copy]') && !q('#saves [data-save=over]');
+  return { cleared, device, first, quiet };`);
+const ov = Object.assign({}, ov1, ov2); ov.ok = Object.values(ov).every(Boolean);
+console.log(`${ov.ok ? 'PASS' : 'FAIL'}  start over         ${ticks(ov)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
 /* 3e. the finale: clearing the last station offers it, its four pages show the city complete, the seven lines, a
@@ -508,7 +531,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (old.ok ? 0 : 1) + (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1) + (hall.ok ? 0 : 1);
+let fails = (old.ok ? 0 : 1) + (ov.ok ? 0 : 1) + (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1) + (hall.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

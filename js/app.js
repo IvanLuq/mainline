@@ -66,10 +66,20 @@ const S = UI.S = {
 };
 const store = (() => { try { const k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } })();
 UI.snapshot = () => ({ profile: S.profile, screen: S.screen, sess: S.kind && S.w ? { kind: S.kind, id: S.level.id, seed: S.level.seed, ops: S.level.ops, history: S.history, times: S.times, now: S.w.fakeNow, hints: S.hints, sol: S.sol, completed: S.completed, night: !!S.night } : null });
+let wiping = false;
 UI.save = function () {
   const data = UI.snapshot();
-  try { if (store) store.setItem('mainline.v1', JSON.stringify(data)); } catch (e) { /* full or blocked */ }
+  if (!wiping) try { if (store) store.setItem('mainline.v1', JSON.stringify(data)); } catch (e) { /* full or blocked */ }
   return data;
+};
+/* Start over (under Your progress on the home page): everything saved in this browser goes but the device's own settings,
+   and the game opens again as on a first visit. Nothing is saved after this, so the old progress can't come back. */
+UI.startOver = function () {
+  const keep = {};
+  for (const k of ['termH', 'explain']) if (S.profile[k] !== undefined) keep[k] = S.profile[k];
+  wiping = true;
+  try { if (store) { if (Object.keys(keep).length) store.setItem('mainline.v1', JSON.stringify({ profile: keep })); else store.removeItem('mainline.v1'); } } catch (e) { /* blocked: nothing was kept anyway */ }
+  location.reload();
 };
 UI.addXP = function (n) { if (!n) return; S.profile.xp += n; UI.renderMe(true); };
 UI.renderMe = function (bump) {

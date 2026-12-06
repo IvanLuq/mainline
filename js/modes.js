@@ -475,10 +475,16 @@ const cleared = P => Object.keys(P.done || {}).length;
 const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 UI.renderSaves = function () {
   const box = $('#saves'); if (!box) return;
-  const P = S().profile, n = cleared(P);
+  const P = S().profile, n = cleared(P), any = n || P.xp || Object.keys(P.lessons || {}).length;
   box.innerHTML = `<div class="svtext"><h3>Your progress</h3><p>Mainline saves as you play, in this browser on this device${n ? `: ${plural(n, 'station', 'stations')} cleared and ${plural(P.xp, 'xp', 'xp')} so far` : ''}. There is no account and nothing is sent anywhere. To play on another device or browser, or to keep a backup, copy your save code and load it there.</p></div>
-    <div class="svbtns"><button class="btn" data-save="copy">Copy save code</button><button class="btn" data-save="load">Load a save code</button><button class="btn" data-guide>How Mainline works</button></div>`;
+    <div class="svbtns"><button class="btn" data-save="copy">Copy save code</button><button class="btn" data-save="load">Load a save code</button><button class="btn" data-guide>How Mainline works</button>${any ? '<button class="btn" data-save="over">Start over</button>' : ''}</div>`;
 };
+function askOver() {
+  const P = S().profile, n = cleared(P);
+  UI.modal(`<div class="svmodal"><h3>Start over?</h3><p>This clears everything Mainline saved in this browser: ${n || P.xp ? `your ${plural(n, 'cleared station', 'cleared stations')} and ${plural(P.xp, 'xp', 'xp')}, ` : ''}your stars, badges, lessons and records, and the station you are on. Mainline then opens as on your first visit.</p>
+    <p class="note">This can’t be undone. To keep a copy, copy your save code first: loading it later brings everything back. Other browsers and devices keep their own progress.</p>
+    <div class="row"><button class="btn" data-act="close">Cancel</button><button class="btn" data-save="copy">Copy save code first</button><button class="btn red" data-save="wipe">Start over</button></div></div>`);
+}
 async function showCode() {
   let code = '';
   try { code = await UI.saveCode(); } catch (e) { UI.modal('<h3>No save code this time</h3><p>This browser could not write a save code. Try again, or in another browser.</p><div class="row"><button class="btn" data-act="close">Close</button></div>'); return; }
@@ -512,6 +518,8 @@ document.addEventListener('click', e => {
   if (a === 'copy') showCode();
   else if (a === 'load') askCode();
   else if (a === 'read') loadCode();
+  else if (a === 'over') askOver();
+  else if (a === 'wipe') UI.startOver();
   else if (a === 'clip') {
     const ta = $('#svcode'), msg = $('#svmsg'), manual = () => { ta.focus(); ta.select(); msg.textContent = 'Press Ctrl+C (⌘C on a Mac) to copy the selected code.'; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => { msg.textContent = 'Copied. Now load it on the other device or browser.'; b.textContent = 'Copied'; }, manual);
