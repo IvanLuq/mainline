@@ -53,8 +53,8 @@ function greeting() {
   return '<p>I’m Hedley. Ask me anything about Git, GitHub or Mainline itself, in your own words.</p><p>I answer from the Field guide, the lessons and my notes on the game.</p>';
 }
 /* commands, flags and refs in Hedley's sentences are set as code, the way the Field guide sets them */
-const SUB2 = '(?: (?:pop|list|apply|drop|push|show|good|bad|start|reset|add|remove|rename|set-url|continue|abort|skip|login|status|create|view|merge|checkout|review|checks|sync|fork|clone|list|close|run|rerun|download))?';
-const CODE = new RegExp(`\\b(?:git|gh) [a-z][a-z-]*${SUB2}(?: (?:--?[a-z][\\w-]*(?:=[^\\s,;]+)?|<[^<>\\s]+>|"[^"]*"|HEAD(?:[~^]\\d*|@\\{\\d+\\})*|[\\w.-]+\\/[\\w.-]+|[a-f0-9]{7,}))*` +
+const SUB2 = '(?: (?:pop|list|apply|drop|push|show|good|bad|start|reset|add|remove|rename|set-url|continue|abort|skip|login|status|create|view|merge|checkout|review|checks|sync|fork|clone|close|run|rerun|download)(?![\\w-]))?';
+const CODE = new RegExp(`\\b(?:git|gh) [a-z][a-z-]*${SUB2}(?: (?:--?[a-z][\\w-]*(?:=[^\\s,;]+)?|<[^<>\\s]+>|"[^"]*"|HEAD(?:[~^]\\d*|@\\{\\d+\\})*|[\\w.-]+\\/[\\w.-]+|[a-f0-9]{7,}|(?:origin|upstream|main)(?![\\w/-])))*` +
   '|(?<![\\w-])--?[a-z][\\w-]*(?:=[^\\s,;]+)?(?![\\w-])|\\bHEAD(?:~\\d*|\\^\\d*|@\\{\\d+\\})+|\\b(?:origin|upstream)\\/[\\w.-]+|<[a-z][\\w-]*>|(?<![\\w/])\\.git(?:ignore|attributes|modules)?\\b', 'g');
 const rich = t => {
   let out = '', i = 0; t = String(t || '');
@@ -84,7 +84,19 @@ function render() {
 }
 const spoken = a => [a.title + '.', ...a.paragraphs, a.pitfall ? 'Watch out: ' + a.pitfall : '', a.related.length && a.kind === 'unknown' ? 'Closest topics: ' + a.related.map(s => s.title).join(', ') + '.' : ''].filter(Boolean).join(' ');
 
-function ctx(topic) { const st = station(); return { levelId: st ? st.id : undefined, topic }; }
+let lastFail = null;
+const narrate0 = UI.narrate;
+if (narrate0) UI.narrate = function (before, line, out) {
+  lastFail = out && out.ok === false ? { line: String(line || ''), text: (out.lines || []).map(l => l.map(x => x[1]).join('')).join('\n'), w: S.w, n: S.history.length } : null;
+  return narrate0.apply(this, arguments);
+};
+function stateNow() {
+  if (!ML.ask.stateOf || !S.w) return undefined;
+  const st = ML.ask.stateOf(S.w), f = lastFail;
+  st.failed = f && f.w === S.w && f.n === S.history.length ? { line: f.line, text: f.text } : null;
+  return st;
+}
+function ctx(topic) { const st = station(); return { levelId: st ? st.id : undefined, topic, state: st ? stateNow() : undefined }; }
 function send(q, topic) {
   q = String(q || '').trim(); if (!q && !topic) return;
   let a = null; try { a = ML.ask(q, ctx(topic)); } catch (e) { console.warn('Ask Hedley failed', e); }
@@ -195,7 +207,7 @@ function shortly(a) {
   if (a.kind === 'unknown') return [`I don’t know that one yet. The closest topics I have: ${a.related.map(s => s.title).join('; ')}.`];
   const out = [];
   let room = 460;
-  for (const p of a.paragraphs.slice(0, a.kind === 'compare' ? 3 : 2)) { if (room < 80) break; const t = clip(p, room); out.push(t); room -= t.length; }
+  for (const p of a.paragraphs.slice(0, 3)) { if (room < 80) break; const t = clip(p, room); out.push(t); room -= t.length; }
   if (a.commands.length) out.push(`Commands: ${a.commands.map(c => c[0]).join(' · ')}`);
   if (a.pitfall && a.pitfall.length < 200) out.push(`Watch out: ${a.pitfall}`);
   return out;
@@ -205,12 +217,16 @@ UI.askTerm = function (q) {
   if (!q) { open(); return; }
   let a = null; try { a = ML.ask(q, ctx()); } catch (e) { console.warn('Ask Hedley failed', e); }
   if (!a) return;
+  const box = $('#tout'), mark = box.lastElementChild;
   UI.print(shortly(a).map(t => [[a.kind === 'unknown' ? 'c-say c-think' : 'c-say', `(Mainline: ${t})`]]));
-  const box = $('#tout'), row = document.createElement('div'), b = document.createElement('button');
+  const first = mark && mark.parentNode === box ? mark.nextElementSibling : box.firstElementChild;
+  const row = document.createElement('div'), b = document.createElement('button');
   row.className = 'l askoffer'; b.type = 'button'; b.className = 'askopen';
   b.textContent = a.kind === 'unknown' ? 'Ask it another way in Ask Hedley' : 'Open the full answer in Ask Hedley';
   b.addEventListener('click', () => open(q));
-  row.appendChild(b); box.appendChild(row); box.scrollTop = box.scrollHeight;
+  row.appendChild(b); box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+  if (first) box.scrollTop -= Math.max(0, box.getBoundingClientRect().top + 6 - first.getBoundingClientRect().top);
 };
 }
 }

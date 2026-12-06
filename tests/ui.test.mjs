@@ -280,7 +280,17 @@ const ask = await evaluate(`
   const cmd = q('#asklog .askans:last-child [data-cmd]'), c = cmd && cmd.dataset.cmd; if (cmd) cmd.click();
   const typed = !!cmd && q('#askp').hidden && q('#tinput').value === c && document.activeElement === q('#tinput');
   q('#tinput').value = '';
-  return { ok: opened && answered && second && card && back && escaped && station && term && typed, opened, answered, second, card, back, escaped, station, term, typed };`);
+  /* in a short terminal the answer shows from its first line, not its last */
+  const box = q('#tout'), h0 = box.style.cssText; box.style.height = box.style.maxHeight = '96px'; box.style.flex = 'none';
+  UI.print(Array.from({ length: 40 }, (x, i) => [['', 'line ' + i]])); UI.exec('ask what is the difference between merge and rebase');
+  const echo = [...box.querySelectorAll('.l.cmd')].pop(), first = echo && echo.nextElementSibling, br = box.getBoundingClientRect(), fr = first && first.getBoundingClientRect();
+  const top = !!fr && /^\\(Mainline: /.test(first.textContent) && fr.top >= br.top - 1 && fr.bottom <= br.bottom + 1 && box.scrollTop + box.clientHeight < box.scrollHeight - 4;
+  box.style.cssText = h0;
+  /* on a station, "what now?" reads the repository and the command Git just refused */
+  UI.exec('git switch main'); UI.ask('what now?'); await wait(50);
+  const sa = q('#asklog .askans:last-child'), situ = !!sa && /where you are now/i.test(sa.querySelector('.askti').textContent) && /git switch main, was refused/.test(sa.textContent) && /changed files? not staged/.test(sa.textContent);
+  UI.askClose();
+  return { ok: opened && answered && second && card && back && escaped && station && term && typed && top && situ, opened, answered, second, card, back, escaped, station, term, typed, top, situ };`);
 console.log(`${ask.ok ? 'PASS' : 'FAIL'}  ask hedley         ${ticks(ask)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
