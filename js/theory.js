@@ -1,7 +1,7 @@
 /* Mainline: theory first, then practice. UI only: it reads ML.LESSONS and ML.CHAPTERS (js/lessons.js) and the world;
    every change to the world still goes through UI.exec and UI.record.
    - A line's first station opens with its chapter intro: what this part of Git is for, its 3D picture, what you will
-     be able to do, and the stations ahead.
+     be able to do, and the stations ahead. The first time, the line's one-minute ride (js/rides.js) plays before it.
    - The first time you board a station, a short lesson (the idea, the metro picture, its commands, what to watch) and
      a two-question warm-up come before the exercise. The Theory button opens them again.
    - The now bar at the top of the terminal keeps the goal you are on in view, with your moves against par.
@@ -48,8 +48,11 @@ UI.lesson = function (d, opt = {}) {
   if (!lessonOf(d)) return false;
   les = { d, step: 'learn', picks: [null, null], reopen: !!opt.reopen };
   const first = lvOf(d.line)[0] === d;
-  if (opt.chapter || (!opt.reopen && first && chapterOf(d.line) && !(seen().ch || {})[d.line])) chapter();
-  else learn();
+  if (opt.chapter || (!opt.reopen && first && chapterOf(d.line) && !(seen().ch || {})[d.line])) {
+    /* the first time, the line's one-minute ride plays first (js/rides.js); closing it or its end brings the chapter */
+    if (!opt.chapter && UI.introRide && UI.introRide(d.line, () => { if (les && les.d === d && S.level === d) chapter(); })) return true;
+    chapter();
+  } else learn();
   return true;
 };
 

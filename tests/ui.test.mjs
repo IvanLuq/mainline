@@ -76,14 +76,19 @@ const lock = await evaluate(`
 console.log(`${lock.ok ? 'PASS' : 'FAIL'}  locked stations    offer ${lock.offer}, B1 open ${lock.open}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
-/* 3b. theory first: a fresh player boarding S1 gets the Snapshots chapter intro, the lesson and its two-question warm-up,
+/* 3b. theory first: a first visit opens with the welcome video; a fresh player boarding S1 gets the Snapshots ride (its one-minute video, skippable), then the line's
+   chapter intro, the lesson and its two-question warm-up,
    then the exercise with the now bar, which offers the next station once it is cleared. Then the night run: the map goes
    dark, leaving it gives back the cleared run, hints are refused, and clearing it within par gives the night star and
    turns the lights back on. */
 const th = await evaluate(`
-  const UI = ML.UI, L = id => ML.LEVELS.find(l => l.id === id), q = s => document.querySelector(s); UI.close();
+  const UI = ML.UI, L = id => ML.LEVELS.find(l => l.id === id), q = s => document.querySelector(s);
+  const hello = !q('#modal').hidden && !!q('#mbox .ride') && q('#mbox video source').getAttribute('src').endsWith('assets/video/welcome.mp4') && UI.S.profile.seen.welcome === 1;
+  UI.close();
   UI.S.profile.seen = Object.assign(UI.S.profile.seen || {}, { tour: 1, welcome: 1 });
   UI.start(L('init'), 'level');
+  const ride = !!q('#mbox .ride') && q('#mbox video source').getAttribute('src').endsWith('assets/video/basics.mp4') && /Skip the video/.test(q('#mbox [data-ride=close]').textContent);
+  q('#mbox [data-ride=close]').click();
   const chap = !!q('#mbox .chap'); q('[data-ls=learn]').click();
   const learn = !!q('#mbox .lcmds'); q('[data-ls=q0]').click();
   q('[data-wq="' + ML.LESSONS.init.warmup[0].answer + '"]').click();
@@ -102,7 +107,7 @@ const th = await evaluate(`
   for (const st of L('init').solution) UI.exec(st);
   const star = !!(UI.S.profile.done.init && UI.S.profile.done.init.night) && !q('#s-play').classList.contains('night');
   UI.close(); q('#nowbar .ncont').click(); const next = UI.S.level.id === nextId;
-  return { ok: chap && learn && right && closed && now && cont && dark && back && nohint && star && next, chap, learn, right, closed, now, cont, dark, back, nohint, star, next };`);
+  return { ok: hello && ride && chap && learn && right && closed && now && cont && dark && back && nohint && star && next, hello, ride, chap, learn, right, closed, now, cont, dark, back, nohint, star, next };`);
 console.log(`${th.ok ? 'PASS' : 'FAIL'}  theory and night   ${Object.entries(th).filter(([k]) => k !== 'ok').map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join(', ')}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
@@ -121,12 +126,14 @@ const rl = Object.assign({}, r1, r2); rl.ok = Object.values(rl).every(Boolean);
 console.log(`${rl.ok ? 'PASS' : 'FAIL'}  reload restores   ${ticks(rl)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
-/* 3d. a new player meets Hedley's guide on their first visit (four pages, the last on how progress is kept), and a
+/* 3d. a new player meets the welcome video on their first visit, and skipping it brings Hedley's guide (four pages,
+   the last on how progress is kept); and a
    save code carries progress across: copied from one run and loaded into another, it keeps the better result for every
    station, recounts the xp, refuses what is not a code, and is saved at once. */
 const sv = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s), L = ML.LEVELS, wait = ms => new Promise(r => setTimeout(r, ms));
-  const guide = !q('#modal').hidden && /Welcome aboard/.test(q('#mbox').textContent) && /1 of|Show me how it works/.test(q('#mbox').textContent);
+  const video = !q('#modal').hidden && !!q('#mbox .ride') && /Skip the video/.test(q('#mbox [data-ride=guide]').textContent); q('#mbox [data-ride=guide]').click();
+  const guide = video && !q('#modal').hidden && /Welcome aboard/.test(q('#mbox').textContent) && /1 of|Show me how it works/.test(q('#mbox').textContent);
   q('[data-wl=next]').click(); q('[data-wl=next]').click(); q('[data-wl=next]').click();
   const savePage = /Your progress saves itself/.test(q('#mbox').textContent) && /save code/.test(q('#mbox').textContent) && !!q('[data-wl=go]') && !q('[data-wl=next]');
   UI.close();
@@ -330,22 +337,27 @@ const ask = await evaluate(`
 console.log(`${ask.ok ? 'PASS' : 'FAIL'}  ask hedley         ${ticks(ask)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
-/* 3g. the one-minute rides: the Field guide's Videos tab lists the seven lines; one opens in the game's dialog with its
-   video, captions and poster, and plays (or says where to watch it when the file is missing); a line's chapter intro offers
-   its ride, and closing the ride brings the chapter back. */
+/* 3g. the one-minute rides: in the Field guide every line's heading opens its section (what the line is for, its ride,
+   its concepts); the ride opens in the game's dialog with its video, captions and poster, and plays (or says where to watch it when the file is missing); a line's
+   chapter intro offers its ride, and closing the ride brings the chapter back. A ride that starts by itself and can't load
+   steps aside to what comes next. The welcome: Skip goes on to Hedley's guide, whose first page offers it again, and a
+   welcome that can't load goes straight to the guide. */
 const rd = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
   UI.close(); P.seen = { welcome: 1, tour: 1 };
-  UI.GS.tab = 'rides'; UI.GS.q = ''; UI.show('guide');
-  const cards = document.querySelectorAll('#gbody .rcard').length, listed = cards === ML.LINES.length;
-  q('#gbody .rcard[data-ride="basics"]').click(); await wait(1500);
+  UI.GS.tab = 'concepts'; UI.GS.q = ''; UI.GS.sec = null; UI.show('guide');
+  const heads = document.querySelectorAll('#gbody .gsec').length; q('#gbody .gsec[data-sec="basics"]').click();
+  const listed = heads === ML.LINES.length && !q('[data-gt="rides"]') && UI.GS.sec === 'basics' && !!q('#gbody .gsec.on[data-sec="basics"]') && !!q('#gcard .youwill li') && !!q('#gcard .gseclist [data-card]');
+  q('#gcard .rcard[data-ride="basics"]').click(); await wait(1500);
   const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && v.textTracks.length === 1 && v.textTracks[0].cues.length > 10 && !!q('#mbox .rtrans p') && !!v.getAttribute('poster');
   const plays = !!v && q('#mbox .rfail').hidden && v.readyState >= 1;
   /* at the end: marked watched, and the way on is the line's first station */
   v.dispatchEvent(new Event('ended')); const endBox = q('#mbox .rend');
   const ended = !!endBox && !endBox.hidden && P.seen.rides && P.seen.rides.basics === 1 && q('#mbox [data-ride=board]').dataset.id === ML.LEVELS[0].id;
   q('#mbox [data-ride=close]').click(); const closed = q('#modal').hidden && v.paused;
-  UI.renderRides(q('#gbody')); const marked = !!q('#gbody .rcard[data-ride="basics"] .rseen') && !q('#gbody .rcard[data-ride="undo"] .rseen');
+  UI.renderGuide(); const seenMark = !!q('#gcard .rcard[data-ride="basics"] .rseen');
+  q('#gbody .gsec[data-sec="undo"]').click(); const marked = seenMark && !!q('#gcard .rcard[data-ride="undo"]') && !q('#gcard .rcard .rseen');
+  q('#gcard .gseclist [data-card]').click(); const toCard = !UI.GS.sec && !q('#gcard .rcard') && !!q('#gbody .glist button.on[data-card]');
   /* a missing video says so instead of a black box */
   UI.ride('github'); const g = q('#mbox .ride video'); g.querySelector('source').src = 'assets/video/none.mp4'; g.load(); await wait(800);
   const fallback = !q('#mbox .rfail').hidden; UI.close();
@@ -355,7 +367,16 @@ const rd = await evaluate(`
   const fromChapter = !!q('#mbox .ride') && /Back to the line/.test(q('#mbox [data-ride=close]').textContent);
   q('#mbox [data-ride=close]').click(); const back = !q('#modal').hidden && !!q('#mbox [data-ls=learn]');
   UI.close();
-  return { ok: listed && opened && plays && ended && closed && marked && fallback && offered && fromChapter && back, listed, opened, plays, ended, closed, marked, fallback, offered, fromChapter, back };`);
+  let next = 0; UI.ride('github', { auto: true, back: () => { next++; } }); const a = q('#mbox .ride video'); a.querySelector('source').src = 'assets/video/none.mp4'; a.load(); await wait(800);
+  const aside = q('#modal').hidden && next === 1;
+  UI.welcomeRide({ first: true }); await wait(1200);
+  const w = q('#mbox .ride video'), welcome = !!w && w.querySelector('source').getAttribute('src').endsWith('assets/video/welcome.mp4') && w.readyState >= 1 && q('#mbox .rfail').hidden && w.textTracks.length === 1 && /Skip the video/.test(q('#mbox [data-ride=guide]').textContent);
+  q('#mbox [data-ride=guide]').click(); const guide = !!q('#mbox .welcome') && w.paused && !!q('#mbox [data-wl=video]');
+  q('#mbox [data-wl=video]').click(); const fromGuide = !!q('#mbox .ride') && /Back to the guide/.test(q('#mbox [data-ride=close]').textContent);
+  q('#mbox [data-ride=close]').click(); const guideBack = !!q('#mbox .welcome');
+  UI.close(); UI.welcomeRide({ first: true }); const f = q('#mbox .ride video'); f.querySelector('source').src = 'assets/video/none.mp4'; f.load(); await wait(800);
+  const welcomeFails = !!q('#mbox .welcome'); UI.close();
+  return { ok: listed && opened && plays && ended && closed && marked && toCard && fallback && offered && fromChapter && back && aside && welcome && guide && fromGuide && guideBack && welcomeFails, listed, opened, plays, ended, closed, marked, toCard, fallback, offered, fromChapter, back, aside, welcome, guide, fromGuide, guideBack, welcomeFails };`);
 console.log(`${rd.ok ? 'PASS' : 'FAIL'}  rides              ${ticks(rd)}`);
 
 /* 3h. styles stay apart: on a station the terminal keeps its dark panel and monospace text in the light theme, and a Git

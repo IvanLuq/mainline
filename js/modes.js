@@ -300,21 +300,23 @@ setInterval(() => {
 }, 100);
 
 /* ================= field guide ================= */
-const GS = UI.GS = { tab: 'concepts', card: null, q: '' };
+const GS = UI.GS = { tab: 'concepts', card: null, sec: null, q: '' }; /* sec: a line's section page instead of a card */
+/* chapter text (js/lessons.js) may hold <p>, <b> and <code>; everything else is shown as text */
+const unent = s => String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const lessonHtml = s => esc(unent(s)).replace(/&lt;(\/?)(p|b|code)&gt;/g, '<$1$2>');
 const practised = id => ML.LEVELS.some(l => (l.learn || []).includes(id) && S().profile.done[l.id]);
 const matches = (c, q) => !q || [c.title, c.summary, strip(c.body), (c.commands || []).join(' ')].join(' ').toLowerCase().includes(q);
 UI.renderGuide = function () {
   const box = $('#s-guide');
   if (!GS.card) GS.card = BL().cards[0].id;
   box.innerHTML = `<div class="gwrap"><div class="gtop"><div><h2>Field guide</h2><p class="lede" style="margin-top:4px">${BL().cards.length} concepts and ${BL().commands.length} commands, each with the mistake people make most.</p></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="opts" style="margin:0" role="tablist"><button data-gt="concepts" class="${GS.tab === 'concepts' ? 'on' : ''}">Concepts</button><button data-gt="ref" class="${GS.tab === 'ref' ? 'on' : ''}">Command reference</button>${UI.renderRides ? `<button data-gt="rides" class="${GS.tab === 'rides' ? 'on' : ''}">Videos</button>` : ''}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="opts" style="margin:0" role="tablist"><button data-gt="concepts" class="${GS.tab === 'concepts' ? 'on' : ''}">Concepts</button><button data-gt="ref" class="${GS.tab === 'ref' ? 'on' : ''}">Command reference</button></div>
     <input type="search" id="gq" placeholder="Search: rebase, upstream, stash…" value="${esc(GS.q)}" aria-label="Search the field guide"></div></div>
     <div id="gbody"></div></div>`;
   guideBody();
 };
 function guideBody() {
   const q = GS.q.trim().toLowerCase(), el = $('#gbody'); if (!el) return;
-  if (GS.tab === 'rides' && UI.renderRides) { UI.renderRides(el, q); return; }
   if (GS.tab === 'ref') {
     const groups = [...new Set(BL().commands.map(c => c.group))];
     const hit = c => !q || [c.cmd, c.desc, c.example, (c.flags || []).map(f => f.join(' ')).join(' ')].join(' ').toLowerCase().includes(q);
@@ -324,10 +326,26 @@ function guideBody() {
   const cards = BL().cards.filter(c => matches(c, q));
   if (cards.length && !cards.find(c => c.id === GS.card)) GS.card = cards[0].id;
   const lines = Object.keys(BL().lines);
-  el.innerHTML = `<div class="gcols"><nav class="glist" aria-label="Concepts">${lines.map(id => { const list = cards.filter(c => c.line === id); return list.length ? `<h4><i style="background:${LINE(id).color}"></i>${esc(BL().lines[id])}</h4>` + list.map(c => `<button data-card="${c.id}" class="${c.id === GS.card ? 'on' : ''}"><span>${esc(c.title)}</span>${practised(c.id) ? '<small title="Practised in a station">✓</small>' : ''}</button>`).join('') : ''; }).join('') || '<p>Nothing matches that search.</p>'}</nav>
-    <article class="gcard" id="gcard">${cards.length ? '' : ''}</article></div>`;
-  if (cards.length) cardInto($('#gcard'), BL().cards.find(c => c.id === GS.card), true);
+  /* a line's heading opens its section: a short explanation of the line and its one-minute ride */
+  if (GS.sec && !cards.some(c => c.line === GS.sec)) GS.sec = null;
+  el.innerHTML = `<div class="gcols"><nav class="glist" aria-label="Concepts">${lines.map(id => { const list = cards.filter(c => c.line === id); return list.length ? `<button class="gsec${GS.sec === id ? ' on' : ''}" data-sec="${id}" style="--lc:${LINE(id).color}"${GS.sec === id ? ' aria-current="true"' : ''}><i></i><span>${esc(BL().lines[id])}</span>${UI.rideCard && ML.RIDES && ML.RIDES[id] ? `<small class="gsv">${PLAY_SM}Intro</small>` : '<small class="gsv">Intro</small>'}</button>` + list.map(c => `<button data-card="${c.id}" class="${!GS.sec && c.id === GS.card ? 'on' : ''}"${!GS.sec && c.id === GS.card ? ' aria-current="true"' : ''}><span>${esc(c.title)}</span>${practised(c.id) ? '<small title="Practised in a station">✓</small>' : ''}</button>`).join('') : ''; }).join('') || '<p>Nothing matches that search.</p>'}</nav>
+    <article class="gcard" id="gcard"></article></div>`;
+  if (GS.sec) $('#gcard').innerHTML = secHtml(GS.sec);
+  else if (cards.length) cardInto($('#gcard'), BL().cards.find(c => c.id === GS.card), true);
   else $('#gcard').innerHTML = '<p>Try another word, or clear the search.</p>';
+}
+const PLAY_SM = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+/* a line's section: what the line is for (its chapter, js/lessons.js), its one-minute ride, its concepts and the way aboard */
+function secHtml(id) {
+  const L = LINE(id), ch = ML.CHAPTERS && ML.CHAPTERS[id], n = ML.LINES.indexOf(L) + 1, list = BL().cards.filter(c => c.line === id);
+  const next = ML.LEVELS.find(l => l.line === id && !S().profile.done[l.id] && !(UI.locked && UI.locked(l)));
+  return `<div class="ghead"><div><div class="qmeta" style="display:flex;gap:8px;color:var(--muted);font-size:14px"><span style="color:${ML.graph.ink(L.color)};font-weight:700">● Line ${n} of ${ML.LINES.length}</span></div>
+    <h3>${esc(BL().lines[id] || L.name)}</h3>${ch ? `<p class="sum">${esc(unent(ch.analogy))}</p>` : ''}</div></div>
+    ${ch ? `<div class="body">${lessonHtml(ch.idea)}</div>` : ''}
+    ${UI.rideCard ? UI.rideCard(id) : ''}
+    ${ch ? `<h4 class="gsh">By the end of this line</h4><ul class="youwill" style="--lc:${L.color}">${ch.youWill.map(t => `<li>${lessonHtml(t)}</li>`).join('')}</ul>` : ''}
+    <h4 class="gsh">${list.length} concepts in this section</h4><div class="gseclist">${list.map(c => `<button class="btn" data-card="${c.id}">${esc(c.title)}${practised(c.id) ? ' <small title="Practised in a station">✓</small>' : ''}</button>`).join('')}</div>
+    ${next ? `<div class="gsecgo"><button class="btn red" data-level="${next.id}">Board <span>${levelCode(next)}</span> ${esc(next.title)}</button></div>` : ''}`;
 }
 function cardHtml(c, full) {
   const L = LINE(c.line), lv = ML.LEVELS.filter(l => (l.learn || []).includes(c.id));
@@ -367,7 +385,8 @@ UI.openGuide = function (key) {
 };
 $('#s-guide').addEventListener('click', e => {
   const t = e.target.closest('[data-gt]'); if (t) { GS.tab = t.dataset.gt; UI.renderGuide(); return; }
-  const c = e.target.closest('[data-card]'); if (c) { GS.card = c.dataset.card; guideBody(); const g = $('#gcard'); if (g && matchMedia('(max-width: 860px)').matches) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); else $('#s-guide').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const sc = e.target.closest('[data-sec]'); if (sc) { GS.sec = sc.dataset.sec; guideBody(); const g = $('#gcard'); if (g && matchMedia('(max-width: 860px)').matches) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); else $('#s-guide').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const c = e.target.closest('[data-card]'); if (c) { GS.sec = null; GS.card = c.dataset.card; guideBody(); const g = $('#gcard'); if (g && matchMedia('(max-width: 860px)').matches) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); else $('#s-guide').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const l = e.target.closest('[data-level]'); if (l) boardLevel(l.dataset.level);
 });
 $('#s-guide').addEventListener('input', e => { if (e.target.id === 'gq') { GS.q = e.target.value; guideBody(); } });
@@ -391,10 +410,10 @@ UI.saveCode = async function () {
 const num = (v, max = 1e9) => Number.isFinite(+v) && +v >= 0 ? Math.min(Math.floor(+v), max) : 0;
 const str = v => typeof v === 'string' ? v.slice(0, 120) : '';
 const ids = () => new Set(ML.LEVELS.map(l => l.id));
-/* what the player has already been shown: flags, plus sets (ch: chapter intros and rides: videos watched, by line;
+/* what the player has already been shown: flags, plus sets (ch: chapter intros, by line; rides: videos watched, by line or welcome;
    story: the Town Hall's chapters read, by ML.STORY id) */
 const isLine = k => ML.LINES.some(L => L.id === k), isStory = k => (ML.STORY || []).some(c => c.id === k);
-const SETS = { ch: isLine, rides: isLine, story: isStory }, NESTED = Object.keys(SETS);
+const SETS = { ch: isLine, rides: k => isLine(k) || k === 'welcome', story: isStory }, NESTED = Object.keys(SETS);
 function seenOf(src, flags) {
   const r = flags(src, k => /^[a-z]{1,20}$/.test(k) && !NESTED.includes(k));
   for (const k of NESTED) { const f = flags(src && src[k], SETS[k]); if (Object.keys(f).length) r[k] = f; }

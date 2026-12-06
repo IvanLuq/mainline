@@ -30,19 +30,19 @@ There is no server and no install. It is plain HTML, CSS and JavaScript with its
 - **A play screen you can arrange:** drag the terminal's top edge to make it taller or shorter (the arrow keys work on it too, and a double-click resets it). The game remembers the height.
 - **Night run, the bonus star:** a cleared station can be replayed from memory. It starts the station again, but the run you finished is kept: **Leave the night run** brings it back. The map and the Files panel go dark and there are no hints: you look around with `git status` and `git log`, as on a real terminal. Clear it within par for a night star and extra xp.
 - **A coach for newcomers**
-  - Mayor Hedley's four-page guide on the first visit: what Mainline is, how a station works, what else the network has, and how your progress is kept. "How Mainline works" on the home page opens it again.
+  - On the first visit, a one-minute welcome video, then Mayor Hedley's four-page guide: what Mainline is, how a station works, what else the network has, and how your progress is kept. "How Mainline works" on the home page opens it again.
   - A one-minute "How Git works" primer, illustrated with 3D dioramas rendered in Blender.
   - A four-stop tour of the play screen the first time you board a station.
   - After every command, a plain-English line saying what changed ("Staged index.html…", "New junction station…"), and why a refused command was refused. `explain off` hides them.
   - The goal to work on now is marked, commands in hints are one click from the terminal, and the files panel explains its markers.
-- **One-minute rides:** a short narrated video for each line, where Mayor Hedley explains its idea and its commands on an animated map. Each one opens from its line's chapter intro and from the Field guide's Videos tab, with captions and a transcript.
+- **One-minute videos:** a welcome that plays on your first visit, before Mayor Hedley's guide, and a short narrated ride for each line, where Hedley explains its idea and its commands on an animated map. A line's ride plays by itself the first time you board its first station, before the chapter (skip it any time); the chapter intro and the line's section in the Field guide offer it again, and the first page of Hedley's guide offers the welcome. Every video has captions and a transcript.
 - **Mainline City:** the home screen is a 3D town that grows as you play. Every station you clear raises its building beside its line, a whole line cleared raises its district's landmark, and a crane with the red pin marks the next stop. Click any lot to board its station. Click the Town Hall in the middle for Mayor Hedley's story of the city: a chapter for each landmark, opened when you finish its line.
 - **Stations open in order:** the first station of every line is open; each next one opens when you clear the one before it. A locked station shows a padlock, and boarding it tells you which station opens it.
 - **Mayor Hedley:** the mayor of Mainline City is your guide. He stands still and blinks now and then (no blinking if your system asks for reduced motion). He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
 - **Ask Hedley:** the Ask button in the top bar opens a panel where you ask about Git, GitHub or the game in your own words. Hedley answers from the Field guide, the lessons and his notes on the game, with the commands to try (a click puts one in the terminal), the common mistake and links to the cards he used. "X vs Y" questions get a side-by-side answer. On a station he talks about its idea, never its solution. It all runs offline in the browser: no model, no server. In the terminal, `ask <question>` (or `hedley <question>`) prints his short answer.
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
-- **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands.
+- **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands. The cards are grouped by line, and each line's name opens its section: what the line is for, its one-minute video, what you'll be able to do, and its concepts.
 - **Watch it:** a Field guide card with a demo plays it like a short clip. The commands are typed one at a time with Git's real output, the map grows station by station and Mayor Hedley says what each step changed. It has play/pause, step back and forward, restart, a step bar, speed, and keys (Space, the arrows, Escape). It plays in a world of its own, so your game and progress are never touched. A station's lesson offers the clip of its idea, unless that clip would give away the exercise's solution. With reduced motion it waits for you and types nothing.
 - **Sandbox:** free play with a GitHub repository. Buttons make a teammate push or open a pull request.
 - **The finale:** clear every station and Mayor Hedley opens Mainline City: your totals, what you can now do on each line, a graduation ticket with your name that you can save as a picture, and where to go next, with real Git and in the game.
@@ -76,7 +76,7 @@ Bug reports, clearer wording, new levels and translations are all welcome. Read 
 The tests need Node.js 22 or later, and nothing else to install.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 151 questions
+npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 153 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
 npm run build     # stamps index.html's links with file hashes and writes dist/mainline.html, the single file
 ```
@@ -113,7 +113,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/finale.js` | The finale once every station is cleared: the city complete, the seven lines' outcomes, the graduation ticket (drawn on a canvas, saved as PNG) and the next steps. |
 | `js/theory.js` | Theory first: the chapter intro, each station's lesson and warm-up, the now bar above the terminal, and the night run with its night star. |
 | `js/watch.js` | Watch it: plays a Field guide card's demo step by step in its own world (map, terminal, Hedley's caption, controls), from the card and from a lesson's learn page. |
-| `js/rides.js` | The one-minute rides: a narrated video per line (`assets/video/<line>.mp4`, captions `.vtt`, poster `.jpg`), from each chapter intro and the Field guide's Videos tab. Optional: a missing video says where to watch it. |
+| `js/rides.js` | The one-minute videos (`assets/video/<name>.mp4`, captions `.vtt`, poster `.jpg`): the welcome on the first visit (`UI.welcomeRide`), each line's ride on the first boarding of its first station (`UI.introRide`), and the line sections of the Field guide (`UI.rideCard`). Optional: a missing video says where to watch it, or steps aside when it was meant to start by itself. |
 | `js/askpanel.js` | Ask Hedley's panel (a drawer, a sheet on phones) and the terminal's `ask` and `hedley` commands. |
 | `assets/3d/` | The 3D dioramas, WebP with transparency: the welcome's and the primer's (`01`–`06`), and one per idea for the chapter intros, the Field guide cards and the lessons (`07-rebase` … `16-ci`; which card shows which is `ML.CARD_ART` in `coach.js`). |
 | `assets/town/` | The town's pictures: the base and one sprite per building, landmark, crane and pin, cut to their boxes. |
@@ -129,7 +129,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `art/3d/` | Their source: `mainline-dioramas.blend` (one scene and camera per picture, a shared kit of stations, crates, flags and the HEAD pin), `build.py` and `parts/`, which rebuild it from nothing in Blender, and `BRIEF.md`. Renders go to `art/3d/renders/` (not in git). |
 | `css/app.css` | All styles. Light and dark themes via `light-dark()`. Layouts for desktop, 860 px and 600 px. |
 | `css/fonts.css` | The fonts, served from `assets/fonts/` with their licence texts, so nothing is fetched from a font service. |
-| `assets/video/` | The one-minute rides, ready-made: per line an mp4, its captions (`.vtt`, turned into `js/ride-captions.js` by `tools/captions.mjs`) and a poster. |
+| `assets/video/` | The one-minute videos, ready-made: the welcome and one ride per line, each an mp4, its captions (`.vtt`, turned into `js/ride-captions.js` by `tools/captions.mjs`) and a poster. |
 | `.github/workflows/test.yml` | Runs `npm test` and `npm run test:ui` on GitHub for every push and pull request. |
 
 ### Mechanics worth knowing

@@ -1,0 +1,101 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:02.041
+Welcome to Mainline!
+
+2
+00:00:02.091 --> 00:00:07.445
+I'm Hedley, the mayor of Mainline City, and
+I'll show you around. It takes a minute.
+
+3
+00:00:07.967 --> 00:00:11.138
+Here, you learn Git by
+typing real commands.
+
+4
+00:00:11.195 --> 00:00:13.885
+Git saves snapshots of
+your project as you go,
+
+5
+00:00:13.935 --> 00:00:18.487
+so you can go back, try ideas on the
+side, and work with other people.
+
+6
+00:00:19.067 --> 00:00:21.258
+On my map, every commit is a station,
+
+7
+00:00:21.308 --> 00:00:23.480
+and every branch is a coloured line.
+
+8
+00:00:23.607 --> 00:00:26.317
+The red pin is HEAD: you are here.
+
+9
+00:00:26.367 --> 00:00:29.968
+Make a commit, and a new station
+opens, with the pin on it.
+
+10
+00:00:30.233 --> 00:00:33.753
+Every station teaches one
+Git idea, in three steps.
+
+11
+00:00:33.879 --> 00:00:37.688
+Learn it: a short lesson,
+then two quick questions.
+
+12
+00:00:38.467 --> 00:00:41.441
+Do it: type real Git
+commands in the terminal.
+
+13
+00:00:41.567 --> 00:00:45.583
+The map redraws after each one,
+so you can watch Git think.
+
+14
+00:00:45.633 --> 00:00:49.287
+Clear it: meet every goal.
+Fewer moves earn more stars.
+
+15
+00:00:49.337 --> 00:00:54.249
+Hints are free, and looking around with
+git status or git log costs nothing.
+
+16
+00:00:54.833 --> 00:00:59.386
+The network has seven lines, from your
+first commit to running a project on GitHub.
+
+17
+00:00:59.512 --> 00:01:02.028
+Stations open one at a
+time along each line,
+
+18
+00:01:02.078 --> 00:01:05.144
+and every station you clear
+puts up a building in town.
+
+19
+00:01:05.352 --> 00:01:08.697
+Each line starts with a
+one-minute ride, like this one.
+
+20
+00:01:09.267 --> 00:01:12.136
+There's nothing to install,
+and nothing you can break.
+
+21
+00:01:12.193 --> 00:01:14.122
+Board your first station!

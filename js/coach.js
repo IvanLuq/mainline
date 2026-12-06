@@ -478,7 +478,8 @@ UI.welcome = function (i = 0) {
   const body = !g
     ? `<div class="whero">${pic('network', 'A small metro network in 3D: three coloured lines, stations, and a red pin', 'hero')}${UI.hedley('wave', 'whed')}</div><h3>Welcome aboard ${UI.wordmark()}</h3>
     ${UI.hedSay('<p>I’m Hedley, mayor of Mainline City. Our town grows one station at a time, and you build it: every station you clear puts up a new building. Let me show you around: it takes a minute.</p>')}
-    <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>`
+    <p>Learn Git the way you will use it: by typing real commands. A metro map shows what each one does, so you can watch Git think. Nothing to install, nothing you can break.</p>
+    ${UI.hasVideos && UI.hasVideos() ? `<button type="button" class="btn ridego" data-wl="video"><span class="rgi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><span class="rgt"><span>Watch the welcome video</span><small>Mayor Hedley shows you around, in a minute</small></span></button>` : ''}`
     : `<div class="clear wguide">${UI.hedley(g.pose, 'ched')}<div class="cbody"><small class="eyebrow">Mayor Hedley’s guide · ${i + 1} of ${GUIDE.length}</small><h3>${esc(g.title)}</h3>${UI.hedSay(g.say, g.pose === 'cheer' ? 'cheer' : 'smile', 'cfig')}<ul class="glist2">${g.list.map(t => `<li>${t}</li>`).join('')}</ul>${g.after ? `<p class="gafter">${esc(g.after)}</p>` : ''}</div></div>`;
   UI.modal(`<div class="welcome">${body}${nav}</div>`, () => { guideAt = -1; });
   guardPics($('#mbox'));
@@ -487,6 +488,8 @@ UI.welcome = function (i = 0) {
 };
 UI.maybeWelcome = function () {
   if (seen().welcome || Object.keys(S.profile.done).length || S.profile.xp || S.screen !== 'map' || !$('#modal').hidden) return;
+  /* the welcome video first (js/rides.js), where this copy has videos: it goes on to this guide */
+  if (UI.welcomeRide && UI.welcomeRide({ first: true })) { seen().welcome = 1; UI.save(); return; }
   UI.welcome();
 };
 const firstStation = () => UI.start(UI.nextLevel() || ML.LEVELS[0], 'level');
@@ -499,6 +502,7 @@ document.addEventListener('click', e => {
     if (a === 'next') UI.welcome(Math.min(GUIDE.length - 1, guideAt + 1));
     else if (a === 'back') UI.welcome(Math.max(0, guideAt - 1));
     else if (a === 'primer') { guideAt = -1; UI.primer(0); }
+    else if (a === 'video') { guideAt = -1; UI.welcomeRide({ back: () => UI.welcome(0), backLabel: 'Back to the guide' }); }
     else { UI.close(); if (a === 'go') firstStation(); else if (S.screen !== 'map') UI.show('map'); }
     return;
   }
@@ -537,5 +541,7 @@ UI.hintCmds = function () {
   for (const h of (d.hints || []).slice(0, S.hints)) for (const m of String(h).matchAll(/<code>([^<]+)<\/code>/g)) { const c = strip(m[1]).trim(); if (/^(git|gh|cd|ls|cat|echo|edit|npm|touch|mkdir)\b/.test(c) && !/[<>…]/.test(c) && !out.includes(c)) out.push(c); }
   return out;
 };
-setTimeout(() => UI.maybeWelcome(), 0);
+/* once every script has run (js/rides.js, after this one, brings the welcome video) */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(() => UI.maybeWelcome(), 0));
+else setTimeout(() => UI.maybeWelcome(), 0);
 }
