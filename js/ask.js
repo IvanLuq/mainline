@@ -43,7 +43,7 @@ const STOP = new Set(('a an the and or but if then than so of to in on at by for
   'here what whats which who whom whose when where why how can could should would will shall may might must not no yes please just also very ' +
   'really any some each every get got gets getting want wanted wanna need needs make makes made way ways thing things something anything ' +
   'use uses using used tell explain show mean means meaning work works someone somebody let lets s t d ll re ve don doesn isn aren didn wasn ' +
-  'hey hi hello thanks thank ok okay like know go goes going gonna kind sort actually exactly possible again still now vs versus').split(' '));
+  'hey hi hello thanks thank ok okay like know go goes going gonna kind sort actually exactly possible again still now vs versus dont doesnt cant wont isnt arent didnt wasnt wouldnt couldnt shouldnt hasnt havent mess messed screwed oops').split(' '));
 /* words that only point at the station you are on: "how do I do this?" */
 const VAGUE_WORDS = ['station', 'level', 'exercise', 'goal', 'task', 'stuck', 'solve', 'solution', 'answer', 'step', 'next', 'pass', 'clear', 'finish', 'beat', 'complete', 'mission', 'one', 'help'];
 const stem = w => {
@@ -62,6 +62,8 @@ const stem = w => {
   return s;
 };
 const VAGUE = new Set(VAGUE_WORDS.map(stem));
+/* on a station, asking for "the command to type" is asking for its solution too */
+const VAGUE_HERE = new Set([...VAGUE, ...['give', 'type', 'command', 'commands', 'run', 'enter', 'right', 'correct', 'exact'].map(stem)]);
 let SUBS = null; /* git subcommands: "git stash" is the command stash */
 const subs = () => SUBS || (SUBS = new Set([...(ML.GIT_CMDS || []), ...((G.BL_CONTENT && G.BL_CONTENT.commands) || []).map(c => (/^git ([a-z][a-z-]*)/.exec(c.cmd) || [])[1]).filter(Boolean), 'worktree', 'submodule', 'lfs', 'grep', 'archive', 'gc', 'rerere', 'mergetool']));
 const GH = new Set(['auth', 'repo', 'issue', 'pr', 'release', 'run', 'workflow', 'browse', 'api', 'project', 'ruleset']);
@@ -148,7 +150,8 @@ const faqs = BL => {
     { id: 'order', title: 'Stations open in order', keys: 'locked lock padlock unlock unlocked open opens order next station board cannot',
       say: ['Stations open one at a time along their line.',
         'The first station of every line is open, and each next one opens when you clear the one before it.',
-        'A locked station shows a padlock, and boarding it tells you which station opens it.'] },
+        'A locked station shows a padlock, and boarding it tells you which station opens it.',
+        'You can’t skip ahead on a line, but the first station of every line is always open, so you can start another line at any time.'] },
     { id: 'yard', title: 'The Freight yard', keys: 'freight yard puzzle puzzles shunting target drawing layout endless express',
       say: ['The Freight yard is endless shunting puzzles: your lines start in one layout, and a target drawing shows how they must end up.',
         'Get there with merge, rebase, cherry-pick, reset and branch, in as few moves as you can.',
@@ -218,6 +221,34 @@ const faqs = BL => {
     { id: 'about', title: 'What is Mainline?', keys: 'mainline game play how to play what is this about begin',
       say: ['Mainline teaches Git and GitHub through real commands on a metro map: every commit is a station, every branch a coloured line, and the red marker is HEAD.',
         `There are ${lv} stations on ${ln} lines, from your first commit to running a project on GitHub. Board the first station and clear its goals.`] },
+    { id: 'git-github', git: true, cards: ['github-repository'], title: 'Git and GitHub', keys: 'git github difference website hosting host version control tool online',
+      say: ['Git is the version control tool on your computer: it records snapshots of your project as commits, keeps branches and lets you go back in history, all offline.',
+        'GitHub is a website that hosts Git repositories online so people can share them, and adds pull requests, code review, issues, Actions and Pages on top.',
+        'You can use Git without GitHub. git push and git pull move commits between your computer and a repository on GitHub, a remote usually called origin.',
+        'In Mainline the terminal runs Git, and the GitHub tab shows the simulated GitHub.'],
+      commands: [['git push', 'send your commits to GitHub'], ['git pull', 'bring new commits down from GitHub'], ['gh repo create', 'make a repository on GitHub from the terminal']] },
+    { id: 'main-master', git: true, cards: ['branches'], title: 'main and master', keys: 'main master default branch name first',
+      say: ['main and master are two names for the same thing: the first, default branch of a repository. To Git it is a branch like any other.',
+        'Older Git versions and older projects call it master; GitHub, most new projects and Mainline call it main.',
+        'git branch -m master main renames it, and git config --global init.defaultBranch main makes new repositories start with main.'],
+      commands: [['git branch', 'list branches: the star marks yours'], ['git branch -m master main', 'rename master to main'], ['git config --global init.defaultBranch main', 'start new repositories on main']] },
+    { id: 'wrong-branch', git: true, cards: ['branches', 'reset', 'cherry-pick'], title: 'Committed on the wrong branch', keys: 'wrong branch committed commit mistake move commit another branch',
+      say: ['If the commit should start a new branch: git branch <new-branch> keeps it there, then git reset --hard HEAD~1 takes it off the branch you are on.',
+        'If it belongs on a branch that already exists: git switch to that branch and git cherry-pick <commit> copies it there, then switch back and git reset --hard HEAD~1 removes the original.',
+        'Only reset commits you have not pushed. If the wrong branch is already on GitHub, git revert <commit> undoes it with a new commit instead.'],
+      commands: [['git branch <new-branch>', 'keep the commit on a new branch'], ['git reset --hard HEAD~1', 'take the last commit off this branch'], ['git cherry-pick <commit>', 'copy one commit onto the branch you are on']] },
+    { id: 'lost-changes', git: true, cards: ['git-status', 'stash', 'reflog'], title: 'Where did my changes go?', keys: 'where changes disappeared gone missing vanished lost work edits find',
+      say: ['Look first: git status shows your uncommitted edits and the branch you are on. Edits travel with you when you switch branches, so you may simply be on another one.',
+        'git stash list shows work you put aside; git stash pop brings the newest entry back.',
+        'Committed work is almost never lost: git reflog lists every commit HEAD has visited, so you can find the hash and git branch rescue <hash> puts a branch on it.',
+        'Edits you never committed and then threw away with git reset --hard or git restore are gone: Git never stored them.'],
+      commands: [['git status', 'what changed, and which branch you are on'], ['git stash list', 'work put aside on the stash'], ['git reflog', 'every commit HEAD has visited']] },
+    { id: 'push-fails', git: true, cards: ['non-fast-forward', 'push-upstream', 'authentication'], title: 'When git push fails', keys: 'push fails failed failing error refused cannot work problem',
+      say: ['The first error line names the cause.',
+        '! [rejected] with fetch first or non-fast-forward: GitHub has commits you do not have. git pull (or git pull --rebase), then push again.',
+        'has no upstream branch: the branch is not on GitHub yet. git push -u origin <branch> creates it there and links the two.',
+        'Permission denied or error 403: GitHub does not know you, or you may not push to that repository. gh auth login signs you in; for someone else’s project, fork it and push to your fork.'],
+      commands: [['git pull --rebase', 'bring their commits down, yours on top'], ['git push -u origin <branch>', 'put a new branch on GitHub'], ['gh auth status', 'check who GitHub thinks you are']] },
     { id: 'ask', title: 'Asking me questions', keys: 'ask asking question questions answers panel chat',
       say: ['Ask me in plain words: how do I undo my last commit, merge vs rebase, or what does the dotted line mean.',
         'Press Ask in the top bar, or type ask and your question in the terminal. I answer from the Field guide, the lessons and my own notes about the game, and I say where each answer comes from.',
@@ -225,25 +256,105 @@ const faqs = BL => {
   ];
 };
 
+/* Git's own messages, as the game's engine prints them (and real Git's wording where it differs): what each means and
+   the usual way on. A question that contains one gets this answer; the first that matches wins, so the more particular come first. */
+const M = (id, re, text, say, commands, cards) => ({ id, re, text, say, commands, cards });
+const NONAME = [
+  ['Git does not know that name: there is no branch, tag or commit called that here.',
+    'git branch -a lists the branches, remote ones too. A teammate’s branch appears as origin/<name> after git fetch, and git log --oneline shows commit hashes.'],
+  [['git branch -a', 'every branch, remote ones too'], ['git fetch', 'learn about new branches on GitHub'], ['git log --oneline', 'commit hashes']], ['branches', 'remote-tracking']];
+const MESSAGES = [
+  M('norepo', /\bnot a git repository\b/, 'fatal: not a git repository',
+    ['You ran a Git command in a folder that is not a repository: there is no .git folder here or in any folder above.',
+      'cd into your project (pwd and ls show where you are), or run git init to make this folder a repository. git clone <url> copies an existing one.'],
+    [['pwd', 'the folder you are in'], ['ls', 'what is in it'], ['git init', 'make this folder a repository']], ['repository']),
+  M('overwrite', /\bwould be overwritten by\b|\bplease commit your changes or stash them\b/, 'Your local changes would be overwritten',
+    ['Git stopped because you have uncommitted edits to files that this command would replace. Going ahead would destroy them.',
+      'Commit them, or put them aside with git stash and bring them back later with git stash pop, then run the command again. git status lists the files.'],
+    [['git status', 'which files have edits'], ['git stash', 'put your edits aside'], ['git stash pop', 'bring them back afterwards']], ['stash', 'switch-checkout']),
+  M('rejected', /\bfailed to push some refs\b|\bupdates were rejected\b|! ?rejected\b|\brejected\b.*\b(fetch first|non-fast-forward)\b|^(it says |says |got |error |push )?rejected\b|\b(push|pushed|pushing)\b.*\brejected\b|\brejected\b.*\bpush/, '! [rejected] … failed to push some refs',
+    ['GitHub refused your push because its branch has commits you do not have: accepting it would throw them away.',
+      'Bring them down and combine them first: git pull (or git pull --rebase for a straight line), fix any conflicts, then git push again.',
+      'Don’t reach for --force on a shared branch: that is exactly the work it would delete.'],
+    [['git pull --rebase', 'bring their commits down, yours on top'], ['git pull', 'bring their commits down and merge'], ['git push', 'try again afterwards']], ['non-fast-forward', 'pull']),
+  M('conflict', /\bconflict \(?(content|modify\/delete|add\/add)\b|\bmerge conflict in\b|\bautomatic merge failed\b|\bfix conflicts and then\b|\bcould not apply\b/, 'CONFLICT (content): Merge conflict in …',
+    ['Both sides changed the same lines, so Git stopped and wants you to choose. The lines that say Merge conflict in name the files.',
+      'Open each one, keep the lines you want and delete the <<<<<<<, ======= and >>>>>>> markers, then git add the file. git commit finishes a merge; git rebase --continue goes on with a rebase.',
+      'Or back out: git merge --abort (or git rebase --abort) puts everything back as it was.'],
+    [['git status', 'which files have conflicts'], ['git add <file>', 'mark a file resolved'], ['git merge --abort', 'back out of the merge']], ['merge-conflicts', 'merge-abort']),
+  M('upstream', /\bhas no upstream branch\b|\bno upstream (branch|configured)\b|\bthere is no tracking information\b/, 'The current branch has no upstream branch',
+    ['Your branch exists only on your computer: Git does not know which branch on GitHub it belongs to.',
+      'git push -u origin <branch> creates it on GitHub and links the two (-u is short for --set-upstream). After that, plain git push and git pull just work.'],
+    [['git push -u origin <branch>', 'create the branch on GitHub and link it'], ['git branch -vv', 'which branch each one tracks']], ['push-upstream']),
+  M('auth', /\bpermission denied \(?publickey|\bpermission to \S+ denied\b|\breturned error: 403\b|\bauthentication failed\b|\bpassword authentication\b|\bcould not read from remote repository\b/, 'Permission denied (publickey)',
+    ['GitHub did not accept who you are. Permission denied (publickey) means your SSH key is missing or not added to your GitHub account; an error 403 means your account may not push to that repository.',
+      'gh auth status shows who you are signed in as, and gh auth login signs you in. For someone else’s project, fork it and push to your fork.'],
+    [['gh auth status', 'who GitHub thinks you are'], ['gh auth login', 'sign in to GitHub'], ['gh repo fork', 'your own copy to push to']], ['authentication', 'forks']),
+  M('detached', /\byou are in '?detached head'? state\b|\bhead detached (at|from)\b|\bhead is now at\b/, 'You are in ‘detached HEAD’ state',
+    ['HEAD points straight at a commit instead of a branch. You can look around safely, but commits you make here belong to no branch.',
+      'git switch - takes you back to the branch you came from; git switch -c <name> keeps whatever you made here on a new branch.'],
+    [['git switch -', 'back to the branch you were on'], ['git switch -c <new-branch>', 'keep this point on a new branch'], ['git switch <branch>', 'go to any branch']], ['detached-head']),
+  M('ahead', /\byour branch is ahead of\b/, 'Your branch is ahead of ‘origin/main’',
+    ['You have commits that GitHub does not have yet; the number says how many. Nothing is wrong: it is a reminder.',
+      'git push sends them, and then the two match again.'],
+    [['git push', 'send your commits to GitHub'], ['git status', 'check again afterwards']], ['remote-tracking', 'push-upstream']),
+  M('behind', /\byour branch is behind\b/, 'Your branch is behind ‘origin/main’',
+    ['GitHub has commits that your branch does not have yet. Can be fast-forwarded means you have none of your own, so nothing needs merging.',
+      'git pull brings them down. git status compares with what you last fetched, so git fetch first if you want the latest news.'],
+    [['git pull', 'bring their commits down'], ['git fetch', 'update origin/main without touching your branch']], ['remote-tracking', 'pull']),
+  M('diverged', /\bdivergent branches\b|\bhave diverged\b|\bhow to reconcile\b/, 'You have divergent branches',
+    ['Your branch and the one on GitHub both have new commits since they last matched, so Git asks how to combine them.',
+      'git pull --rebase replays your commits on top of theirs, for a straight line; git config pull.rebase false makes git pull merge them instead. Either way, push afterwards.'],
+    [['git pull --rebase', 'your commits on top of theirs'], ['git config pull.rebase true', 'always pull with rebase'], ['git config pull.rebase false', 'always pull with a merge']], ['pull', 'rebase']),
+  M('pathspec', /\bpathspec .*did not match\b|\bdid not match any file/, 'pathspec … did not match any file(s)',
+    ['Git found no file, or no branch, by that name here. Names are case-sensitive, and a path is relative to the folder you are in.',
+      'ls lists the files, git status shows what Git sees, and git branch lists the branches.'],
+    [['ls', 'the files in this folder'], ['git status', 'what Git sees'], ['git branch', 'the branches']], ['git-status', 'branches']),
+  M('unrelated', /\bunrelated histories\b/, 'refusing to merge unrelated histories',
+    ['The two branches share no commit at all. It usually happens when a repository was started twice: once on GitHub with a README, once on your computer with git init.',
+      'If you really want them joined, git merge origin/main --allow-unrelated-histories does it once. Otherwise clone the GitHub repository and copy your files into it.'],
+    [['git log --oneline --graph --all', 'see the two separate histories'], ['git merge origin/main --allow-unrelated-histories', 'join them, once']], ['remotes', 'three-way-merge']),
+  M('noname', /\bnot something we can merge\b/, 'not something we can merge', ...NONAME),
+  M('badref', /\bunknown revision\b|\binvalid reference\b|\bnot a valid object name\b|\bambiguous argument\b/, 'unknown revision or invalid reference', ...NONAME),
+  M('clean', /\bnothing to commit\b|\bworking tree clean\b|\bnothing added to commit\b/, 'nothing to commit, working tree clean',
+    ['That is good news, not an error: everything in your files is already committed, so there is nothing new to save.',
+      'To commit something, change or create a file, git add it, then git commit. If it says nothing added to commit but untracked files present, you have new files that are not staged yet: git add them first.',
+      'It has nothing to do with git clean, which deletes untracked files.'],
+    [['git status', 'what changed since the last commit'], ['git add <file>', 'stage a file for the next commit'], ['git log --oneline', 'the commits you already have']], ['git-status', 'staging-area'])
+];
 /* ================= how people ask =================
    Each row: the words people use, the Git words they mean (added to the query, weighted lower) and the documents that
    answer it best (boosted). `not` keeps a row from firing on a question another row owns. */
 const I = (re, add, boost, opt) => Object.assign({ re, add, boost }, opt);
 const INTENTS = [
+  /* what Git and GitHub are (asked directly, never as two sides to compare) */
+  I(/^(what|whats|what's)( is| are)? (git|github)( for)?\??$|^(git|github)\??$|\bgit (vs\.?|versus|and|or) github\b|\bgithub (vs\.?|versus|and|or) git\b|\bwhat does (git|github) do\b|\b(is|are) git and github\b/, 'git github', { 'faq:git-github': 3 }, { direct: true }),
+  I(/\bmaster\b/, 'main default branch', { 'faq:main-master': 2.2, 'card:branches': .4 }),
+  /* recipes */
+  I(/\bwrong branch\b|\b(commit\w*|made (a|the|my) commits?)( \w+)? (to|on|in|into) (the |a )?(another|other|different) branch\b/, 'wrong branch', { 'faq:wrong-branch': 3 }),
+  I(/\bwhere (are|is|did|have) (my|the|all my) (changes|work|files?|edits|commits?|code)\b|\b(changes|work|files?|edits|code)\b.*\b(disappeared|vanished|gone|missing)\b|\b(my|the) changes (are|were) lost\b/, 'where changes lost', { 'faq:lost-changes': 3 }),
+  I(/\b(push|pushing)\b.*\b(doesn'?t|does not|won'?t|will not|isn'?t|not|fails?|failed|failing|broken|problem|error|issue)\b|\b(can'?t|cannot|unable to|not able to)\b.*\bpush\b/, 'push fails', { 'faq:push-fails': 3 }),
   /* undo */
+  I(/\b(undo|reverse|take back|recover from|revert|get back from|go back from|go back before)\b.*\b(rebase|reset|amend|squash)\b|\bundo (a |the |my |that )?(git )?merge\b/, 'reflog reset --hard head@{1}', { 'card:reflog': 2.2 }),
   I(/\b(undo|take back|revert|remove|delete|cancel|get rid of|go back|roll ?back|uncommit|drop|reverse)\b.*\b(last|latest|previous|recent|most recent)\b.*\bcommit|\buncommit\b|\bundo (a|my|the|that|this) commit/, 'reset revert --soft head~1', { 'card:reset': 1.3, 'card:reset-vs-revert': 1, 'card:revert': .5, 'command:git reset': .4 }),
   I(/\b(undo|take back|revert|reverse|cancel)\b.*\bcommit\b.*\b(pushed|shared|public|remote|github|origin|others|team)\b|\b(pushed|shared)\b.*\b(undo|take back|revert)\b/, 'revert new commit shared', { 'card:revert': 1.6, 'card:reset-vs-revert': 1.1 }),
   I(/\b(undo|take (it )?back|go back|roll ?back|reverse|oops|mistake|messed up|screwed up|went wrong)\b/, 'reset revert restore reflog', { 'card:reset-vs-revert': 1.2, 'card:reflog': .3 }, { not: /\bundo (button|a move|my move|a step|the step|my step)\b|\bfiles?\b|\bchanges?\b|\bedits?\b|\bcommit|\bstag|\badd\b|\bmerge|\brebase|\bbranch/ }),
   I(/\bunstage|\bun-stage|\b(remove|take|get)\b.*\b(out of|off|from) (the )?(staging|index|stage)|\bundo (git )?add\b/, 'restore --staged unstage', { 'card:git-restore': 1.2, 'card:staging-area': .6 }),
   I(/\b(discard|throw away|throw out|get rid of|revert|reset|undo|lose|drop)\b.*\b(changes?|edits?|modifications?|uncommitted)\b/, 'restore discard', { 'card:git-restore': .9, 'card:reset': .2 }, { not: /\bcommit|\bstash/ }),
   I(/\b(restore|recover|get back|bring back|undelete)\b.*\b(deleted |old |previous |lost )?files?\b/, 'restore file', { 'card:git-restore': 1 }),
-  I(/\b(lost|recover|rescue|get back|bring back|undelete|find)\b.*\b(commits?|work|branch|deleted|lost|reset)\b|\bafter (a )?(bad )?(reset|rebase)\b|\breflog\b/, 'reflog lost recover', { 'card:reflog': 1.1 }, { not: /\bfiles?\b|\bbug\b/ }),
+  I(/\b(old|older|previous|earlier|last week'?s?|yesterday'?s?)\b.*\bversion\b.*\bfiles?\b|\bfiles?\b.*\b(old|older|previous|earlier)\b.*\bversion\b|\b(go back|revert|restore|get back|bring back)\b.*\bfiles?\b.*\b(old|older|previous|earlier|last)\b.*\b(version|commit)\b/, 'restore --source source ago file', { 'card:git-restore': 1.8 }),
+  I(/\b(go|going|jump|move|step|travel)( way)? back\b.*\b(one|a|1|two|2|three|3|few|couple of|some|\d+) commits?\b/, 'head~1 relative parent detach', { 'card:relative-refs': 1.6, 'card:detached-head': .6 }, { also: ['card:reset-vs-revert'] }),
+  I(/\b(go|going|jump|move|travel|return)( way)? back\b.*\b(old|older|previous|earlier|past|specific|certain) commit\b|\b(look at|visit|see|check ?out|open|explore)\b.*\b(old|older|previous|earlier) (commit|version of the project)\b/, 'detached switch --detach old commit', { 'card:detached-head': 1.6, 'card:relative-refs': .4 }, { also: ['card:reset-vs-revert'] }),
+  I(/\b(lost|recover|rescue|get back|bring back|undelete|find)\b.*\b(commits?|work|branch|deleted|lost|reset)\b|\bafter (a )?(bad )?(reset|rebase)\b|\breflog\b/, 'reflog lost recover', { 'card:reflog': 1.1 }, { not: /\bfiles?\b|\bbug\b|\bwhere\b/ }),
   /* branches */
   I(/\b(delete|remove|drop|get rid of|clean ?up|destroy|tidy)\b.*\bbranch(es)?\b|\bbranch -d\b/, 'branch -d -D delete', { 'command:git branch': 1, 'card:branches': .8, 'lesson:branch-cleanup': .5 }),
   I(/\b(delete|remove)\b.*\b(remote|origin|github)\b.*\bbranch|\bbranch\b.*\b(on|from) (the )?(remote|origin|github)\b.*\b(delete|remove)/, 'push --delete origin', { 'card:push-upstream': 1 }),
   I(/\brename\b.*\bbranch|\bbranch\b.*\brename|\bbranch -m\b/, 'branch -m rename', { 'command:git branch': 1.1, 'card:branches': .6, 'lesson:branch-cleanup': .4 }),
   I(/\b(create|make|new|start|open)\b.*\bbranch/, 'switch -c branch create', { 'card:branches': .8, 'card:switch-checkout': .5, 'command:git switch': .3 }, { not: /\bdelete|\bremove|\brename/ }),
   I(/\b(switch|change|move|go|jump|hop|get)\b.*\b(to )?(another|other|a different|different|the main|main|a|the|previous|last) branch|\bcheck ?out\b|\bcheckout\b/, 'switch checkout', { 'card:switch-checkout': 1, 'card:head': .3 }, { not: /\bcommits?\b.*\bto another branch|\bpull request/ }),
+  I(/\b(see|list|show|view|display|print|all)\b.*\bbranch(es)?\b|\b(which|what) branches\b|\bbranch(es)?\b.*\b(list|exist|are there|do i have)\b/, 'git branch list', { 'command:git branch': 1.6, 'card:branches': .5 }, { not: /\b(create|make|new|start|delete|remove|rename|switch|change|merge|move|protect\w*|default|wrong|remote|github|origin)\b/ }),
+  I(/\b(all|every)\b.*\bbranch(es)?\b/, '-a all', { 'command:git branch': .4 }, { not: /\b(create|delete|remove|rename|merge|push)\b/ }),
+  I(/\bremote branch(es)?\b|\bbranch(es)?\b.*\b(on|from) (the )?(remote|github|origin)\b/, '-r list remote-tracking', { 'card:remote-tracking': 1.8, 'command:git branch': .4 }, { not: /\b(delete|remove|push|create)\b/ }),
   I(/\bdetached\b/, 'detached head', { 'card:detached-head': 1.2 }),
   I(/\bwhere am i\b|\bwhat('s| is) head\b|\bhead\b(?!~|\^)/, 'head', { 'card:head': .6 }),
   I(/~\d|\^\d?|@\{|\b(parent|grandparent|ancestor|commits? (back|ago)|steps back)\b/, 'relative head~ ^', { 'card:relative-refs': 1 }),
@@ -254,7 +365,8 @@ const INTENTS = [
   I(/\b(delete|remove|clean)\b.*\buntracked\b|\bgit clean\b/, 'clean untracked', { 'card:clean': 1.2 }),
   /* saving and staging */
   I(/\b(save|keep|put|set|park|shelve|stash|store|hide)\b.*\b(for later|aside|away|temporar\w*|without commit\w*|on hold|for a (moment|bit|while))|\bwork in progress\b|\bwip\b|\bswitch branch(es)? without commit|\bhalf[- ]done\b|\bunfinished\b/, 'stash shelf', { 'card:stash': 1.3 }),
-  I(/\bsave (my |the )?(work|changes|files|code|edits)\b/, 'commit snapshot stash', { 'card:commits-snapshots': .6, 'card:stash': .3 }, { not: /\bprogress\b/ }),
+  I(/\bsave (my |the |all my )?(work|changes|files|code|edits)\b/, 'commit snapshot', { 'card:commits-snapshots': 1.8 }, { not: /\bprogress\b|\b(for later|aside|without commit\w*|temporar\w*)\b/ }),
+  I(/\bcommit\b.*\b(only|just|one|single|some|specific|particular|certain|part of)\b.*\b(files?|changes?|lines?|hunks?)\b|\bnot staged for commit\b|\bchanges to be committed\b|\b(choose|pick|select)\b.*\b(what|which files?)\b.*\bcommit/, 'staging area add', { 'card:staging-area': 1.8 }),
   I(/\bstag(e|ing)\b|\bindex\b|\bgit add\b/, 'staging area', { 'card:staging-area': .5 }),
   I(/\bwhat('s| is) a commit\b|\bsnapshot/, 'commit snapshot', { 'card:commits-snapshots': .8 }),
   I(/\bcommit message|\bgood message|\bwrite (a )?(good )?message/, 'commit message', { 'card:commit-messages': .8 }, { not: /\b(typo|wrong|fix|change|edit|reword)\b/ }),
@@ -263,7 +375,7 @@ const INTENTS = [
   I(/\b(squash|combine|fold|meld|collapse|smoosh)\b.*\bcommits?\b|\b(merge|join)\b.*\bcommits? (into one|together)\b|\b(edit|reorder|rewrite|clean ?up|tidy)\b.*\b(history|commits)\b|\binteractive rebase\b|\brebase -i\b/, 'rebase-i interactive squash fixup', { 'card:interactive-rebase': 1.4, 'lesson:squash': .4 }, { not: /\bsquash (and )?merge|\bmerge method/ }),
   I(/\b(drop|delete|remove|skip)\b.*\bcommits?\b.*\b(history|middle|older|old|earlier)\b/, 'rebase-i drop', { 'card:interactive-rebase': 1.2, 'lesson:drop': .4 }),
   I(/\b(old|older|earlier)\b.*\bcommit messages?\b|\breword\b/, 'rebase-i reword', { 'card:interactive-rebase': 1 }),
-  I(/\b(typo|mistake|wrong|fix|change|edit|correct|forgot|forget|forgotten|missing|add)\b.*\b(last|latest|recent|my|the) commit\b|\bcommit message\b.*\b(typo|wrong|fix|change|edit)\b|\b(change|edit|fix|reword)\b.*\bcommit message\b|\bforgot (to add|a file|to stage)\b|\bamend/, 'commit --amend amend', { 'card:commit-amend': 1.4, 'command:git commit --amend': .5 }, { not: /\b(old|older|earlier)\b/ }),
+  I(/\b(typo|mistake|wrong|fix|change|edit|correct|forgot|forget|forgotten|missing|add|messed up|screwed up)\b.*\b(last|latest|recent|my|the) commit\b|\bcommit message\b.*\b(typo|wrong|fix|change|edit)\b|\b(change|edit|fix|reword)\b.*\bcommit message\b|\bforgot (to add|a file|to stage)\b|\bamend/, 'commit --amend amend', { 'card:commit-amend': 1.4, 'command:git commit --amend': .5 }, { not: /\b(old|older|earlier)\b/ }),
   I(/\b(copy|take|grab|apply|bring|port|borrow|pick|steal)\b.*\b(one|single|a|specific|particular|that|this|1|just one)\s+commit|\b(copy|move|apply|bring)\b.*\bcommits?\b.*\b(another|other|a different|different)\b.*\bbranch|\bcherry[- ]?pick/, 'cherry-pick copy commit', { 'card:cherry-pick': 1.4 }),
   I(/\b(see|view|show|list|look at|browse|read|check)\b.*\b(history|commits|log)\b|\bcommit history\b/, 'log history', { 'card:git-log': 1 }),
   I(/\b(see|view|show|what|which)\b.*\b(changed|changes|difference|differences)\b|\bcompare\b/, 'diff changes', { 'card:git-diff': .8 }, { not: /\bwho\b|\bdifference between\b|\bvs\.?\b|\bversus\b/ }),
@@ -271,10 +383,12 @@ const INTENTS = [
   I(/\b(find|track down|hunt|locate|search)\b.*\b(bug|regression|breakage|commit that broke)|\bwhich commit\b.*\b(broke|introduced|caused|bug)|\bwhen did\b.*\b(break|broke|bug)|\bbinary search\b/, 'bisect bug', { 'card:bisect': 1.4 }),
   /* merging */
   I(/\bconflicts?\b|<<<<<<<|\bconflict markers?\b/, 'conflict markers', { 'card:merge-conflicts': 1 }),
+  I(/\b(accept|keep|take|use|choose|pick)\b.*\b(their|theirs|ours|incoming|current|both|one side|other side|my side|their side)\b/, 'conflict one side', { 'card:merge-conflicts': 1.8 }),
   I(/\b(abort|cancel|stop|back out|escape|get out of|quit)\b.*\b(merge|rebase|cherry-pick|cherry pick)\b/, 'merge --abort abort', { 'card:merge-abort': 1.3 }),
   I(/\bsquash (and )?merge|\bmerge (methods?|strateg\w*|button)|\brebase and merge\b|\bmerge commit or squash\b/, 'merge strategies squash', { 'card:merge-strategies': 1.2 }),
+  I(/\bmerg\w*\b.*\b(a |the |my |this )?(prs?|pull requests?)\b|\b(prs?|pull requests?)\b.*\bmerg/, 'gh pr merge strategies', { 'card:merge-strategies': 1.8, 'command:gh pr merge': .6 }),
   I(/\bfast[- ]forward\b|\bff-only\b/, 'fast-forward', { 'card:fast-forward': .8 }),
-  I(/\bmerg(e|es|ing)\b/, '', { 'card:three-way-merge': .5 }, { not: /conflict|abort|squash|fast|pull request|strateg|method|commits? (into one|together)/ }),
+  I(/\bmerg(e|es|ing)\b/, '', { 'card:three-way-merge': .5 }, { not: /conflict|abort|squash|fast|pull request|\bprs?\b|strateg|method|commits? (into one|together)/ }),
   I(/\bgolden rule\b|\brebase\b.*\b(shared|public|pushed)\b/, 'golden rule', { 'card:golden-rule': 1 }),
   /* remotes and GitHub */
   I(/\b(get|download|bring|grab|update|sync|refresh|receive|catch up|pull)\b.*\b(changes|commits|work|latest|updates?|new stuff|down)\b.*\b(github|remote|origin|server|teammates?|team|colleagues?|others|upstream)\b|\b(update|sync|refresh)\b.*\b(my )?(local|copy|repo|branch)\b|\bup to date\b|\bpull down\b/, 'fetch pull download', { 'card:pull': 1, 'card:fetch': .8 }, { not: /\bfork\b/ }),
@@ -295,7 +409,7 @@ const INTENTS = [
   I(/\bissues?\b|\bbug reports?\b|\bfixes #/, 'issue', { 'card:issues': .8 }),
   I(/\b(login|log in|sign in|password|token|ssh keys?|authenticat\w*|credentials?)\b/, 'authentication auth', { 'card:authentication': 1.1 }),
   I(/\bgithub pages\b|\bhost\b.*\b(site|website)\b|\bpublish\b.*\b(site|website)\b/, 'github pages', { 'card:github-pages': 1.3 }),
-  I(/\b(tag|tags|version|versions|v\d)\b/, 'tag version', { 'card:tags': .6, 'card:releases': .3 }),
+  I(/\b(tag|tags|version|versions|v\d)\b/, 'tag version', { 'card:tags': .6, 'card:releases': .3 }, { not: /\b(old|older|previous|earlier) version\b|\bversion of (a|the|my|this|that) (file|project)\b/ }),
   I(/\breleases?\b/, 'release', { 'card:releases': .8 }),
   I(/\b(alias|aliases|shortcut for|abbreviat\w*)\b/, 'alias', { 'card:aliases': 1.2 }),
   /* the game: my notes */
@@ -306,7 +420,7 @@ const INTENTS = [
   I(/\bhints?\b|\bstuck\b|\bsolution\b|\bgive up\b/, 'hint solution', { 'faq:hints': 1.6 }),
   I(/\b(theory|lessons?|warm-?ups?|chapters?)\b/, 'theory lesson warm-up', { 'faq:theory': 1.6 }),
   I(/\bnight\b|\bfrom memory\b/, 'night run', { 'faq:night': 2 }),
-  I(/\b(locked|padlock|unlock\w*)\b|\b(stations?|levels?) (open|unlock)\b|\bcan'?t board\b|\bnext station\b/, 'locked order', { 'faq:order': 1.8 }),
+  I(/\b(locked|padlock|unlock\w*)\b|\b(stations?|levels?) (open|unlock)\b|\bcan'?t board\b|\bnext station\b|\bskip\b.*\b(stations?|levels?|lines?|ahead)\b|\bjump ahead\b|\bout of order\b/, 'locked order', { 'faq:order': 2.2 }),
   I(/\bfreight\b|\byard\b|\bpuzzles?\b|\bshunting\b/, 'freight yard', { 'faq:yard': 2 }),
   I(/\brapid[- ]fire\b|\bquiz\b|\bmultiplier\b/, 'rapid fire quiz', { 'faq:quiz': 2 }),
   I(/\bsandbox\b|\bfree play\b|\bplayground\b/, 'sandbox', { 'faq:sandbox': 2 }),
@@ -370,8 +484,27 @@ function build() {
   }
   for (const d of cards) if (d.quiz) d.raw.extra = d.quiz.join(' ');
   index(C);
+  /* every word the corpus uses (a word it knows is never a typo), and the words a typo may turn into: Git's and the
+     game's own (titles, commands, flags, my notes' keys, a list of the usual ones), so "master" never becomes "matter" */
+  const count = (m, text) => { for (const w of String(text || '').toLowerCase().match(/[a-z]{2,}/g) || []) m.set(w, (m.get(w) || 0) + 1); };
+  C.words = new Map(); for (const d of docs) for (const f of FIELDS) count(C.words, d.raw[f]);
+  const tw = new Map();
+  for (const d of docs) if (d.type !== 'lesson' && d.type !== 'chapter') { count(tw, d.raw.title); count(tw, d.raw.cmd); }
+  count(tw, GIT_WORDS);
+  /* the corpus's everyday words (typed wrong, they are not Git words: I leave them alone, but don't count them against
+     the question) */
+  C.common = new Map(); for (const [w, n] of C.words) if (n >= 3 && w.length >= 5) (C.common.get(w.length) || C.common.set(w.length, []).get(w.length)).push(w);
+  C.targets = new Map(); for (const w of tw.keys()) if (w.length >= 4) (C.targets.get(w.length) || C.targets.set(w.length, []).get(w.length)).push([w, C.words.get(w) || 1]);
   return C;
 }
+const GIT_WORDS = 'difference different differences between conflict conflicts commit commits committed committing branch branches merge merged merging ' +
+  'rebase rebasing stash stashed remote remotes repository repositories upstream staging staged unstage changes changed version versions previous ' +
+  'delete deleted remove removed rename renamed revert reverted reset restore history message messages rejected pushed pull pulled fetch fetched ' +
+  'clone cloned fork forked request requests review checkout switch detached cherry squash amend ignore ignored untracked tracked tracking release ' +
+  'origin master main resolve resolved abort continue progress station stations stars hint hints solution theory explain terminal github undo ' +
+  'recover reflog blame bisect status config command commands working folder directory modified added files file password authentication ' +
+  'permission denied publickey unrelated histories divergent diverged overwritten pathspec alias aliases workflow actions issues issue pages ' +
+  'website sandbox freight rapid quiz finale town night lesson lessons mayor hedley accidentally mistake wrong disappeared push pushing';
 function index(C) {
   const { docs } = C, df = new Map(), post = new Map(), tot = {};
   for (const f of FIELDS) tot[f] = 0;
@@ -390,7 +523,6 @@ function index(C) {
   C.N = N; C.df = df; C.post = post; C.idf = idf; C.avg = {};
   for (const f of FIELDS) C.avg[f] = tot[f] / N || 1;
   C.maxIdf = Math.log(1 + (N - .5) / 1.5);
-  C.vocab = [...df.keys()].filter(t => /^[a-z]{4,}$/.test(t));
   C.titles = new Map();
   for (const d of docs) if ((d.type === 'card' || d.type === 'faq') && !C.titles.has(titleKey(d.title))) C.titles.set(titleKey(d.title), d);
 }
@@ -412,20 +544,36 @@ function score(C, qt, only) {
   }
   return s;
 }
-/* a word I have never seen may be a typo: the nearest known word, one edit away (two for long words; a short word
-   keeps its first letter) */
+/* a word I have never seen may be a typo: the nearest of Git's own words, one edit away (two for long words); a short
+   word keeps its first letter */
 function near(C, raw) {
-  const w = stem(raw), max = raw.length >= 8 ? 2 : 1;
-  let best = null, bd = max + 1;
-  for (const v of C.vocab) {
-    if (Math.abs(v.length - w.length) > max + 1 || (raw.length <= 5 && v[0] !== raw[0])) continue;
-    /* the whole word first ("stahs" is stash); its stem only if that is closer, and a little dearer */
-    const a = osa(raw, v, max), b = osa(w, v, max); if (Math.min(a, b) > max) continue;
-    const d = Math.min(a, b + .5);
-    if (d < bd || (d === bd && best && C.df.get(v) > C.df.get(best))) { bd = d; best = v; }
+  const max = raw.length >= 8 ? 2 : 1;
+  let best = null, bd = max + 1, bc = 0;
+  for (let len = raw.length - max; len <= raw.length + max; len++) for (const [v, n] of C.targets.get(len) || []) {
+    if (raw.length <= 5 && v[0] !== raw[0]) continue;
+    const d = osa(raw, v, max);
+    if (d < bd || (d === bd && n > bc)) { bd = d; best = v; bc = n; }
   }
-  return best;
+  return bd <= max ? best : null;
 }
+/* the question with its typos mended, before anything reads it: the ways of asking, X vs Y, the search. A Git word typed
+   wrong becomes that word (and counts half, in case it was something else); an everyday word typed wrong ("excatly")
+   stays as it is and simply doesn't count */
+function spell(C, q) {
+  const typos = new Set(), noise = new Set();
+  const out = q.replace(/[a-z]{4,}/g, (w, i) => {
+    const before = q[i - 1] || ' ', after = q[i + w.length] || ' ';
+    if (/[-./_~@{]/.test(before) || /[-./_@]/.test(after) || STOP.has(w) || C.words.has(w) || C.df.has(stem(w)) || KNOWN.has(w)) return w;
+    const v = near(C, w);
+    if (v) { typos.add(stem(v)); return v; }
+    if (w.length >= 6 && everyday(C, w)) noise.add(stem(w));
+    return w;
+  });
+  return { q: out, typos, noise };
+}
+const everyday = (C, w) => { for (let len = w.length - 1; len <= w.length + 1; len++) for (const v of C.common.get(len) || []) if (v[0] === w[0] && osa(w, v, 1) <= 1) return true; return false; };
+/* words people use that the corpus does not, and that are not typos */
+const KNOWN = new Set('master github gitlab bitbucket repo repos vscode'.split(' '));
 function osa(a, b, max) {
   const m = a.length, n = b.length; let p2 = null, p = Array.from({ length: n + 1 }, (x, j) => j);
   for (let i = 1; i <= m; i++) {
@@ -442,17 +590,17 @@ function osa(a, b, max) {
 }
 
 /* ================= ranking ================= */
-function query(C, q, level) {
-  const core = tokens(q), qt = weigh(core), boosts = new Map(), fixed = new Map();
+const hits = q => INTENTS.filter(it => it.re.test(q) && !(it.not && it.not.test(q)));
+function query(C, q, level, sp) {
+  const core = tokens(q), qt = weigh(core), boosts = new Map(), also = [];
   let intents = 0;
-  for (const it of INTENTS) {
-    if (!it.re.test(q) || (it.not && it.not.test(q))) continue;
+  for (const it of hits(q)) {
     intents++;
     weigh(tokens(it.add), .6, qt);
     for (const [k, b] of Object.entries(it.boost)) boosts.set(k, (boosts.get(k) || 0) + b);
+    for (const k of it.also || []) if (!also.includes(k)) also.push(k);
   }
   for (const m of q.matchAll(BARE)) if (!new RegExp('\\bgit ' + m[1] + '\\b').test(q)) weigh(['git:' + m[1]], .5, qt);
-  for (const m of q.matchAll(/[a-z]{4,}/g)) { const t = stem(m[0]); if (STOP.has(m[0]) || C.df.has(t) || fixed.has(t) || !core.includes(t)) continue; const v = near(C, m[0]); if (v) { weigh([v], .8, qt); fixed.set(t, v); } }
   /* a question that is one Git word asks for that word's main card */
   const words = core.filter(t => !/^git:|^gh:|^-/.test(t));
   if (words.length === 1 && MAIN[words[0]]) { const k = 'card:' + MAIN[words[0]]; boosts.set(k, (boosts.get(k) || 0) + 1); intents++; }
@@ -460,10 +608,10 @@ function query(C, q, level) {
     for (const id of level.learn || []) boosts.set('card:' + id, (boosts.get('card:' + id) || 0) + .25);
     boosts.set('lesson:' + level.id, (boosts.get('lesson:' + level.id) || 0) + .25);
   }
-  return { core: [...new Set(core)], qt, boosts, intents, fixed };
+  return { core: [...new Set(core)], qt, boosts, intents, typos: sp ? sp.typos : new Set(), noise: sp ? sp.noise : new Set(), also };
 }
-function rank(C, q, level) {
-  const Q = query(C, q, level), s = score(C, Q.qt);
+function rank(C, q, level, sp) {
+  const Q = query(C, q, level, sp), s = score(C, Q.qt);
   let top = 0; for (const v of s) if (v > top) top = v;
   const list = C.docs.map(d => {
     let v = s[d.i] * TYPE_PRIOR[d.type];
@@ -475,13 +623,13 @@ function rank(C, q, level) {
 }
 /* how much of the question the best document covers: rare words count more, and a word nobody knows counts most */
 function confidence(C, Q, d) {
-  const words = Q.core.filter(t => !/^git:|^gh:/.test(t));
+  const words = Q.core.filter(t => !/^git:|^gh:/.test(t) && !Q.noise.has(t));
   if (!words.length) return Q.intents ? .8 : (Q.core.length ? .6 : 0);
   let all = 0, got = 0, lost = 0;
   for (const t of words) {
     const known = C.idf.get(t);
-    /* a word I read as a typo counts half: it may have been something else */
-    if (known == null && Q.fixed.has(t)) { const v = Q.fixed.get(t), i = C.idf.get(v); all += i; lost += i / 2; if (has(d, v)) got += i / 2; continue; }
+    /* a word I mended from a typo counts half: it may have been something else */
+    if (known != null && Q.typos.has(t)) { all += known; lost += known / 2; if (has(d, t)) got += known / 2; continue; }
     const i = known == null ? C.maxIdf : known; all += i;
     if (known == null) lost += i; else if (has(d, t)) got += i;
   }
@@ -507,7 +655,9 @@ function segs(d) {
   return (d.segs = out);
 }
 const sentScore = (C, s, qt) => { let v = 0; for (const [t, w] of qt) if (s.toks.has(t)) v += w * (C.idf.get(t) || 0); return v / (1 + s.text.length / 420) / (1 + .06 * s.pos) * (s.kind === 'extra' ? .7 : 1) * (s.li ? .8 : 1) * (/\?$/.test(s.text) ? .5 : 1); };
-const overlap = (a, b) => { let n = 0; for (const t of a.toks) if (b.toks.has(t)) n++; return n / Math.max(1, Math.min(a.toks.size, b.toks.size)); };
+/* how much two sentences say the same: shared words, not counting the command they both name */
+const wordsOf = s => s.w || (s.w = new Set([...s.toks].filter(t => !/^(git|gh):/.test(t))));
+const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; for (const t of A) if (B.has(t)) n++; return n / Math.max(1, Math.min(A.size, B.size)); };
 /* a sentence that ends in ":" brings its list */
 function withList(list, s) {
   if (!/:$/.test(s.text)) return s.text;
@@ -517,15 +667,14 @@ function withList(list, s) {
 /* the summary (or the first sentence) and the one or two sentences that answer the question best */
 function pick(C, d, qt, n = 3) {
   const list = segs(d), scored = list.map(s => ({ s, v: sentScore(C, s, qt) }));
-  const best = d.type === 'lesson' ? scored.filter(x => x.s.kind === 'body').sort((a, b) => b.v - a.v || a.s.pos - b.s.pos)[0] : null;
-  const lead = list.find(s => s.kind === 'sum') || (best && best.v > 0 ? best.s : list[0]);
+  const lead = list.find(s => s.kind === 'sum') || list[0];
   const chosen = new Set([lead.pos]);
   /* a sentence comes with what it needs: a short one, or one that starts "This…", with the sentence before it; a
      question with its answer */
   const take = s => {
     chosen.add(s.pos);
     const prev = list[s.pos - 1], next = list[s.pos + 1];
-    if ((s.text.length < 64 || /^(this|that|it|these|then|so|there)\b/i.test(s.text)) && !s.li && prev && prev.blk === s.blk && !prev.li) chosen.add(prev.pos);
+    if ((s.text.length < 64 || /^(this|that|it|these|those|then|so|there|both|\S+ (then|also|too)\b)/i.test(s.text)) && !s.li && prev && prev.blk === s.blk && !prev.li) chosen.add(prev.pos);
     if (/\?$/.test(s.text) && next && next.blk === s.blk) chosen.add(next.pos);
   };
   const rest = scored.filter(x => x.s !== lead && x.v > 0 && !(x.s.kind === 'extra' && d.type !== 'card') && overlap(x.s, lead) < .7)
@@ -598,12 +747,16 @@ const cardFor = (C, r, d) => {
   return null;
 };
 function answer(C, q, r) {
-  const d = r.list[0].d, qt = r.Q.qt, card = cardFor(C, r, d);
+  const d = r.list[0].d, qt = r.Q.qt, card = cardFor(C, r, d), note = d.type === 'faq' ? d.src : null;
   const paragraphs = pick(C, d, qt);
   if (d.type === 'command' && card) for (const p of pick(C, card, qt, 2)) if (paragraphs.length < 3 && !paragraphs.includes(p)) paragraphs.push(p);
   const sources = [d]; if (card && card !== d && (d.type === 'command' || d.type === 'lesson')) sources.push(card);
+  /* a note about Git draws on Field guide cards: they are its sources too */
+  if (note && note.cards) for (const id of note.cards) { const c = C.byKey.get('card:' + id); if (c && !sources.includes(c)) sources.push(c); }
+  /* the way it was asked can bring a second card's first sentence ("go back one commit": and to undo it, reset or revert) */
+  for (const k of r.Q.also || []) { const c = C.byKey.get(k); if (!c || sources.includes(c)) continue; const p = pick(C, c, qt, 1)[0]; if (p && !paragraphs.includes(p)) { paragraphs.push(p); sources.push(c); } }
   const a = {
-    q, kind: d.type === 'faq' ? 'game' : 'answer', title: d.title, paragraphs,
+    q, kind: note && !note.git ? 'game' : 'answer', title: d.title, paragraphs,
     commands: commandsOf(C, d, qt), pitfall: pitfallOf(card || d), sources: sources.map(src),
     related: relatedOf(r, sources), score: round(r.list[0].s)
   };
@@ -625,12 +778,78 @@ function stationAnswer(C, q, level) {
     commands: ls ? commandsOf(C, ls, new Map()) : [], pitfall: cards[0] ? pitfallOf(cards[0]) : null,
     sources: sources.map(src), related: [C.byKey.get('faq:hints')].filter(Boolean).map(src), score: 1 };
 }
+/* a Git message in the question: what it means and the usual way on */
+const messageOf = text => { const t = norm(text); return MESSAGES.find(m => m.re.test(t)) || null; };
+/* on a station, no command chip may be one of its solution's steps that its lesson does not already show */
+const taughtBy = (C, level) => { const ls = level && C.byKey.get('lesson:' + level.id); return new Set(ls ? ls.src.lesson.commands.map(c => plain(c[0])) : []); };
+const guard = (C, level, cmds) => { if (!level) return cmds; const taught = taughtBy(C, level), sol = new Set((level.solution || []).filter(x => typeof x === 'string')); return cmds.filter(c => taught.has(c[0]) || SAFE.has(c[0]) || !sol.has(c[0])); };
+function messageAnswer(C, q, m, level) {
+  const cards = m.cards.map(id => C.byKey.get('card:' + id)).filter(Boolean), r = rank(C, q, level);
+  return { q, kind: 'answer', title: `Git says: ${m.text}`, paragraphs: m.say.slice(), commands: guard(C, level, m.commands.map(c => c.slice())),
+    pitfall: null, sources: cards.map(src), related: relatedOf(r, cards), score: 1 };
+}
+/* "I messed up", "what now" on a station: where you are, read from the repository (state, from ML.ask.stateOf), and the
+   usual way on. Never the station's solution: the commands offered only look, back out or come from its lesson. */
+const SITU = /\b(messed( it| this| that)? up|mess|screwed up|broke|broken|what now|now what|what happened|what went wrong|went wrong|where am i|what('s| is) (wrong|going on|happening)|why did (it|that|this) fail|(it|that|this) failed|didn'?t work|doesn'?t work|not working|it says|error|oops|i'?m lost|am i doing (it )?(right|wrong)|did i break)\b/;
+const SITU_ALL = new RegExp(SITU.source, 'g');
+const SAFE = new Set(['git status', 'git log --oneline --graph --all', 'git diff', 'git stash list', 'git reflog', 'git merge --abort', 'git rebase --abort', 'git cherry-pick --abort', 'git revert --abort', 'git switch -', 'undo', 'restart', 'hint']);
+const list = a => a.length <= 1 ? (a[0] || '') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function situation(C, q, level, st) {
+  const ls = C.byKey.get('lesson:' + level.id), cards = [], cmds = [], paras = [];
+  const card = id => { const c = C.byKey.get('card:' + id); if (c && !cards.includes(c)) cards.push(c); };
+  const cmd = (c, what) => { if (!cmds.find(x => x[0] === c)) cmds.push([c, what]); };
+  if (!st) paras.push('I can’t see your repository from here, so here is how to get back on track.');
+  else if (!st.repo) paras.push('This folder is not a Git repository yet, so Git commands here say fatal: not a git repository. cd into the project, or git init makes this folder one.');
+  else {
+    const where = st.detached ? `HEAD is detached at ${st.head}: you are on a commit, not on a branch, so commits made here belong to no branch.` : `You are on the branch ${st.branch}.`;
+    paras.push(where);
+    const m = st.failed && st.failed.text ? messageOf(st.failed.text) : null;
+    if (st.failed && st.failed.text) {
+      if (m) { paras.push(`Your last command, ${st.failed.line}, was refused. ${m.say[0]} ${m.say[1] || ''}`.trim()); m.cards.forEach(card); }
+      else paras.push(`Your last command, ${st.failed.line}, was refused: the red lines above the prompt say why.`);
+    }
+    const conf = st.conflicts || [], files = list(conf), it = conf.length > 1 ? 'them' : 'it';
+    const op = { merge: ['merge', 'git commit', 'git merge --abort'], squash: ['squash merge', 'git commit', 'git reset --merge'], rebase: ['rebase', 'git rebase --continue', 'git rebase --abort'],
+      cherry: ['cherry-pick', 'git cherry-pick --continue', 'git cherry-pick --abort'], revert: ['revert', 'git revert --continue', 'git revert --abort'] }[st.op];
+    if (op) {
+      paras.push(conf.length
+        ? `A ${op[0]} is in progress and stopped at a conflict in ${files}. Edit ${it} to keep the lines you want and remove the conflict markers, git add ${it}, then ${op[1]} to go on; ${op[2]} puts everything back as before.`
+        : `A ${op[0]} is in progress with nothing left to resolve: ${op[1]} finishes it, and ${op[2]} puts everything back as before.`);
+      card(conf.length ? 'merge-conflicts' : st.op === 'rebase' ? 'rebase' : 'merge-abort'); card('merge-abort'); cmd(op[2], 'back out, as if it never started');
+    }
+    if (st.bisect) { paras.push('A bisect is running: Git has checked out commits for you to test. git bisect reset ends it and takes you back.'); card('bisect'); }
+    if (st.detached && !op && !st.bisect) { paras.push('git switch - takes you back to the branch you came from; git switch -c <name> keeps anything you made here on a new branch.'); card('detached-head'); cmd('git switch -', 'back to the branch you were on'); }
+    /* right after a refused push, "ahead" is old news: GitHub has moved on since your last fetch */
+    if (st.upstream && (st.ahead || st.behind) && !(m && m.id === 'rejected')) {
+      paras.push(st.ahead && st.behind ? `Your branch and ${st.upstream} have diverged: ${plural(st.ahead, 'commit', 'commits')} of yours and ${plural(st.behind, 'commit', 'commits')} of theirs. Combine them with git pull (or git pull --rebase), then push.`
+        : st.ahead ? `Your branch is ${plural(st.ahead, 'commit', 'commits')} ahead of ${st.upstream}: git push publishes ${st.ahead === 1 ? 'it' : 'them'}.`
+          : `Your branch is ${plural(st.behind, 'commit', 'commits')} behind ${st.upstream}: git pull brings ${st.behind === 1 ? 'it' : 'them'} down.`);
+      card('remote-tracking');
+    }
+    const parts = [];
+    if (st.untracked) parts.push(`${plural(st.untracked, 'untracked file', 'untracked files')} (Git does not follow ${st.untracked === 1 ? 'it' : 'them'} yet)`);
+    if (st.unstaged) parts.push(`${plural(st.unstaged, 'changed file', 'changed files')} not staged`);
+    if (st.staged) parts.push(`${plural(st.staged, 'file', 'files')} staged for the next commit`);
+    if (parts.length) { paras.push(`In your files: ${list(parts)}. git status lists them.`); card('git-status'); }
+    else if (!conf.length && !op) paras.push('Your working folder is clean: everything is committed.');
+    if (st.stash) { paras.push(`${plural(st.stash, 'entry is', 'entries are')} on the stash shelf: git stash list shows ${st.stash === 1 ? 'it' : 'them'}.`); cmd('git stash list', 'what is on the stash shelf'); }
+  }
+  paras.push('If a step went wrong, Undo rewinds it exactly (or type undo), and Restart puts the station back to its start. Stuck? Hints are free.');
+  cmd('git status', 'where you are, and what changed'); cmd('undo', 'rewind your last step');
+  /* only commands that look, back out or rewind, or that the lesson already shows */
+  const taught = taughtBy(C, level);
+  const commands = cmds.filter(c => SAFE.has(c[0]) || taught.has(c[0])).slice(0, 3);
+  const sources = [ls, ...cards].filter(Boolean);
+  return { q, kind: 'answer', title: 'Where you are now', paragraphs: paras, commands, pitfall: null,
+    sources: sources.map(src), related: ['faq:undo', 'faq:hints'].map(k => C.byKey.get(k)).filter(Boolean).map(src), score: 1 };
+}
 const DEFAULTS = ['card:staging-area', 'card:branches', 'card:reset-vs-revert'];
 function unknown(C, q, r) {
   const related = r && r.list.length ? relatedOf(r, [], 3) : [];
   for (const k of DEFAULTS) if (related.length < 3 && !related.find(x => x.type + ':' + x.id === k) && C.byKey.get(k)) related.push(src(C.byKey.get(k)));
   return { q, kind: 'unknown', title: 'I don’t know that one yet',
-    paragraphs: ['I don’t know that one yet. I can answer questions about Git, GitHub and how Mainline works, from the Field guide, the lessons and my own notes.', 'These are the closest topics I have. Or ask it another way, with the Git command or the word the game uses.'],
+    paragraphs: ['I can answer questions about Git, GitHub and how Mainline works, from the Field guide, the lessons and my own notes.', 'These are the closest topics I have. Or ask it another way, with the Git command or the word the game uses.'],
     commands: [], pitfall: null, sources: [], related, score: r && r.list.length ? round(r.list[0].s) : 0 };
 }
 
@@ -640,8 +859,8 @@ const tidy = s => s.replace(/[?!.]+$/, '').replace(/^(?:(?:the|a|an|git|using|us
 function sides(q) {
   const s = q.replace(/[?!]+$/, '').trim();
   const pats = [
-    /\bdifferen(?:ce|ces|t)\b.*?\bbetween\s+(.+?)\s+(?:and|&|vs\.?|versus)\s+(.+)$/,
-    /^(?:what(?:'s| is| are) )?(?:the )?differen(?:ce|ces)\s+(?:of\s+)?(.+?)\s+(?:and|vs\.?|versus|or)\s+(.+)$/,
+    /\bdi+f+e?re?n(?:ce|ces|t|se)\b.*?\bbetween\s+(.+?)\s+(?:and|&|vs\.?|versus)\s+(.+)$/,
+    /^(?:what(?:'s| is| are) |whats )?(?:the )?di+f+e?re?n(?:ce|ces|se)\s+(?:of\s+)?(.+?)\s+(?:and|vs\.?|versus|or)\s+(.+)$/,
     /\bhow (?:is|are|does|do)\s+(.+?)\s+differ(?:ent)?\s+(?:from|than|to)\s+(.+)$/,
     /^(.+?)\s+(?:vs\.?|versus|compared (?:to|with)|against)\s+(.+)$/,
     /^(.+?)\s+(?:and|&)\s+(.+?)\s+(?:difference|differences|compared)$/,
@@ -653,6 +872,7 @@ function sides(q) {
   return null;
 }
 const mainTok = (C, s) => { const t = tokens(s).filter(t => C.idf.has(t) && !/^git:|^gh:/.test(t)).sort((a, b) => C.idf.get(b) - C.idf.get(a)); return t[0] || null; };
+const WARN = { rebase: 'golden-rule', 'interactive-rebase': 'golden-rule', 'force-push': 'golden-rule' };
 function compare(C, q, pair, level) {
   const [x, y] = pair; if (!x || !y || x === y) return null;
   const side = s => {
@@ -677,9 +897,11 @@ function compare(C, q, pair, level) {
     .map(e => ({ e, v: sentScore(C, e.s, all) * (CONTRAST.test(e.s.text) ? 1.5 : 1) })).sort((a, b) => b.v - a.v || a.e.d.i - b.e.d.i || a.e.s.pos - b.e.s.pos);
   for (const b of both) { const t = cap(stop(withList(segs(b.e.d), b.e.s))); if (!paragraphs.includes(t) && paragraphs.length < 4) { paragraphs.push(t); break; } }
   const commands = []; for (const [d, r] of [[A.d, A.r], [Bs.d, Bs.r]]) { const c = commandsOf(C, d, r.Q.qt, 2).find(c => !commands.find(k => k[0] === c[0])); if (c) commands.push(c); }
-  const pits = [bridge, A.d, Bs.d].filter(Boolean).map(d => ({ d, p: pitfallOf(d) })).filter(e => e.p);
-  const pit = pits.find(e => e.d === bridge) || pits.find(e => (e.d === A.d && Bs.tok && tokens(e.p).includes(Bs.tok)) || (e.d === Bs.d && A.tok && tokens(e.p).includes(A.tok))) || pits[0];
-  const sources = [bridge, A.d, Bs.d].filter((d, k, a) => d && a.indexOf(d) === k);
+  /* a card that warns about one of the two in particular (merge vs rebase: the golden rule of rebasing) */
+  const warn = WARN[A.d.id] || WARN[Bs.d.id], wc = warn ? C.byKey.get('card:' + warn) : null;
+  const pits = [wc ? { d: wc, p: plain(wc.src.summary) } : null, ...[bridge, A.d, Bs.d].filter(Boolean).map(d => ({ d, p: pitfallOf(d) }))].filter(e => e && e.p);
+  const pit = (wc && pits[0]) || pits.find(e => e.d === bridge) || pits.find(e => (e.d === A.d && Bs.tok && tokens(e.p).includes(Bs.tok)) || (e.d === Bs.d && A.tok && tokens(e.p).includes(A.tok))) || pits[0];
+  const sources = [bridge, A.d, Bs.d, pit && pit.d === wc ? wc : null].filter((d, k, a) => d && a.indexOf(d) === k);
   const r = rank(C, q, level);
   return { q, kind: 'compare', title: `${cap(x)} vs ${y}`, paragraphs, commands, pitfall: pit ? pit.p : null,
     sources: sources.map(src), related: relatedOf(r, sources), score: round(Math.min(A.r.list[0].s, Bs.r.list[0].s)) };
@@ -688,29 +910,44 @@ function compare(C, q, pair, level) {
 /* ================= ML.ask ================= */
 function ask(question, ctx) {
   const C = build();
-  const q = norm(String(question == null ? '' : question).slice(0, 300));
+  const raw = norm(String(question == null ? '' : question).slice(0, 300)), sp = spell(C, raw), q = sp.q;
   const level = ctx && ctx.levelId ? (ML.LEVELS || []).find(l => l.id === ctx.levelId) || null : null;
   const out = a => { a.q = String(question == null ? '' : question).trim(); return a; };
   /* a topic picked from a list ({ topic: 'card:stash' }, a related link): that document, asked by its title */
   const pin = ctx && ctx.topic ? C.docs.find(d => d.key === ctx.topic) : null;
   if (pin) { const r = rank(C, norm(pin.title), level); r.list = [{ d: pin, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== pin)]; const a = answer(C, norm(pin.title), r); a.q = pin.title; return a; }
   if (!q) return out(unknown(C, q, null));
-  /* "how do I do this?": on a station, its idea; anywhere else, a question I can't place */
-  const words = tokens(q).filter(t => !VAGUE.has(t) && !/^git:|^gh:/.test(t));
+  /* one of Git's own messages: what it means */
+  const msg = messageOf(raw);
+  if (msg) return out(messageAnswer(C, q, msg, level));
+  /* on a station, "I messed up", "what now": where you are, read from the repository */
+  if (level && SITU.test(q) && !tokens(q.replace(SITU_ALL, ' ')).some(t => !VAGUE_HERE.has(t) && !/^(git|gh):/.test(t))) return out(situation(C, q, level, ctx && ctx.state));
+  /* "how do I do this?", "what do I type?": on a station, its idea; anywhere else, a question I can't place */
+  const words = tokens(q).filter(t => !(level ? VAGUE_HERE : VAGUE).has(t) && !/^git:|^gh:/.test(t));
   if (!words.length && (level || /\b(this|that|it|station|level|exercise)\b/.test(q))) return out(level ? stationAnswer(C, q, level) : unknown(C, q, rank(C, q, null)));
   /* a card asked by its own name */
   const named = C.titles.get(titleKey(q.replace(LEAD, '')));
-  const pair = sides(q);
-  if (named && !pair) { const r = rank(C, q, level); r.list = [{ d: named, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== named)]; return out(answer(C, q, r)); }
+  const pair = hits(q).some(it => it.direct) ? null : sides(q);
+  if (named && !pair) { const r = rank(C, q, level, sp); r.list = [{ d: named, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== named)]; return out(answer(C, q, r)); }
   if (pair) { const a = compare(C, q, pair, level); if (a) return out(a); }
-  const r = rank(C, q, level);
+  const r = rank(C, q, level, sp);
   if (named) { r.list = [{ d: named, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== named)]; return out(answer(C, q, r)); }
   if (!r.list.length || r.conf < .45) return out(unknown(C, q, r));
   return out(answer(C, q, r));
 }
+/* the station's situation for "what now?", read from a world (the game passes its own; DOM-free) */
+function stateOf(w) {
+  const r = w && w.shell && w.shell.repo;
+  if (!r || !r.initialized) return { repo: false };
+  const s = r.statusData(), b = r.HEAD.b || null, up = b ? r.upstream[b] || null : null, rr = up ? r.rrefs[up] : null;
+  let ahead = 0, behind = 0; if (b && rr && r.branches[b]) [ahead, behind] = r.aheadBehind(r.branches[b], rr);
+  return { repo: true, branch: b, detached: !b, head: String(r.head() || '').slice(0, 7), op: r.op ? r.op.type : null, conflicts: Object.keys(r.conflicts || {}),
+    staged: s.staged.length, unstaged: s.unstaged.length, untracked: s.untracked.length, upstream: up, ahead, behind, stash: r.stash.length, bisect: !!r.bisect };
+}
 ML.ask = ask;
+ML.ask.stateOf = stateOf;
 /* for tuning: how a question was read and the four best documents */
-ML.ask._debug = q => { const C = build(), r = rank(C, norm(q), null); return { conf: r.conf, core: r.Q.core, fixed: [...r.Q.fixed], intents: r.Q.intents, top: r.list.slice(0, 4).map(x => x.d.key + ' ' + x.s.toFixed(2)) }; };
+ML.ask._debug = q => { const C = build(), sp = spell(C, norm(q)), r = rank(C, sp.q, null, sp); return { q: sp.q, conf: r.conf, core: r.Q.core, typos: [...sp.typos], noise: [...sp.noise], intents: r.Q.intents, top: r.list.slice(0, 4).map(x => x.d.key + ' ' + x.s.toFixed(2)) }; };
 /* for the tests: what the corpus holds */
 ML.ask.corpus = () => build().docs.map(d => ({ type: d.type, id: d.id, title: d.title }));
 })(typeof window !== 'undefined' ? window : globalThis);

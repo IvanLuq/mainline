@@ -97,6 +97,70 @@ const CASES = [
   ['what are the columns in the files panel', 'faq:files'],
   ['who are you?', 'faq:hedley'],
   ['is this real git', 'faq:simulation'],
+  /* typos are mended before anything reads the question */
+  ['whats the diffrence between fetch and pull', 'compare'],
+  ['what is the diference between merge and rebase', 'compare'],
+  ['how do i fix a merge conflcit', 'card:merge-conflicts'],
+  ['git comit', 'card:commits-snapshots|command:git commit'],
+  ['how do i undo my last comit', 'card:reset|card:reset-vs-revert|card:commit-amend'],
+  ['what is a brnach', 'card:branches'],
+  /* the words people use */
+  ['master', 'faq:main-master'],
+  ['what is master', 'faq:main-master'],
+  ['why is my branch called master', 'faq:main-master'],
+  ['what is git', 'faq:git-github'],
+  ['what is github', 'faq:git-github'],
+  ['git vs github', 'faq:git-github'],
+  ['difference between git and github', 'faq:git-github'],
+  ['how to go back to an old version of a file', 'card:git-restore'],
+  ['go back to an old commit', 'card:detached-head|card:relative-refs'],
+  ['go back one commit', 'card:relative-refs|card:detached-head'],
+  ['i commited to the wrong branch', 'faq:wrong-branch'],
+  ['I made a commit on main by mistake, it should be on another branch', 'faq:wrong-branch'],
+  ['undo a rebase', 'card:reflog'],
+  ['undo git reset --hard', 'card:reflog'],
+  ['where are my changes', 'faq:lost-changes'],
+  ['my changes disappeared', 'faq:lost-changes'],
+  ['how do i see branches', 'command:git branch'],
+  ['list all branches', 'command:git branch'],
+  ['see remote branches', 'card:remote-tracking'],
+  ['git push doesnt work', 'faq:push-fails'],
+  ['why cant i push', 'faq:push-fails'],
+  ['accept their changes', 'card:merge-conflicts'],
+  ['how to merge a pr', 'card:merge-strategies|command:gh pr merge'],
+  ['commit only one file', 'card:staging-area'],
+  ['changes not staged for commit', 'card:staging-area'],
+  ['can i skip a station', 'faq:order'],
+  ['how to save my work', 'card:commits-snapshots|command:git commit'],
+  ['I messed up my last commit message', 'card:commit-amend'],
+  /* Git's own messages: what they mean */
+  ['nothing to commit, working tree clean', 'card:git-status'],
+  ['fatal: not a git repository (or any of the parent directories): .git', 'card:repository'],
+  ['error: Your local changes to the following files would be overwritten by merge', 'card:stash'],
+  ['error: Your local changes to the following files would be overwritten by checkout', 'card:stash'],
+  ["error: failed to push some refs to 'origin'", 'card:non-fast-forward'],
+  ['! [rejected] main -> main (non-fast-forward)', 'card:non-fast-forward'],
+  ['CONFLICT (content): Merge conflict in app.js', 'card:merge-conflicts'],
+  ['fatal: The current branch feature has no upstream branch.', 'card:push-upstream'],
+  ['git@github.com: Permission denied (publickey).', 'card:authentication'],
+  ["You are in 'detached HEAD' state", 'card:detached-head'],
+  ["Your branch is ahead of 'origin/main' by 2 commits.", 'card:remote-tracking'],
+  ["Your branch is behind 'origin/main' by 3 commits, and can be fast-forwarded.", 'card:remote-tracking'],
+  ['hint: You have divergent branches and need to specify how to reconcile them.', 'card:pull'],
+  ["error: pathspec 'app.js' did not match any file(s) known to git", 'card:git-status'],
+  ['fatal: refusing to merge unrelated histories', 'card:remotes'],
+  ['merge: feature - not something we can merge', 'card:branches'],
+  /* asked before, answered right: keep them so */
+  ['it says rejected', 'card:non-fast-forward'],
+  ["what's origin", 'card:remotes'],
+  ['merge vs rebase', 'compare'],
+  ['force push', 'card:force-push'],
+  ['detached head', 'card:detached-head'],
+  ['-u in git push -u', 'card:push-upstream'],
+  ['clone vs fork', 'compare'],
+  ['revert vs reset', 'compare'],
+  ['change last commit message', 'card:commit-amend'],
+  ['delete my last commit', 'card:reset'],
   /* nonsense */
   ['asdkjh qwpoeiru zxmcnv', 'unknown'],
   ['what is the capital of France?', 'unknown'],
@@ -106,6 +170,8 @@ const CASES = [
   ['how do I do this?', 'lesson:stash', 'stash'],
   ['what is the solution?', 'lesson:rebase', 'rebase'],
   ['I am stuck', 'lesson:three-way', 'three-way'],
+  ['what command do I type', 'lesson:stash', 'stash'],
+  ['give me the answer', 'lesson:stash', 'stash'],
   ['what is a branch?', 'card:branches', 'branch']
 ];
 
@@ -123,6 +189,8 @@ const shape = (where, a) => {
   const html = texts(a).find(t => HTML.test(t)); if (html) bad(where, `HTML in the answer: ${html.slice(0, 80)}`);
 };
 
+/* my notes about Git itself (not about the game) answer as Git */
+const GIT_NOTES = new Set(['git-github', 'main-master', 'wrong-branch', 'lost-changes', 'push-fails']);
 /* the first question builds the corpus; time the rest */
 let t0 = performance.now(); ML.ask('hello'); const build = performance.now() - t0;
 let total = 0, n = 0, worst = 0, right = 0;
@@ -135,14 +203,52 @@ for (const [q, want, levelId] of CASES) {
   let ok;
   if (want === 'compare') ok = a.kind === 'compare' && a.sources.length >= 2;
   else if (want === 'unknown') ok = a.kind === 'unknown' && a.related.length === 3;
-  else ok = want.split('|').includes(key(a.sources[0])) && (want.startsWith('faq:') ? a.kind === 'game' : a.kind !== 'unknown');
+  else ok = want.split('|').includes(key(a.sources[0])) && (want.startsWith('faq:') && !GIT_NOTES.has(want.slice(4)) ? a.kind === 'game' : /^(answer|compare)$/.test(a.kind));
   if (ok) right++; else bad(where, `expected ${want}, got ${a.kind} ${a.sources.map(key).join(', ') || '(no source)'}`);
 }
 /* side by side means both sides */
 const mr = ML.ask('difference between merge and rebase');
 if (!mr.sources.some(s => /merge/.test(s.id)) || !mr.sources.some(s => s.id === 'rebase')) bad('merge vs rebase', `sources ${mr.sources.map(key).join(', ')}`);
 if (key(ML.ask('reset vs revert').sources[0]) !== 'card:reset-vs-revert') bad('reset vs revert', 'the card about exactly these two should lead');
-/* the game's own answers can open a screen */
+/* the two sides are the two asked about, typo or not */
+const fp = ML.ask('whats the diffrence between fetch and pull');
+if (!['fetch', 'pull'].every(id => fp.sources.some(s => s.id === id))) bad('fetch vs pull', `sources ${fp.sources.map(key).join(', ')}`);
+/* merge vs rebase warns with the golden rule */
+if (!/never rewrite/i.test(mr.pitfall || '')) bad('merge vs rebase', `pitfall: ${mr.pitfall}`);
+/* a typo becomes one of Git's words, never any word: master is not matter */
+for (const q of ['master', 'what is master', 'git master branch']) { const a = ML.ask(q); if (texts(a).join(' ').includes('matter') || key(a.sources[0]) !== 'faq:main-master') bad(`"${q}"`, `first source ${key(a.sources[0])}`); }
+/* "nothing to commit" is not git clean */
+if (ML.ask('nothing to commit, working tree clean').sources.some(s => s.id === 'clean')) bad('nothing to commit', 'answered from git clean');
+/* "I don't know" says so once */
+const idk = ML.ask('purple elephants dancing on the moon');
+if (/don.t know/i.test(idk.paragraphs[0])) bad('unknown', 'the first paragraph repeats the title');
+/* a lesson's answer opens with its first sentence, not mid-thought */
+for (const l of ML.LEVELS) { const a = ML.ask('', { topic: 'lesson:' + l.id }); if (/^(then|so|this|that|it|these|those)\b|^\S+ then\b/i.test(a.paragraphs[0])) bad(`lesson ${l.id}`, `opens mid-thought: ${a.paragraphs[0].slice(0, 60)}`); }
+
+/* Git's messages as the game's own Git prints them reach the same answers */
+const say = o => o.lines.map(l => l.map(x => x[1]).join('')).join('\n');
+const RUNS = [
+  ['rejected', ['git commit -m again'], 'card:git-status'],
+  ['rejected', ['cd ..', 'git status'], 'card:repository'],
+  ['stash', ['git switch main'], 'card:stash'],
+  ['rejected', ['git push'], 'card:non-fast-forward'],
+  ['conflict', ['git merge tagline'], 'card:merge-conflicts'],
+  ['rejected', ['git switch -c topic', 'git push'], 'card:push-upstream'],
+  ['detached', ['git checkout v1.0'], 'card:detached-head'],
+  ['rejected', ['git status'], 'card:remote-tracking'],
+  ['rejected', ['git fetch', 'git pull'], 'card:pull'],
+  ['rejected', ['git add nothing.txt'], 'card:git-status'],
+  ['rejected', ['git switch nowhere'], 'card:branches'],
+  ['rejected', ['git merge nowhere'], 'card:branches']
+];
+for (const [id, cmds, want] of RUNS) {
+  const w = ML.boot(ML.LEVELS.find(l => l.id === id), { instant: true });
+  let o; for (const c of cmds) o = w.shell.run(c);
+  const a = ML.ask(say(o)), where = `Git's output of ${cmds.join('; ')}`;
+  shape(where, a);
+  if (!/^Git says/.test(a.title) || key(a.sources[0]) !== want) bad(where, `expected ${want}, got "${a.title}" ${a.sources.map(key).join(', ')}`);
+}
+
 const pr = ML.ask('how do I save my progress');
 if (!pr.action || pr.action.act !== 'save-copy') bad('save my progress', 'no action to copy the save code');
 
@@ -165,20 +271,51 @@ if (corpus.filter(d => d.type === 'lesson').length !== ML.LEVELS.length) bad('co
 /* a related link asks for its document by key, and gets it */
 for (const d of corpus) { const a = ML.ask('', { topic: `${d.type}:${d.id}` }); if (key(a.sources[0]) !== `${d.type}:${d.id}`) bad(`topic ${d.type}:${d.id}`, `first source ${key(a.sources[0])}`); }
 const plain = h => String(h).replace(/<\/?(p|b|code)>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-for (const l of ML.LEVELS) {
-  const a = ML.ask('how do I do this?', { levelId: l.id }), where = `station ${l.id}`;
+/* on a station, nothing gives its solution away: no hint's sentences, only commands the lesson already shows (or ones
+   that only look or back out, for "what now?"), and no solution step the lesson does not show */
+const LOOK = new Set(['git status', 'git log --oneline --graph --all', 'git diff', 'git stash list', 'git reflog', 'git merge --abort', 'git rebase --abort', 'git cherry-pick --abort', 'git revert --abort', 'git switch -', 'undo', 'restart', 'hint']);
+const spoils = (l, a, where, also) => {
   shape(where, a);
-  if (key(a.sources[0]) !== 'lesson:' + l.id) bad(where, `first source ${key(a.sources[0])}`);
-  /* a hint's sentences stay in the hints; the commands are the ones the lesson already shows in Theory */
   const said = texts(a).join(' \n ');
   for (const h of l.hints || []) for (const t of plain(h).split(/(?<=[.!?])\s+/)) if (t.split(' ').length >= 6 && said.includes(t)) bad(where, `quotes a hint: ${t.slice(0, 60)}`);
   const taught = new Set((ML.LESSONS[l.id].commands || []).map(c => plain(c[0])));
-  for (const c of a.commands) if (!taught.has(c[0])) bad(where, `a command the lesson does not show: ${c[0]}`);
-  /* and no solution step the lesson itself does not already show */
+  for (const c of a.commands) if (!taught.has(c[0]) && !(also && also.has(c[0]))) bad(where, `a command the lesson does not show: ${c[0]}`);
   for (const st of l.solution || []) if (typeof st === 'string' && !taught.has(st) && st.split(' ').length > 2 && said.includes(st)) bad(where, `gives a solution step: ${st}`);
+};
+let situations = 0;
+for (const l of ML.LEVELS) {
+  for (const q of ['how do I do this?', 'what command do I type?', 'give me the answer']) {
+    const a = ML.ask(q, { levelId: l.id }), where = `"${q}" on ${l.id}`;
+    if (key(a.sources[0]) !== 'lesson:' + l.id) bad(where, `first source ${key(a.sources[0])}`);
+    spoils(l, a, where);
+  }
+  /* "what now?" at every step of the way, read from the station's own repository */
+  const w = ML.boot(l, { instant: true }), ctx = { level: l }, steps = l.solution || [];
+  for (let i = 0; i <= steps.length; i++) {
+    const state = ML.ask.stateOf(w);
+    for (const q of ['what now?', 'I messed up']) {
+      const a = ML.ask(q, { levelId: l.id, state }), where = `"${q}" on ${l.id} after ${i} step(s)`;
+      if (a.title !== 'Where you are now' || key(a.sources[0]) !== 'lesson:' + l.id) bad(where, `got "${a.title}" ${a.sources.map(key).join(', ')}`);
+      spoils(l, a, where, LOOK); situations++;
+    }
+    if (i < steps.length) { ML.step(w, steps[i], ctx); w.pump(Infinity); }
+  }
+}
+/* the situation is read from the repository, and the last refused command is explained */
+{
+  const l = ML.LEVELS.find(x => x.id === 'conflict'), w = ML.boot(l, { instant: true });
+  w.shell.run('git merge tagline');
+  const a = ML.ask('what now', { levelId: 'conflict', state: ML.ask.stateOf(w) }), all = a.paragraphs.join(' ');
+  if (!/merge is in progress/.test(all) || !/index\.html/.test(all) || !a.commands.some(c => c[0] === 'git merge --abort')) bad('what now, mid-merge', all.slice(0, 120));
+  const r = ML.LEVELS.find(x => x.id === 'rejected'), v = ML.boot(r, { instant: true }), o = v.shell.run('git push');
+  const st = Object.assign(ML.ask.stateOf(v), { failed: { line: 'git push', text: say(o) } });
+  const b = ML.ask('I messed up', { levelId: 'rejected', state: st });
+  if (!/git push, was refused/.test(b.paragraphs.join(' ')) || !b.sources.some(s => s.id === 'non-fast-forward')) bad('I messed up, after a refused push', b.paragraphs.join(' ').slice(0, 160));
+  const d = ML.LEVELS.find(x => x.id === 'detached'), u = ML.boot(d, { instant: true }); u.shell.run('git checkout v1.0');
+  if (!/detached/.test(ML.ask('where am i', { levelId: 'detached', state: ML.ask.stateOf(u) }).paragraphs[0])) bad('where am i, detached', 'no word of the detached HEAD');
 }
 
 const avg = total / n;
 if (avg > 20) bad('speed', `${avg.toFixed(1)} ms a question on average (keep it under 20)`);
-console.log(fails ? `\n${fails} problem(s) in Ask Hedley` : `ask: ${right}/${CASES.length} questions to the right source, ${globalThis.BL_CONTENT.cards.length} card titles, ${ML.LEVELS.length} stations without spoilers; corpus ${corpus.length} documents built in ${build.toFixed(0)} ms, ${avg.toFixed(1)} ms a question (worst ${worst.toFixed(1)})`);
+console.log(fails ? `\n${fails} problem(s) in Ask Hedley` : `ask: ${right}/${CASES.length} questions to the right source, ${RUNS.length} of Git's messages, ${globalThis.BL_CONTENT.cards.length} card titles, ${ML.LEVELS.length} stations and ${situations} situations without spoilers; corpus ${corpus.length} documents built in ${build.toFixed(0)} ms, ${avg.toFixed(1)} ms a question (worst ${worst.toFixed(1)})`);
 process.exit(fails ? 1 : 0);
