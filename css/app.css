@@ -1121,3 +1121,76 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .gtip{position:fixed;inset:auto;margin:0;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:14px 16px 14px;border:0;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:var(--sh-3);font-size:15px;line-height:1.45}
 .gtip b{display:block;font:600 18px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
 .gtip p{margin:6px 0 12px}
+/* the Town Hall in the town: its hit area, and the flag over it while a chapter waits to be read */
+.thall{position:absolute;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.thall:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tflag{position:absolute;transform:translate(-50%,calc(-100% - 10px));display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;border-radius:999px;background:var(--surface);color:var(--ink);font:700 14px/1.1 "Barlow Semi Condensed",Barlow,sans-serif;white-space:nowrap;box-shadow:var(--sh-2);cursor:pointer;animation:tflag 2.8s var(--ease) infinite}
+.tflag svg{color:light-dark(var(--blue),#8ab8ff);flex:none}
+.tflag::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px;box-shadow:2px 2px 2px -1px var(--shc)}
+@keyframes tflag{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@media (prefers-reduced-motion:reduce){.tflag{animation:none}}
+/* the Town Hall: the story of Mainline City, a chapter list beside the chapter */
+.mbox:has(.hall){width:min(1000px,100%);padding-bottom:0}
+.hall{--lc:var(--blue)}
+.hlhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.hlhead h3{margin:2px 0 4px;font-size:28px}
+.hsub{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
+.hbody{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:26px;align-items:start}
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.hitem{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px 6px 6px;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition-property:background-color,box-shadow;transition-duration:.15s;transition-timing-function:ease-out}
+.hitem:hover{background:var(--panel)}
+.hitem[aria-current]{background:color-mix(in srgb,var(--lc) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--lc)}
+.hitem:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.hnum{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--lc);font:700 15px/1 "Barlow Semi Condensed",sans-serif;color:var(--ink)}
+.hitem.locked .hnum{box-shadow:inset 0 0 0 2px var(--ring2);color:var(--muted)}
+.hlname{display:grid;gap:1px;min-width:0;flex:1}
+.hlname span{font:600 16px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
+.hlname small{font-size:13px;color:var(--muted)}
+.hitem.locked .hlname span{color:var(--muted)}
+.tip-new{color:light-dark(var(--blue),#8ab8ff);font-weight:700}
+.hnew{flex:none;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--lc) 14%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--lc);color:var(--ink);font:700 13px/1.1 Barlow,sans-serif}
+.hchap{--lc:var(--blue);min-width:0}
+.hpic{position:relative;display:grid;place-items:center;height:220px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#ffffff 0%,#e9edf1 70%,#dde3e9 100%);box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}
+.hpic::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--lc)}
+.hpic img{max-width:86%;max-height:196px;object-fit:contain;filter:drop-shadow(0 10px 14px rgb(15 23 42/.12))}
+.hpic.shut img{max-height:150px;opacity:.85}
+.hpic.none{display:none}
+.htext{padding:16px 0 0}
+.htext .eyebrow{color:var(--muted)}
+.htitle{margin:4px 0 10px;font:700 30px/1.1 "Barlow Semi Condensed",sans-serif;outline:0}
+.hby{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--muted);font-size:14px}
+.hby .hhead{width:34px;height:34px;flex:none}
+.hwords p{margin:0 0 .85em;font-size:17px;line-height:1.6;max-width:62ch;text-wrap:pretty}
+.hwords p:first-child{font-size:18px}
+.hfoot .btn:disabled{opacity:.4;cursor:default;box-shadow:var(--sh-1)}
+.hlearn{margin:18px 0 4px;padding:14px 16px;border-radius:14px;background:var(--panel);box-shadow:inset 4px 0 0 var(--lc)}
+.hlearn b{display:block;font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hlearn p{margin:6px 0 0;font-size:15.5px;line-height:1.55;max-width:66ch}
+.hlcmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hlcmds code{font-size:13.5px;background:var(--surface)}
+.htease{margin:4px 0 14px;padding:4px 0 4px 16px;border-left:4px solid var(--lc);font:italic 500 19px/1.45 Barlow,sans-serif;max-width:52ch}
+.hbar{height:8px;margin:10px 0 4px;max-width:420px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:4px;background:var(--lc)}
+.hfoot{position:sticky;bottom:0;z-index:2;margin:16px -24px 0;padding:12px 24px 18px;background:var(--surface);box-shadow:0 -1px 0 var(--rule)}
+.hfoot .row{margin-top:0}
+.hcount{color:var(--muted);font-size:14px}
+/* narrower: the chapters become a row that scrolls sideways above the chapter */
+@media (max-width:860px){
+  .hbody{grid-template-columns:minmax(0,1fr);gap:14px}
+  .hside{margin:0 -4px}
+  .hlist{display:flex;gap:6px;overflow-x:auto;padding:2px 4px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .hlist li{flex:none;scroll-snap-align:start}
+  .hitem{width:auto;max-width:230px;background:var(--panel)}
+  .hpic{height:180px}
+  .hpic img{max-height:160px}
+}
+@media (max-width:600px){
+  .hlhead{flex-direction:column-reverse}.hlhead .btn{align-self:flex-end}
+  .hlhead h3{font-size:24px}
+  .hsub{font-size:14px}
+  .hitem .hlname small{display:none}
+  .htitle{font-size:26px}
+  .hwords p{font-size:16px}
+  .hfoot{margin:14px -18px 0;padding:10px 18px 14px}
+  .hcount{display:none}
+}

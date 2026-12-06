@@ -91,6 +91,8 @@ const CASES = [
   ['what is the sandbox', 'faq:sandbox'],
   ['what happens when I finish every station', 'faq:finale'],
   ['what are the buildings in the town', 'faq:town'],
+  ['what happens when I click the town hall', 'faq:town'],
+  ['where is the story of the city', 'faq:town'],
   ['how do I turn off the explanations', 'faq:explain'],
   ['what does the undo button do', 'faq:undo'],
   ['what is the theory button for', 'faq:theory'],

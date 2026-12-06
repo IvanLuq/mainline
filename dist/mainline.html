@@ -1144,6 +1144,79 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .gtip{position:fixed;inset:auto;margin:0;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:14px 16px 14px;border:0;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:var(--sh-3);font-size:15px;line-height:1.45}
 .gtip b{display:block;font:600 18px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
 .gtip p{margin:6px 0 12px}
+/* the Town Hall in the town: its hit area, and the flag over it while a chapter waits to be read */
+.thall{position:absolute;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.thall:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tflag{position:absolute;transform:translate(-50%,calc(-100% - 10px));display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;border-radius:999px;background:var(--surface);color:var(--ink);font:700 14px/1.1 "Barlow Semi Condensed",Barlow,sans-serif;white-space:nowrap;box-shadow:var(--sh-2);cursor:pointer;animation:tflag 2.8s var(--ease) infinite}
+.tflag svg{color:light-dark(var(--blue),#8ab8ff);flex:none}
+.tflag::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px;box-shadow:2px 2px 2px -1px var(--shc)}
+@keyframes tflag{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@media (prefers-reduced-motion:reduce){.tflag{animation:none}}
+/* the Town Hall: the story of Mainline City, a chapter list beside the chapter */
+.mbox:has(.hall){width:min(1000px,100%);padding-bottom:0}
+.hall{--lc:var(--blue)}
+.hlhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.hlhead h3{margin:2px 0 4px;font-size:28px}
+.hsub{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
+.hbody{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:26px;align-items:start}
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.hitem{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px 6px 6px;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition-property:background-color,box-shadow;transition-duration:.15s;transition-timing-function:ease-out}
+.hitem:hover{background:var(--panel)}
+.hitem[aria-current]{background:color-mix(in srgb,var(--lc) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--lc)}
+.hitem:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.hnum{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--lc);font:700 15px/1 "Barlow Semi Condensed",sans-serif;color:var(--ink)}
+.hitem.locked .hnum{box-shadow:inset 0 0 0 2px var(--ring2);color:var(--muted)}
+.hlname{display:grid;gap:1px;min-width:0;flex:1}
+.hlname span{font:600 16px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
+.hlname small{font-size:13px;color:var(--muted)}
+.hitem.locked .hlname span{color:var(--muted)}
+.tip-new{color:light-dark(var(--blue),#8ab8ff);font-weight:700}
+.hnew{flex:none;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--lc) 14%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--lc);color:var(--ink);font:700 13px/1.1 Barlow,sans-serif}
+.hchap{--lc:var(--blue);min-width:0}
+.hpic{position:relative;display:grid;place-items:center;height:220px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#ffffff 0%,#e9edf1 70%,#dde3e9 100%);box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}
+.hpic::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--lc)}
+.hpic img{max-width:86%;max-height:196px;object-fit:contain;filter:drop-shadow(0 10px 14px rgb(15 23 42/.12))}
+.hpic.shut img{max-height:150px;opacity:.85}
+.hpic.none{display:none}
+.htext{padding:16px 0 0}
+.htext .eyebrow{color:var(--muted)}
+.htitle{margin:4px 0 10px;font:700 30px/1.1 "Barlow Semi Condensed",sans-serif;outline:0}
+.hby{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--muted);font-size:14px}
+.hby .hhead{width:34px;height:34px;flex:none}
+.hwords p{margin:0 0 .85em;font-size:17px;line-height:1.6;max-width:62ch;text-wrap:pretty}
+.hwords p:first-child{font-size:18px}
+.hfoot .btn:disabled{opacity:.4;cursor:default;box-shadow:var(--sh-1)}
+.hlearn{margin:18px 0 4px;padding:14px 16px;border-radius:14px;background:var(--panel);box-shadow:inset 4px 0 0 var(--lc)}
+.hlearn b{display:block;font:600 13px/1.2 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hlearn p{margin:6px 0 0;font-size:15.5px;line-height:1.55;max-width:66ch}
+.hlcmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hlcmds code{font-size:13.5px;background:var(--surface)}
+.htease{margin:4px 0 14px;padding:4px 0 4px 16px;border-left:4px solid var(--lc);font:italic 500 19px/1.45 Barlow,sans-serif;max-width:52ch}
+.hbar{height:8px;margin:10px 0 4px;max-width:420px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:4px;background:var(--lc)}
+.hfoot{position:sticky;bottom:0;z-index:2;margin:16px -24px 0;padding:12px 24px 18px;background:var(--surface);box-shadow:0 -1px 0 var(--rule)}
+.hfoot .row{margin-top:0}
+.hcount{color:var(--muted);font-size:14px}
+/* narrower: the chapters become a row that scrolls sideways above the chapter */
+@media (max-width:860px){
+  .hbody{grid-template-columns:minmax(0,1fr);gap:14px}
+  .hside{margin:0 -4px}
+  .hlist{display:flex;gap:6px;overflow-x:auto;padding:2px 4px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .hlist li{flex:none;scroll-snap-align:start}
+  .hitem{width:auto;max-width:230px;background:var(--panel)}
+  .hpic{height:180px}
+  .hpic img{max-height:160px}
+}
+@media (max-width:600px){
+  .hlhead{flex-direction:column-reverse}.hlhead .btn{align-self:flex-end}
+  .hlhead h3{font-size:24px}
+  .hsub{font-size:14px}
+  .hitem .hlname small{display:none}
+  .htitle{font-size:26px}
+  .hwords p{font-size:16px}
+  .hfoot{margin:14px -18px 0;padding:10px 18px 14px}
+  .hcount{display:none}
+}
 
 </style>
 </head>
@@ -6444,6 +6517,119 @@ ML.LESSONS = Object.assign({}, ...parts.map(p => p.lessons));
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* js/story.js */
+/* Mainline: the story of Mainline City, told by Mayor Hedley in the Town Hall (js/hall.js). A prologue, one chapter for
+   each line, opened when the whole line is cleared and its landmark rises on the home screen, and an epilogue once
+   every station is built. Each chapter tells, as a tale of the town, the idea its line teaches, then says it plainly
+   in Git's words (learned, cmds). Content only and DOM-free: tests load it in Node. The pictures come from the town
+   (js/town-data.js), so they are not named here. */
+(function (G) {
+'use strict';
+const ML = G.ML;
+
+ML.STORY = [
+  { id: 'prologue', kicker: 'Prologue', title: 'How Mainline City began',
+    tease: '',
+    paras: [
+      'When I first came here, this was an empty plain with one blue track across it. No stations, no houses, no trees. Just a sign by the track that said “Mainline”.',
+      'The people who founded the city had one rule, and it’s carved over the door of this hall: nothing is built here until someone learns how. Every house, shop and platform you see stands because a person cleared a station.',
+      'That’s where you come in. Each station you clear raises its building. Each line you finish raises a landmark, and every landmark has a story. I keep those stories here, in the city records.',
+      'Finish a line and come back. I’ll tell you how its landmark came to be.'],
+    learned: 'Clear a station and its building rises beside its line. Finish a whole line and its landmark rises, and its chapter opens here.', cmds: [] },
+
+  { id: 'basics', line: 'basics', landmark: 'the windmill', title: 'The windmill that remembered',
+    tease: 'One windy autumn, the city lost three weeks of plans. The miller had an idea.',
+    paras: [
+      'In the early days, the builders kept their plans on loose sheets of paper. One windy autumn the wind took the lot: three weeks of drawings, blown over the hills. Nobody could say what the bridge had looked like on Monday, or who had changed the station roof, or why.',
+      'Maya, the miller, had an idea. Whenever a drawing was finished, she laid the sheets she wanted to keep on her loading table, put a copy of each one in a crate, and sealed it. On the lid she wrote the date, her name and one line about what had changed. The crates went into the windmill in a row, each one pointing back to the one before.',
+      'Soon the whole town did it. Nobody sealed a crate with a half-done drawing in it by accident, because you chose the sheets first, on the table. And when someone spoiled a plan, they walked up to the mill and opened yesterday’s crate.',
+      'The windmill still turns. There are thousands of crates inside, and not one has been lost.'],
+    learned: 'A commit is a sealed crate: a snapshot of every file you staged, with an author, a date and a message, pointing to the commit before it. Staging is the loading table: you choose what goes in, then commit seals it, and the log reads the lids.',
+    cmds: ['git add', 'git commit -m', 'git log', 'git diff'] },
+
+  { id: 'branches', line: 'branches', landmark: 'the greenhouse', title: 'The greenhouse',
+    tease: 'Sam wanted roses in the square. Priya wanted a fountain. They were both right.',
+    paras: [
+      'Sam and Priya both wanted to change the garden in the main square. Sam wanted roses. Priya wanted a fountain. Digging up the square to try either one would have closed it for everybody.',
+      'So we built a greenhouse beside it. Each of them got a bed under the glass, laid out like the square was that morning, to dig however they liked. The square stayed open, and the gardeners kept tending it as usual.',
+      'When Sam’s roses were ready, we planted them out in the square. It had everything it had before, and the roses too. That was the city’s first merge.',
+      'Priya’s fountain was harder, because she and Sam had both changed the same corner: the roses grew right where her pipe had to run. The greenhouse couldn’t choose for them, so it put a stake in that corner with both plans tied to it. They talked it over, moved the pipe a metre, and pulled up the stake. We’ve called that a conflict ever since, and nobody here is afraid of one.'],
+    learned: 'A branch is a new line of work that starts from a commit, so you can try things without touching main. Merging brings its work back. When both sides changed the same lines, Git marks the spot with conflict markers and you decide what stays.',
+    cmds: ['git switch -c', 'git merge', 'git branch -d'] },
+
+  { id: 'rewrite', line: 'rewrite', landmark: 'the hourglass', title: 'The timetable printer',
+    tease: 'Leo tidied every timetable before it went to print. Then, one Tuesday, he tidied one too late.',
+    paras: [
+      'Leo printed the city’s timetables. Before every printing he spread the proofs across his bench and tidied them. He fixed a typo on the last page, joined two half-empty pages into one, and took out a stop that had been cancelled. If the main timetable had changed overnight, he moved his new pages so they came after the latest ones.',
+      'Nobody minded, because nobody had a copy yet.',
+      'Then, one Tuesday, he tidied a timetable that was already pinned up at every station. Passengers holding Monday’s copy waited at stops that no longer existed, and half the town missed the train to the coast.',
+      'So the clockmaker built the hourglass, and Leo painted the rule on its base, the one every Git user learns: tidy your draft as much as you like, but once it’s printed and handed out, leave it alone.'],
+    learned: 'Your commits are a draft until you share them. Amend fixes the last one, rebase replays your branch on top of the latest main, interactive rebase squashes or drops commits, and cherry-pick copies one. Each makes new commits with new hashes, so only rewrite what nobody else has.',
+    cmds: ['git commit --amend', 'git rebase', 'git rebase -i', 'git cherry-pick'] },
+
+  { id: 'undo', line: 'undo', landmark: 'the lighthouse', title: 'The lighthouse log',
+    tease: 'The worst night in the city’s history began with a good intention.',
+    paras: [
+      'The worst night in the city’s history began with a good intention. A storm was coming, and Maya wanted the harbour plans tidy before it hit. In her hurry, she cut the last three days of work off the harbour line. Gone, or so we thought.',
+      'Ben, the lighthouse keeper, keeps a log. Every time the red pin moves, he writes down where it was. When Maya came to him, white as a sheet, he opened the log and read it back: three days ago, here; yesterday, here. Her work wasn’t gone. Nothing pointed at it any more, that’s all. We pointed a line back at it, and the work came home.',
+      'Since that night the city has two rules for mistakes. On a line only you ride, you may cut stations off. On a line everyone rides, you never cut: you add a new station that undoes the bad one, so nobody’s map goes out of date.',
+      'And the shed beside the lighthouse? That’s where people park half-finished work when the bell rings and something urgent comes up.'],
+    learned: 'Reset moves a branch back, keeping your changes (--soft) or throwing them away (--hard). Revert undoes a shared commit with a new one. Stash parks unfinished work, and the reflog lists everywhere HEAD has been, so a lost commit can be found again.',
+    cmds: ['git reset --soft', 'git reset --hard', 'git revert', 'git stash', 'git reflog'] },
+
+  { id: 'pro', line: 'pro', landmark: 'the observatory', title: 'The clocks that ran late',
+    tease: 'One spring the station clocks began to run late, and nobody knew when it had started.',
+    paras: [
+      'One spring, the station clocks began to run late. Not all at once: a minute here, two minutes there. Nobody knew when it had started, and there had been a hundred repairs since the clocks were last right.',
+      'Priya climbed up to the observatory with the repair book. She didn’t check all hundred repairs. She checked the one in the middle: were the clocks right after it? They were, so the fault came later. She checked the middle of the later half, then the middle of that. Seven checks, and she had it: repair number seventy-three, a gear put in backwards.',
+      'The book also said who had last worked on each gear, so she could ask the right person what had happened instead of blaming the whole crew.',
+      'Then she did one more thing. She fixed a brass plaque to the clock: “Right again, from here.” Ever since, the city’s best moments get plaques, and the observatory keeps watch over them.'],
+    learned: 'Bisect finds the commit that broke something by testing the middle of the suspects each time, so a hundred commits take about seven checks. Blame shows who last changed each line. A tag names a commit that matters, like v1.0, and an alias gives a long command a short name.',
+    cmds: ['git bisect', 'git blame', 'git tag', 'git config --global alias.st status'] },
+
+  { id: 'remote', line: 'remote', landmark: 'the cargo ship', title: 'The ship across the water',
+    tease: 'Leo moved across the water, and he took the whole city with him.',
+    paras: [
+      'The city grew too big for one workshop. Leo moved across the water to build on the other shore, and he took a full copy of every crate in the windmill with him. Not a summary: every crate, the whole history.',
+      'Now there were two copies of the city, growing apart. So we bought a ship, and set up a depot that everybody shares. Every evening the ship carries our new crates over to the depot, and every morning it brings back whatever the others left there. We unload it on the quay and look before anything goes into the streets.',
+      'The first winter, the ship came back with our cargo refused. Leo had delivered to the depot that afternoon, and the depot won’t let anybody throw away crates they’ve never seen. So we took Leo’s crates on board, stacked ours on top, and sailed again. Accepted.',
+      'The captain has one standing order: never shove other people’s cargo off the quay to make room. If you really must replace what’s there, check first that nobody has added anything since you last looked.'],
+    learned: 'A remote is another copy of the repository, usually on GitHub. Clone copies all of it, push sends your commits, fetch brings others’ commits without touching your files, and pull fetches and joins them in. A rejected push means fetch first, and --force-with-lease only replaces what you have seen.',
+    cmds: ['git clone', 'git push', 'git fetch', 'git pull --rebase', 'git push --force-with-lease'] },
+
+  { id: 'github', line: 'github', landmark: 'the Exchange', title: 'The Exchange',
+    tease: 'Everybody wanted to help build the city. Not everybody could have a key.',
+    paras: [
+      'By now, people from everywhere wanted to help build the city: neighbours, visitors, folk from towns we had never heard of. We couldn’t give every one of them a key to the main yard.',
+      'So we built the Exchange. Anybody can come in and pin a notice on the board about something that needs doing. Anybody can propose a change: here is my new line, please join it to main. The proposal hangs on the wall with its plans, and anybody can comment. An inspector walks the new track, and a row of lamps tests it by itself: green means it runs, red means it doesn’t. When the lamps are green and the inspector has signed, somebody opens the junction.',
+      'People who can’t get into our yard at all make their own copy of the city’s plans, build in their copy, and send their proposal over from there. Some of our best stations started that way.',
+      'And when a set of lines is finished, we ring the bell, give the plans a version number and hand out the printed map.'],
+    learned: 'An issue tracks a job or a problem. A pull request proposes merging your branch into main, and reviews and automated checks decide when it is ready. A fork is your own copy of someone else’s repository, so you can contribute where you can’t push. A release marks a finished version.',
+    cmds: ['gh issue create', 'gh pr create', 'gh pr review', 'gh pr merge', 'gh repo fork', 'gh release create'] },
+
+  { id: 'epilogue', kicker: 'Epilogue', title: 'The keys to the city',
+    tease: 'When the last landmark rises, come back here. I have something for you.',
+    paras: [
+      'The day the last landmark rose, the whole city came out. The windmill turned, the greenhouse glowed, the sand ran in the hourglass, the lighthouse swept the harbour, the observatory turned to the sky, the ship sounded its horn and the Exchange rang its bell.',
+      'I’ve watched a lot of passengers come through this hall. Most stop after the first station. You built the whole network.',
+      'Here’s something nobody tells you on your first day: Git is the same everywhere. The commands you typed here work on any computer, in any project, with any team. The city was practice. The network is real.',
+      'So these are yours: the keys to the city. Come back whenever you like. The trains keep running, and there’s always a night shift to ride.'],
+    learned: '', cmds: [] }
+];
+
+/* which chapters are open and read, for a profile: the prologue always, a line's chapter once all its stations are
+   cleared, the epilogue once every station is (profile.seen.story holds the ones read) */
+ML.storyState = function (P) {
+  const done = (P && P.done) || {}, read = ((P && P.seen) || {}).story || {};
+  const lineDone = id => ML.LEVELS.filter(l => l.line === id).every(l => done[l.id]);
+  return ML.STORY.map(c => {
+    const open = c.id === 'prologue' ? true : c.line ? lineDone(c.line) : ML.LEVELS.every(l => done[l.id]);
+    return { id: c.id, open, read: !!read[c.id], fresh: open && !read[c.id] };
+  });
+};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* js/ask.js */
 /* Mainline: Ask Hedley, a small question answerer (DOM-free, loaded by the game and the tests).
    Retrieval and templates, no language model, so it works offline from file:// with no server and no keys.
@@ -6618,10 +6804,11 @@ const faqs = BL => {
       say: ['Clear every station and I open Mainline City for you: your totals, what you can now do on each line, and where to go next with real Git.',
         'You also get a graduation ticket with your name on it, which you can save as a picture.',
         'After that, the home page offers the finale again.'] },
-    { id: 'town', title: 'Mainline City, the town', keys: 'town city building buildings crane landmark landmarks district lot lots home screen grow hall',
+    { id: 'town', title: 'Mainline City, the town', keys: 'town city building buildings crane landmark landmarks district lot lots home screen grow hall story chapter chapters',
       say: ['The home screen is Mainline City, and it grows as you play.',
         'Every station you clear raises its building beside its line, and a whole line cleared raises its district’s landmark.',
-        'A crane with the red pin marks the next stop. Click any lot to board its station.'] },
+        'A crane with the red pin marks the next stop. Click any lot to board its station.',
+        'Click the Town Hall in the middle and I’ll tell you the story of the city: a chapter for each landmark, opened when you finish its line.'] },
     { id: 'map', title: 'Reading the map', keys: 'map symbol symbols legend dotted dashed dot dash dots dashes pin red marker ghost ghosts grey gray faded junction label luggage colour color',
       say: ['On the play screen’s map, every commit is a station, every branch a coloured line, and the red pin is HEAD: where you are.',
         'A dotted line is only on the remote: GitHub has those commits and your computer does not have them yet.',
@@ -8026,11 +8213,13 @@ UI.saveCode = async function () {
 const num = (v, max = 1e9) => Number.isFinite(+v) && +v >= 0 ? Math.min(Math.floor(+v), max) : 0;
 const str = v => typeof v === 'string' ? v.slice(0, 120) : '';
 const ids = () => new Set(ML.LEVELS.map(l => l.id));
-/* what the player has already been shown: flags, plus two sets of lines (ch: chapter intros, rides: videos watched) */
-const NESTED = ['ch', 'rides'], isLine = k => ML.LINES.some(L => L.id === k);
+/* what the player has already been shown: flags, plus sets (ch: chapter intros and rides: videos watched, by line;
+   story: the Town Hall's chapters read, by ML.STORY id) */
+const isLine = k => ML.LINES.some(L => L.id === k), isStory = k => (ML.STORY || []).some(c => c.id === k);
+const SETS = { ch: isLine, rides: isLine, story: isStory }, NESTED = Object.keys(SETS);
 function seenOf(src, flags) {
   const r = flags(src, k => /^[a-z]{1,20}$/.test(k) && !NESTED.includes(k));
-  for (const k of NESTED) { const f = flags(src && src[k], isLine); if (Object.keys(f).length) r[k] = f; }
+  for (const k of NESTED) { const f = flags(src && src[k], SETS[k]); if (Object.keys(f).length) r[k] = f; }
   return r;
 }
 function cleanSave(o) {
@@ -10610,6 +10799,19 @@ function build(T) {
   pin.innerHTML = `<span class="tring" aria-hidden="true"></span><img alt="" draggable="false">`;
   if (T.crane) { site.src = T.crane.img; site.addEventListener('error', () => site.remove()); stage.appendChild(site); }
   if (T.pin) { pin.querySelector('img').src = T.pin.img; pin.querySelector('img').addEventListener('error', () => pin.remove()); stage.appendChild(pin); }
+  /* the Town Hall: Mayor Hedley's office, where the story of the city is told (js/hall.js). First in keyboard order,
+     with a flag over it while a chapter is waiting to be read */
+  let hall = null, flag = null;
+  if (T.hall && imgs.hall) {
+    const h = T.hall, x0 = h.at[0] - h.box[2] * 0.19, x1 = h.at[0] + h.box[2] * 0.19, y0 = h.box[1] + h.box[3] * 0.03, y1 = h.at[1] + h.box[3] * 0.15;
+    hall = document.createElement('button');
+    hall.type = 'button'; hall.className = 'thall';
+    Object.assign(hall.style, { left: pct(x0, W), top: pct(y0, H), width: pct(x1 - x0, W), height: pct(y1 - y0, H), zIndex: top + 9 });
+    stage.appendChild(hall);
+    flag = document.createElement('span'); flag.className = 'tflag'; flag.hidden = true; flag.setAttribute('aria-hidden', 'true');
+    Object.assign(flag.style, { left: pct(h.at[0], W), top: pct(y0, H), zIndex: top + 250 });
+    stage.appendChild(flag);
+  }
   /* a button on every lot, in the order of the lines, so the keyboard walks the network */
   const btns = {};
   for (const L of ML.LINES) lvOf(L.id).forEach(l => {
@@ -10635,14 +10837,27 @@ function build(T) {
     const img = imgs['b:' + id]; if (img && !img.hidden) img.classList.add('hov');
   };
   const hide = id => { tip.hidden = true; const img = imgs['b:' + id]; if (img) img.classList.remove('hov'); };
-  stage.addEventListener('pointerover', e => { const b = e.target.closest('.tlot'); if (b) show(b.dataset.id); });
-  stage.addEventListener('pointerout', e => { const b = e.target.closest('.tlot'); if (b) hide(b.dataset.id); });
-  stage.addEventListener('focusin', e => { const b = e.target.closest('.tlot'); if (b) show(b.dataset.id); });
-  stage.addEventListener('focusout', e => { const b = e.target.closest('.tlot'); if (b) hide(b.dataset.id); });
+  /* the hall's card: what it is, and how much of the story is open */
+  const showHall = () => {
+    const st = ML.storyState ? ML.storyState(S.profile) : [], open = st.filter(c => c.open).length, fresh = st.filter(c => c.fresh).length;
+    tip.innerHTML = `<span class="tcode" style="background:#0057b8">Town Hall</span><b>The story of Mainline City</b><small>${open} of ${st.length} chapters open${fresh ? ` · <span class="tip-new">${fresh} new</span>` : ''}</small>`;
+    tip.style.left = pct(T.hall.at[0], W); tip.style.top = pct(T.hall.box[1] + T.hall.box[3] * 0.03, H);
+    tip.hidden = false; imgs.hall.classList.add('hov');
+  };
+  const hideHall = () => { tip.hidden = true; imgs.hall.classList.remove('hov'); };
+  const over = (e, on) => {
+    const b = e.target.closest('.tlot, .thall, .tflag'); if (!b) return;
+    if (!b.classList.contains('tlot')) on ? showHall() : hideHall(); else on ? show(b.dataset.id) : hide(b.dataset.id);
+  };
+  stage.addEventListener('pointerover', e => over(e, true));
+  stage.addEventListener('pointerout', e => over(e, false));
+  stage.addEventListener('focusin', e => over(e, true));
+  stage.addEventListener('focusout', e => over(e, false));
   /* a mouse boards on click; a finger shows the station's card first, and boards on a second tap */
   let touch = false, shown = null;
   stage.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; });
   stage.addEventListener('click', e => {
+    if (e.target.closest('.thall, .tflag')) { if (shown) { hide(shown); shown = null; } hideHall(); if (UI.townHall) UI.townHall(); return; }
     const b = e.target.closest('.tlot, .tcall');
     if (!b) { if (shown) { hide(shown); shown = null; } return; }
     if (touch && b.classList.contains('tlot') && shown !== b.dataset.id) {
@@ -10654,8 +10869,18 @@ function build(T) {
     UI.boardLevel(b.dataset.id);
   });
   document.body.classList.add('has-town');
-  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, scrolled: null };
+  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, hall, flag, scrolled: null };
 }
+
+/* the flag over the Town Hall, and its button's name: a chapter open and not read yet */
+UI.townFlag = function () {
+  if (!built || !built.hall) return;
+  const st = ML.storyState ? ML.storyState(S.profile) : [], fresh = st.filter(c => c.fresh), first = fresh[0];
+  const word = !first ? '' : first.id === 'prologue' ? 'Read the story' : fresh.length > 1 ? `${fresh.length} new chapters` : first.id === 'epilogue' ? 'The last chapter' : 'New chapter';
+  built.flag.hidden = !first;
+  if (first) built.flag.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 3.5c2-.9 3.9-.9 5.5.4v9c-1.6-1.3-3.5-1.3-5.5-.4zM13.5 3.5c-2-.9-3.9-.9-5.5.4v9c1.6-1.3 3.5-1.3 5.5-.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${esc(word)}`;
+  built.hall.setAttribute('aria-label', `Town Hall: the story of Mainline City, told by Mayor Hedley. ${st.filter(c => c.open).length} of ${st.length} chapters open${fresh.length ? `, ${fresh.length} not read yet` : ''}.`);
+};
 
 /* where a stack picture sits when moved from the lot it was rendered on to another lot */
 function moved(sprite, lot, T) {
@@ -10746,6 +10971,7 @@ UI.renderTown = function () {
   }
   P.town = now;
   if (fresh.length || !had) UI.save();
+  UI.townFlag();
   /* the bar under the town */
   const total = Object.keys(T.lots).length, n = now.filter(k => !k.startsWith('line:')).length, marks = now.length - n;
   const seg = ML.LINES.map(L => { const lv = lvOf(L.id), d = lv.filter(l => P.done[l.id]).length; return `<span class="seg" style="flex:${lv.length};--c:${L.color}" title="${esc(L.name)}: ${d} of ${lv.length}"><i style="width:${Math.round(d / lv.length * 100)}%"></i></span>`; }).join('');
@@ -10770,7 +10996,7 @@ function guide(b, { n, total, fresh, had, next }) {
   const stop = next ? `Next stop: <b>${esc(next.title)}</b> (${esc(UI.levelCode(next))})${UI.TOPIC[next.id] ? `, all about <code>${esc(UI.TOPIC[next.id])}</code>` : ''}.` : '';
   let pose = 'point', expr = 'smile', text;
   if (n === total) { pose = 'cheer'; expr = 'cheer'; text = 'Every station is built. Mainline City is complete, and you can run a whole Git network.'; }
-  else if (marks.length && had) { pose = 'ribbon'; expr = 'cheer'; text = `The ${esc(marks.map(m => m.line.name).join(' and '))} line${marks.length > 1 ? 's are' : ' is'} complete, so ${marks.length > 1 ? 'their landmarks are' : 'its landmark is'} open! ${stop}`; }
+  else if (marks.length && had) { pose = 'ribbon'; expr = 'cheer'; text = `The ${esc(marks.map(m => m.line.name).join(' and '))} line${marks.length > 1 ? 's are' : ' is'} complete, so ${marks.length > 1 ? 'their landmarks are' : 'its landmark is'} open! ${marks.length > 1 ? 'Their stories are' : 'Its story is'} waiting in the Town Hall. ${stop}`; }
   else if (built && had) { pose = 'cheer'; expr = 'cheer'; text = `${built === 1 ? 'A new building' : `${built} new buildings`} since your last visit. ${stop}`; }
   else if (!n) { pose = 'wave'; text = `Welcome to Mainline City! I’m Mayor Hedley. The lots are empty for now: clear your first station and its building goes up right here. ${stop}`; }
   else if (!had) { pose = 'wave'; text = `Welcome back to Mainline City! Your stations have raised ${n} building${n > 1 ? 's' : ''} so far. ${stop}`; }
@@ -10793,6 +11019,116 @@ UI.renderMap = function () { renderMap.apply(this, arguments); try { UI.renderTo
 /* the map was first drawn while app.js loaded, before this script: draw the town now, or it waits for the next redraw
    (which on a slow connection may never come) */
 if (S.screen === 'map') { try { UI.renderTown(); } catch (e) { console.warn('town', e); } }
+}
+
+</script>
+<script>/* js/hall.js */
+/* Mainline: the Town Hall. Clicking the hall in the middle of the town (js/town.js) opens Mayor Hedley's office: the
+   story of Mainline City (ML.STORY, js/story.js), a prologue, a chapter for each line's landmark and an epilogue.
+   A chapter opens when its line is finished; until then it shows how far along the line is and offers its next
+   station. The pictures are the town's own (ML.TOWN): the hall, each line's landmark, the crane for a chapter still
+   being built. UI only: it reads the profile and marks chapters read (profile.seen.story, carried by the save code). */
+{
+const ML = window.ML, UI = ML.UI, S = UI.S, $ = UI.$, esc = UI.esc;
+const LINE = id => ML.LINES.find(l => l.id === id);
+const lvOf = id => ML.LEVELS.filter(l => l.line === id);
+const nextOf = id => ML.LEVELS.find(l => (!id || l.line === id) && !S.profile.done[l.id] && !(UI.locked && UI.locked(l)));
+const BLUE = '#0057b8';
+const LOCK = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.4a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+let at = -1; // the chapter showing, while the hall is open
+
+const chapterNo = c => c.line ? ML.LINES.findIndex(L => L.id === c.line) + 1 : 0;
+const kicker = c => c.kicker || `Chapter ${chapterNo(c)} · ${LINE(c.line).name} line`;
+const colour = c => c.line ? LINE(c.line).color : BLUE;
+/* the picture for a chapter: its landmark, the hall for the prologue, the finished network for the epilogue, the
+   crane while it is locked */
+function picture(c, open) {
+  const T = ML.TOWN || {};
+  if (!open) return T.crane ? { src: T.crane.img, alt: '' } : null;
+  if (c.line) { const m = (T.marks || {})[c.line]; return m ? { src: m.img, alt: `${c.landmark[0].toUpperCase() + c.landmark.slice(1)}, the ${LINE(c.line).name} line’s landmark in Mainline City` } : null; }
+  if (c.id === 'prologue') return T.hall ? { src: T.hall.img, alt: 'The Town Hall, with its clock tower, in the middle of Mainline City' } : null;
+  return ML.ART && ML.ART.network ? { src: ML.ART.network, alt: 'The finished network in 3D, every line built' } : null;
+}
+
+function chapterHTML(i) {
+  const c = ML.STORY[i], st = ML.storyState(S.profile)[i], open = st.open, pic = picture(c, open);
+  const fig = pic ? `<div class="hpic${open ? '' : ' shut'}" style="--lc:${colour(c)}"><img src="${pic.src}" alt="${esc(pic.alt)}" decoding="async" onerror="this.parentNode.classList.add('none');this.remove()"></div>` : '';
+  const head = `<small class="eyebrow" style="--lc:${colour(c)}"><i class="ldot"></i>${esc(kicker(c))}</small><h4 class="htitle" id="hchap" tabindex="-1">${esc(c.title)}</h4>`;
+  if (!open) {
+    let why, board = null;
+    if (c.line) {
+      const lv = lvOf(c.line), d = lv.filter(l => S.profile.done[l.id]).length; board = nextOf(c.line);
+      why = `<p>This chapter opens when the ${esc(LINE(c.line).name)} line is finished and ${esc(c.landmark)} rises in the town. <b>${d} of ${lv.length}</b> stations built so far.</p>
+        <div class="hbar" style="--lc:${colour(c)}" aria-hidden="true"><i style="width:${Math.round(d / lv.length * 100)}%"></i></div>`;
+    } else {
+      const d = ML.LEVELS.filter(l => S.profile.done[l.id]).length; board = nextOf();
+      why = `<p>The last chapter opens when every line is finished. <b>${d} of ${ML.LEVELS.length}</b> stations built so far.</p>`;
+    }
+    return `${fig}<div class="htext">${head}<blockquote class="htease">${esc(c.tease)}</blockquote>${why}
+      ${board ? `<div class="row left"><button type="button" class="btn red" data-hall="board" data-id="${esc(board.id)}">Board ${esc(board.title)} (${esc(UI.levelCode(board))})</button></div>` : ''}</div>`;
+  }
+  const words = c.paras.map(p => `<p>${esc(p)}</p>`).join('');
+  const learned = c.learned ? `<div class="hlearn" style="--lc:${colour(c)}"><b>${c.line ? 'What the town learned' : 'How the city grows'}</b><p>${esc(c.learned)}</p>${c.cmds.length ? `<div class="hlcmds">${c.cmds.map(k => `<code>${esc(k)}</code>`).join('')}</div>` : ''}</div>` : '';
+  const end = c.id === 'epilogue' && UI.finale ? '<div class="row left"><button type="button" class="btn red" data-hall="finale">See the finale</button></div>' : '';
+  return `${fig}<div class="htext">${head}<div class="hby">${UI.hedHead ? UI.hedHead(c.id === 'epilogue' ? 'cheer' : 'smile') : ''}<span>Told by Mayor Hedley</span></div><div class="hwords">${words}</div>${learned}${end}</div>`;
+}
+
+function listHTML(i) {
+  const st = ML.storyState(S.profile);
+  return ML.STORY.map((c, k) => {
+    const s = st[k], n = c.line ? `${chapterNo(c)}` : c.id === 'prologue' ? 'P' : 'E';
+    return `<li><button type="button" class="hitem${s.open ? '' : ' locked'}" data-hall="go" data-i="${k}" style="--lc:${colour(c)}"${k === i ? ' aria-current="true"' : ''}>
+      <span class="hnum" aria-hidden="true">${s.open ? n : LOCK}</span><span class="hlname"><span>${esc(c.title)}</span><small>${c.line ? esc(LINE(c.line).name) : esc(c.kicker)}${s.open ? '' : ' · locked'}</small></span>${s.fresh && k !== i ? '<span class="hnew">New</span>' : ''}</button></li>`;
+  }).join('');
+}
+
+function navHTML(i) {
+  const prev = ML.STORY[i - 1], next = ML.STORY[i + 1];
+  return `<div class="row spread hnav"><button type="button" class="btn" data-hall="prev"${prev ? '' : ' disabled'}>Previous</button><span class="hcount">${i + 1} of ${ML.STORY.length}</span><button type="button" class="btn pri" data-hall="next"${next ? '' : ' disabled'}>Next chapter</button></div>`;
+}
+
+/* show chapter i in the open hall: an open chapter counts as read once it is shown */
+function go(i, focus) {
+  at = Math.max(0, Math.min(ML.STORY.length - 1, i));
+  const c = ML.STORY[at], st = ML.storyState(S.profile)[at], box = $('#mbox');
+  if (st.open && !st.read) { const seen = (S.profile.seen = S.profile.seen || {}); (seen.story = seen.story || {})[c.id] = 1; UI.save(); }
+  box.querySelector('.hlist').innerHTML = listHTML(at);
+  box.querySelector('.hchap').innerHTML = chapterHTML(at);
+  box.querySelector('.hfoot').innerHTML = navHTML(at);
+  box.scrollTop = 0;
+  const cur = box.querySelector('.hitem[aria-current]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (focus) { const f = box.querySelector(focus); UI.focusIn(f && !f.disabled ? f : box.querySelector('#hchap')); }
+  if (UI.townFlag) UI.townFlag();
+}
+
+/* open the hall at a chapter (by id), or at the first one waiting to be read, else the latest open one */
+UI.townHall = function (id) {
+  if (!ML.STORY || !ML.storyState) return;
+  const st = ML.storyState(S.profile);
+  let i = id ? ML.STORY.findIndex(c => c.id === id) : st.findIndex(s => s.fresh);
+  if (i < 0) i = st.map(s => s.open).lastIndexOf(true);
+  const open = st.filter(s => s.open).length;
+  UI.modal(`<div class="hall"><div class="hlhead"><div><small class="eyebrow">Town Hall · Mayor Hedley’s office</small><h3>The story of Mainline City</h3><p class="hsub">${open} of ${st.length} chapters open. A chapter opens each time a line is finished and its landmark rises.</p></div><button type="button" class="btn" data-hall="close">Close</button></div>
+    <div class="hbody"><nav class="hside" aria-label="Chapters"><ol class="hlist"></ol></nav><article class="hchap" aria-labelledby="hchap"></article></div><div class="hfoot"></div></div>`, () => { at = -1; if (UI.townFlag) UI.townFlag(); });
+  go(i);
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hall]'); if (!b || at < 0) return;
+  const a = b.dataset.hall;
+  if (a === 'close') UI.close();
+  else if (a === 'go') go(+b.dataset.i, `.hitem[data-i="${b.dataset.i}"]`);
+  else if (a === 'next') go(at + 1, '[data-hall=next]');
+  else if (a === 'prev') go(at - 1, '[data-hall=prev]');
+  else if (a === 'finale') { UI.close(); UI.finale(0); }
+  else if (a === 'board') { const lv = ML.LEVELS.find(l => l.id === b.dataset.id); UI.close(); if (lv) UI.start(lv, 'level'); }
+});
+/* the arrow keys turn the pages, as in the finale */
+document.addEventListener('keydown', e => {
+  if (at < 0 || $('#modal').hidden || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight' && at < ML.STORY.length - 1) { e.preventDefault(); go(at + 1, document.activeElement.closest('.hitem') ? `.hitem[data-i="${at + 1}"]` : '[data-hall=next]'); }
+  if (e.key === 'ArrowLeft' && at > 0) { e.preventDefault(); go(at - 1, document.activeElement.closest('.hitem') ? `.hitem[data-i="${at - 1}"]` : '[data-hall=prev]'); }
+}, true);
 }
 
 </script>

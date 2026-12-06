@@ -387,6 +387,46 @@ const tip = await evaluate(`
 console.log(`${tip.ok ? 'PASS' : 'FAIL'}  word notes         ${ticks(tip)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
+/* 3j. the Town Hall: a new player sees a flag over it; clicking it tells the prologue and marks it read, a line's chapter
+   is locked with its teaser and its line's next station until the whole line is cleared, then the flag says a new
+   chapter waits and the hall opens at it. Read chapters travel in the save code, the arrow keys turn the pages, focus
+   goes back to the hall, and the epilogue leads to the finale. */
+const hall = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile;
+  UI.close(); P.seen = { welcome: 1, tour: 1 }; UI.show('map'); await wait(300);
+  const f = q('.tflag'), h = q('.thall');
+  const flagged = !!f && !f.hidden && /story/.test(f.textContent) && /1 of 9 chapters open/.test(h.getAttribute('aria-label'));
+  h.focus(); h.click(); await wait(100);
+  const prologue = !q('#modal').hidden && !!q('#mbox .hall') && q('#hchap').textContent === ML.STORY[0].title && q('#mbox .hitem[aria-current]').dataset.i === '0' && P.seen.story && P.seen.story.prologue === 1;
+  q('#mbox [data-hall=next]').click();
+  const first = ML.LEVELS.find(l => l.line === 'basics');
+  const locked = !!q('#mbox .htease') && !q('#mbox .hwords') && q('#mbox [data-hall=board]').dataset.id === first.id && !(P.seen.story || {}).basics;
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  const keys = q('#mbox .hitem[aria-current]').dataset.i === '0';
+  UI.close(); await wait(50);
+  const back = document.activeElement === h && f.hidden;
+  /* the whole Snapshots line cleared: its landmark stands and its chapter opens */
+  ML.LEVELS.filter(l => l.line === 'basics').forEach(l => { P.done[l.id] = { stars: 3, cmds: 1, t: 1 }; }); UI.renderMap(); await wait(100);
+  const news = !f.hidden && /New chapter/.test(f.textContent) && !q('.town img.tb[data-src$="l-basics.webp"]').hidden;
+  h.click(); await wait(100);
+  const chapter = q('#hchap').textContent === ML.STORY[1].title && !!q('#mbox .hwords p') && !!q('#mbox .hlearn') && P.seen.story.basics === 1;
+  UI.close(); await wait(50);
+  const read = f.hidden;
+  const got = await UI.readSaveCode(await UI.saveCode()), carried = got.seen.story && got.seen.story.prologue === 1 && got.seen.story.basics === 1;
+  const merged = UI.mergeSave({ seen: { story: { prologue: 1 } }, done: {} }, got).seen.story.basics === 1;
+  /* a locked chapter boards its line's next station */
+  UI.townHall('branches'); const nb = ML.LEVELS.find(l => l.line === 'branches');
+  q('#mbox [data-hall=board]').click(); await wait(100);
+  const boards = UI.S.level && UI.S.level.id === nb.id; UI.close(); UI.show('map');
+  /* every station: the epilogue opens and leads to the finale */
+  ML.LEVELS.forEach(l => { P.done[l.id] = P.done[l.id] || { stars: 1, cmds: 1, t: 1 }; }); P.complete = P.complete || 1;
+  UI.townHall(); const all = q('#hchap').textContent === ML.STORY[2].title;
+  UI.townHall('epilogue'); q('#mbox [data-hall=finale]').click(); await wait(100);
+  const finale = !!q('#mbox .finale'); UI.close();
+  return { ok: flagged && prologue && locked && keys && back && news && chapter && read && carried && merged && boards && all && finale, flagged, prologue, locked, keys, back, news, chapter, read, carried, merged, boards, all, finale };`);
+console.log(`${hall.ok ? 'PASS' : 'FAIL'}  town hall          ${ticks(hall)}`);
+await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
+
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
    The stations before it on its line are marked cleared first if a run skipped them (one level alone, or a failure). */
 const ids = (await evaluate('return ML.LEVELS.map(l => l.id)')).filter(x => !only || x === only);
@@ -421,7 +461,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1) + (hall.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

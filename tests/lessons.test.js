@@ -65,5 +65,33 @@ for (const l of ML.LEVELS) {
   });
 }
 for (const id of Object.keys(ML.LESSONS)) if (!ML.LEVELS.find(l => l.id === id)) bad(`lesson ${id}`, 'no level has this id');
-console.log(fails ? `\n${fails} problem(s) in the lessons` : `lessons: ${ML.LINES.length} chapters and ${ML.LEVELS.length} lessons, each with a two-question warm-up`);
+/* the Town Hall's story (js/story.js): a prologue, one chapter per line in line order, an epilogue; plain text, with
+   the line's landmark in the town to illustrate it; a chapter opens with its whole line, the epilogue with every line */
+const story = ML.STORY || [], townData = fs.readFileSync(path.join(root, 'js', 'town-data.js'), 'utf8');
+const order = ['prologue', ...ML.LINES.map(L => L.id), 'epilogue'];
+if (story.map(c => c.id).join() !== order.join()) bad('ML.STORY', `chapters should be ${order.join(', ')}`);
+for (const c of story) {
+  const at = 'story ' + c.id, words = c.paras ? c.paras.join(' ').split(/\s+/).length : 0;
+  if (!c.title || !Array.isArray(c.paras) || c.paras.length < 3 || c.paras.length > 5 || c.paras.some(p => !p.trim())) bad(at, 'needs a title and 3 to 5 paragraphs');
+  if (words > 300) bad(at, `${words} words: keep a chapter under 300`);
+  for (const t of [c.title, c.tease, c.learned, ...(c.paras || []), ...(c.cmds || [])]) if (/[<>]/.test(t || '')) bad(at, 'plain text only: the hall escapes it');
+  if (c.id !== 'prologue' && !c.tease) bad(at, 'needs a teaser for while it is locked');
+  if (c.line) {
+    if (!c.landmark || !c.learned || !c.cmds.length) bad(at, 'needs its landmark, what the town learned and its commands');
+    if (!new RegExp(`'${c.line}':\\{'img':'assets/town/l-${c.line}\\.webp'`).test(townData)) bad(at, 'its line has no landmark in js/town-data.js');
+  }
+  for (const k of c.cmds || []) if (!/^(git|gh) [a-z]/.test(k)) bad(at, `"${k}" is not a git or gh command`);
+}
+if (ML.storyState) {
+  const open = P => ML.storyState(P).filter(s => s.open).map(s => s.id).join();
+  const all = Object.fromEntries(ML.LEVELS.map(l => [l.id, { stars: 1 }])), basics = Object.fromEntries(ML.LEVELS.filter(l => l.line === 'basics').map(l => [l.id, { stars: 1 }]));
+  const partly = Object.assign({}, basics); delete partly[ML.LEVELS.find(l => l.line === 'basics').id];
+  if (open({ done: {} }) !== 'prologue') bad('storyState', 'a new player should have only the prologue open');
+  if (open({ done: partly }) !== 'prologue') bad('storyState', 'a line not finished should keep its chapter locked');
+  if (open({ done: basics }) !== 'prologue,basics') bad('storyState', 'finishing Snapshots should open its chapter');
+  if (open({ done: all }) !== order.join()) bad('storyState', 'every station cleared should open every chapter');
+  const st = ML.storyState({ done: basics, seen: { story: { prologue: 1 } } });
+  if (st[0].fresh || !st[1].fresh || st[2].fresh) bad('storyState', 'fresh should mean open and not read yet');
+} else bad('ML.storyState', 'missing');
+console.log(fails ? `\n${fails} problem(s) in the lessons` : `lessons: ${ML.LINES.length} chapters and ${ML.LEVELS.length} lessons, each with a two-question warm-up; the Town Hall's story in ${story.length} chapters`);
 process.exit(fails ? 1 : 0);

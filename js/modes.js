@@ -391,11 +391,13 @@ UI.saveCode = async function () {
 const num = (v, max = 1e9) => Number.isFinite(+v) && +v >= 0 ? Math.min(Math.floor(+v), max) : 0;
 const str = v => typeof v === 'string' ? v.slice(0, 120) : '';
 const ids = () => new Set(ML.LEVELS.map(l => l.id));
-/* what the player has already been shown: flags, plus two sets of lines (ch: chapter intros, rides: videos watched) */
-const NESTED = ['ch', 'rides'], isLine = k => ML.LINES.some(L => L.id === k);
+/* what the player has already been shown: flags, plus sets (ch: chapter intros and rides: videos watched, by line;
+   story: the Town Hall's chapters read, by ML.STORY id) */
+const isLine = k => ML.LINES.some(L => L.id === k), isStory = k => (ML.STORY || []).some(c => c.id === k);
+const SETS = { ch: isLine, rides: isLine, story: isStory }, NESTED = Object.keys(SETS);
 function seenOf(src, flags) {
   const r = flags(src, k => /^[a-z]{1,20}$/.test(k) && !NESTED.includes(k));
-  for (const k of NESTED) { const f = flags(src && src[k], isLine); if (Object.keys(f).length) r[k] = f; }
+  for (const k of NESTED) { const f = flags(src && src[k], SETS[k]); if (Object.keys(f).length) r[k] = f; }
   return r;
 }
 function cleanSave(o) {

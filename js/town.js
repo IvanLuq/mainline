@@ -69,6 +69,19 @@ function build(T) {
   pin.innerHTML = `<span class="tring" aria-hidden="true"></span><img alt="" draggable="false">`;
   if (T.crane) { site.src = T.crane.img; site.addEventListener('error', () => site.remove()); stage.appendChild(site); }
   if (T.pin) { pin.querySelector('img').src = T.pin.img; pin.querySelector('img').addEventListener('error', () => pin.remove()); stage.appendChild(pin); }
+  /* the Town Hall: Mayor Hedley's office, where the story of the city is told (js/hall.js). First in keyboard order,
+     with a flag over it while a chapter is waiting to be read */
+  let hall = null, flag = null;
+  if (T.hall && imgs.hall) {
+    const h = T.hall, x0 = h.at[0] - h.box[2] * 0.19, x1 = h.at[0] + h.box[2] * 0.19, y0 = h.box[1] + h.box[3] * 0.03, y1 = h.at[1] + h.box[3] * 0.15;
+    hall = document.createElement('button');
+    hall.type = 'button'; hall.className = 'thall';
+    Object.assign(hall.style, { left: pct(x0, W), top: pct(y0, H), width: pct(x1 - x0, W), height: pct(y1 - y0, H), zIndex: top + 9 });
+    stage.appendChild(hall);
+    flag = document.createElement('span'); flag.className = 'tflag'; flag.hidden = true; flag.setAttribute('aria-hidden', 'true');
+    Object.assign(flag.style, { left: pct(h.at[0], W), top: pct(y0, H), zIndex: top + 250 });
+    stage.appendChild(flag);
+  }
   /* a button on every lot, in the order of the lines, so the keyboard walks the network */
   const btns = {};
   for (const L of ML.LINES) lvOf(L.id).forEach(l => {
@@ -94,14 +107,27 @@ function build(T) {
     const img = imgs['b:' + id]; if (img && !img.hidden) img.classList.add('hov');
   };
   const hide = id => { tip.hidden = true; const img = imgs['b:' + id]; if (img) img.classList.remove('hov'); };
-  stage.addEventListener('pointerover', e => { const b = e.target.closest('.tlot'); if (b) show(b.dataset.id); });
-  stage.addEventListener('pointerout', e => { const b = e.target.closest('.tlot'); if (b) hide(b.dataset.id); });
-  stage.addEventListener('focusin', e => { const b = e.target.closest('.tlot'); if (b) show(b.dataset.id); });
-  stage.addEventListener('focusout', e => { const b = e.target.closest('.tlot'); if (b) hide(b.dataset.id); });
+  /* the hall's card: what it is, and how much of the story is open */
+  const showHall = () => {
+    const st = ML.storyState ? ML.storyState(S.profile) : [], open = st.filter(c => c.open).length, fresh = st.filter(c => c.fresh).length;
+    tip.innerHTML = `<span class="tcode" style="background:#0057b8">Town Hall</span><b>The story of Mainline City</b><small>${open} of ${st.length} chapters open${fresh ? ` · <span class="tip-new">${fresh} new</span>` : ''}</small>`;
+    tip.style.left = pct(T.hall.at[0], W); tip.style.top = pct(T.hall.box[1] + T.hall.box[3] * 0.03, H);
+    tip.hidden = false; imgs.hall.classList.add('hov');
+  };
+  const hideHall = () => { tip.hidden = true; imgs.hall.classList.remove('hov'); };
+  const over = (e, on) => {
+    const b = e.target.closest('.tlot, .thall, .tflag'); if (!b) return;
+    if (!b.classList.contains('tlot')) on ? showHall() : hideHall(); else on ? show(b.dataset.id) : hide(b.dataset.id);
+  };
+  stage.addEventListener('pointerover', e => over(e, true));
+  stage.addEventListener('pointerout', e => over(e, false));
+  stage.addEventListener('focusin', e => over(e, true));
+  stage.addEventListener('focusout', e => over(e, false));
   /* a mouse boards on click; a finger shows the station's card first, and boards on a second tap */
   let touch = false, shown = null;
   stage.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; });
   stage.addEventListener('click', e => {
+    if (e.target.closest('.thall, .tflag')) { if (shown) { hide(shown); shown = null; } hideHall(); if (UI.townHall) UI.townHall(); return; }
     const b = e.target.closest('.tlot, .tcall');
     if (!b) { if (shown) { hide(shown); shown = null; } return; }
     if (touch && b.classList.contains('tlot') && shown !== b.dataset.id) {
@@ -113,8 +139,18 @@ function build(T) {
     UI.boardLevel(b.dataset.id);
   });
   document.body.classList.add('has-town');
-  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, scrolled: null };
+  return { wrap, stage, imgs, btns, site, pin, tip, call, trains, hall, flag, scrolled: null };
 }
+
+/* the flag over the Town Hall, and its button's name: a chapter open and not read yet */
+UI.townFlag = function () {
+  if (!built || !built.hall) return;
+  const st = ML.storyState ? ML.storyState(S.profile) : [], fresh = st.filter(c => c.fresh), first = fresh[0];
+  const word = !first ? '' : first.id === 'prologue' ? 'Read the story' : fresh.length > 1 ? `${fresh.length} new chapters` : first.id === 'epilogue' ? 'The last chapter' : 'New chapter';
+  built.flag.hidden = !first;
+  if (first) built.flag.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 3.5c2-.9 3.9-.9 5.5.4v9c-1.6-1.3-3.5-1.3-5.5-.4zM13.5 3.5c-2-.9-3.9-.9-5.5.4v9c1.6-1.3 3.5-1.3 5.5-.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${esc(word)}`;
+  built.hall.setAttribute('aria-label', `Town Hall: the story of Mainline City, told by Mayor Hedley. ${st.filter(c => c.open).length} of ${st.length} chapters open${fresh.length ? `, ${fresh.length} not read yet` : ''}.`);
+};
 
 /* where a stack picture sits when moved from the lot it was rendered on to another lot */
 function moved(sprite, lot, T) {
@@ -205,6 +241,7 @@ UI.renderTown = function () {
   }
   P.town = now;
   if (fresh.length || !had) UI.save();
+  UI.townFlag();
   /* the bar under the town */
   const total = Object.keys(T.lots).length, n = now.filter(k => !k.startsWith('line:')).length, marks = now.length - n;
   const seg = ML.LINES.map(L => { const lv = lvOf(L.id), d = lv.filter(l => P.done[l.id]).length; return `<span class="seg" style="flex:${lv.length};--c:${L.color}" title="${esc(L.name)}: ${d} of ${lv.length}"><i style="width:${Math.round(d / lv.length * 100)}%"></i></span>`; }).join('');
@@ -229,7 +266,7 @@ function guide(b, { n, total, fresh, had, next }) {
   const stop = next ? `Next stop: <b>${esc(next.title)}</b> (${esc(UI.levelCode(next))})${UI.TOPIC[next.id] ? `, all about <code>${esc(UI.TOPIC[next.id])}</code>` : ''}.` : '';
   let pose = 'point', expr = 'smile', text;
   if (n === total) { pose = 'cheer'; expr = 'cheer'; text = 'Every station is built. Mainline City is complete, and you can run a whole Git network.'; }
-  else if (marks.length && had) { pose = 'ribbon'; expr = 'cheer'; text = `The ${esc(marks.map(m => m.line.name).join(' and '))} line${marks.length > 1 ? 's are' : ' is'} complete, so ${marks.length > 1 ? 'their landmarks are' : 'its landmark is'} open! ${stop}`; }
+  else if (marks.length && had) { pose = 'ribbon'; expr = 'cheer'; text = `The ${esc(marks.map(m => m.line.name).join(' and '))} line${marks.length > 1 ? 's are' : ' is'} complete, so ${marks.length > 1 ? 'their landmarks are' : 'its landmark is'} open! ${marks.length > 1 ? 'Their stories are' : 'Its story is'} waiting in the Town Hall. ${stop}`; }
   else if (built && had) { pose = 'cheer'; expr = 'cheer'; text = `${built === 1 ? 'A new building' : `${built} new buildings`} since your last visit. ${stop}`; }
   else if (!n) { pose = 'wave'; text = `Welcome to Mainline City! I’m Mayor Hedley. The lots are empty for now: clear your first station and its building goes up right here. ${stop}`; }
   else if (!had) { pose = 'wave'; text = `Welcome back to Mainline City! Your stations have raised ${n} building${n > 1 ? 's' : ''} so far. ${stop}`; }
