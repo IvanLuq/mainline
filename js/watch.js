@@ -76,23 +76,30 @@ const q = s => P.box.querySelector(s);
 const drop = () => { if (!P) return; stop(); if (P.ro) P.ro.disconnect(); P = null; };
 const closed = () => {
   if (!P) return;
-  const back = P.back, from = P.from;
+  const back = P.back, from = P.from, id = P.clip.id, ret = UI._ret;
   drop();
-  if (back) back(); else if (from && from.isConnected && from.focus) setTimeout(() => from.focus(), 0);
+  if (!back) { if (from && from.isConnected && from.focus) setTimeout(() => from.focus(), 0); return; }
+  back();
+  /* the page you came back to (the card, the lesson) keeps the way back it had, and the focus goes to the Watch it
+     button that opened the clip, not to the page's first button: now, and again once the page has set its own focus */
+  UI._ret = ret;
+  const opener = () => $('#modal').hidden ? null : [...document.querySelectorAll('#mbox [data-watch], #mbox [data-clip]')].find(b => (b.dataset.watch || b.dataset.clip) === id);
+  const put = () => { const b = opener(); if (b && document.activeElement !== b) b.focus(); };
+  put(); setTimeout(put, 60);
 };
 
 UI.watch = function (key, opt = {}) {
   const clip = clipOf(key); if (!clip) return false;
   drop();
   const n = clip.steps.length, L = LINE(clip.line);
-  /* the map keeps one height for the whole clip: tall enough for the most lines it ever shows */
-  let lanes = 1; for (let k = 0; k <= n; k++) { const r = repoOf(build(clip, k).w); if (r) lanes = Math.max(lanes, ML.graph.layout(r).lanes); }
-  P = { clip, n, at: 0, playing: false, timer: null, typer: null, hold: 0, typed: 0, cap: 0, w: null, drawn: false, back: opt.back || null, from: document.activeElement, box: null, ro: null, size: '' };
+  /* every step is built once, up front: the map is fitted to all of them, and stepping back and forth is instant */
+  const steps = []; for (let k = 0; k <= n; k++) steps.push(build(clip, k));
+  P = { clip, n, steps, at: 0, playing: false, timer: null, typer: null, hold: 0, typed: 0, cap: 0, w: null, drawn: false, back: opt.back || null, from: document.activeElement, box: null, ro: null, frame: '', view: null };
   const leave = opt.backLabel || 'Close';
   /* the way out sits under the controls; on a phone it moves up beside the title, so the controls keep one row */
   UI.modal(`<div class="watch" style="--lc:${L.color}">
     <div class="whead"><div><span class="eyebrow"><i class="ldot"></i>Watch it${L.name ? ' · ' + esc(L.name) : ''}</span><h3>${esc(clip.title)}</h3>${clip.summary ? `<p class="wsum">${esc(clip.summary)}</p>` : ''}</div><button type="button" class="btn wx" data-wv="close" aria-label="${esc(leave)}">${opt.back ? 'Back' : 'Close'}</button></div>
-    <div class="wmap" id="wmap" style="height:${84 + 150 * lanes}px"><svg id="wgraph" role="img" aria-label="The map of this clip: ${esc(clip.title)}"></svg></div>
+    <div class="wmap" id="wmap" style="overflow:hidden"><div class="wfit" style="position:absolute;left:0;top:0"><svg id="wgraph" role="img" aria-label="The map of this clip: ${esc(clip.title)}"></svg></div></div>
     <div class="wfiles" id="wfiles" hidden></div>
     <div class="wlow"><div class="wterm" role="region" aria-label="Terminal"><div class="tout" id="wout"></div></div><div class="wcap" id="wcap" aria-live="polite" aria-atomic="true"></div></div>
     <div class="wbar" role="group" aria-label="Steps">${clip.steps.map((c, i) => `<button type="button" class="wseg" data-wgo="${i + 1}" aria-label="Step ${i + 1}: ${esc(c)}" title="${esc(c)}"><i></i></button>`).join('')}</div>
@@ -107,8 +114,9 @@ UI.watch = function (key, opt = {}) {
   </div>`, closed);
   P.box = $('#mbox .watch');
   const box = q('#wmap');
-  /* the map takes the room the rest leaves: redraw it when that changes (a turned phone, a resized window) */
-  if (window.ResizeObserver) { P.ro = new ResizeObserver(() => { if (live() && P.w && box.clientWidth + 'x' + box.clientHeight !== P.size) map(P.w, true); }); P.ro.observe(box); }
+  fit();
+  /* the map takes the room the rest leaves: fit it again when that changes (a turned phone, a resized window) */
+  if (window.ResizeObserver) { P.ro = new ResizeObserver(() => { if (!live() || !P.w) return; if (frameOf(box) !== P.frame) { fit(); map(P.w, true); } else view(); }); P.ro.observe(box); }
   show(0, false);
   /* the dialog focuses its first button, a step of the bar: hand the focus to Play, and show the dialog from the top */
   setTimeout(() => { if (!live()) return; q('.wplay').focus({ preventScroll: true }); $('#mbox').scrollTop = 0; }, 40);
@@ -123,7 +131,7 @@ function show(k, typed) {
   if (!live()) { drop(); return; }
   stop();
   k = Math.max(0, Math.min(P.n, k));
-  const b = build(P.clip, k), typing = typed && k > 0 && !still();
+  const b = P.steps[k], typing = typed && k > 0 && !still();
   P.at = k; P.w = b.w; P.typed = 0; P.failed = b.outs.filter(o => !o.ok).length;
   term(b, typing); bar(); ctl();
   if (!typing) return land(b);
@@ -139,7 +147,8 @@ function show(k, typed) {
 }
 /* the command has run: its output, the map, what changed */
 function land(b) {
-  term(b, false); map(b.w); files(b.w); caption(b);
+  /* the map last: it is fitted to the room the terminal, the files and the caption leave it */
+  term(b, false); files(b.w); caption(b); map(b.w);
   if (P.playing) schedule(P.at ? undefined : START); else { bar(); ctl(); }
 }
 function schedule(ms) {
@@ -171,17 +180,41 @@ function term(b, typing) {
   });
   out.innerHTML = h; out.scrollTop = out.scrollHeight;
 }
+const EMPTY = r => r ? 'No commits yet: the first commit builds the first station.' : 'Not a repository yet.';
 function map(w, quiet) {
-  const svg = q('#wgraph'), box = q('#wmap'), r = repoOf(w);
-  const res = ML.graph.draw(svg, r, { noAnim: quiet || !P.drawn, empty: r ? 'No commits yet: the first commit builds the first station.' : 'Not a repository yet.' });
-  P.drawn = true; P.size = box.clientWidth + 'x' + box.clientHeight;
-  /* keep the red pin in view as the line grows, and when the map is shorter than its lines, as they move */
-  if (res.headPos) {
-    const [x, y] = res.headPos, to = {}, left = Math.max(0, x - box.clientWidth * 0.62);
-    if (left > box.scrollLeft || x < box.scrollLeft + 40) to.left = left;
-    if (res.H > box.clientHeight + 1) to.top = Math.max(0, Math.min(res.H - box.clientHeight, y - box.clientHeight * 0.45));
-    if ('left' in to || 'top' in to) box.scrollTo(Object.assign(to, { behavior: quiet || still() ? 'auto' : 'smooth' }));
+  const svg = q('#wgraph'), r = repoOf(w);
+  ML.graph.draw(svg, r, { noAnim: quiet || !P.drawn, empty: EMPTY(r) });
+  P.drawn = true; view();
+}
+/* The whole map is always in view. Every step of the clip is drawn once, unseen, into one frame (the same frame the
+   clip then plays in, so stations keep their places), and the box shows everything those drawings covered, ghost
+   stations and labels included: at full size when it fits, scaled down (never up) when the box is smaller. */
+const frameOf = box => box.clientWidth < 560 ? 'near' : 'wide';
+function fit() {
+  const box = q('#wmap'), holder = q('.wfit'), svg = q('#wgraph');
+  let cols = 1, lanes = 1;
+  for (const b of P.steps) { const r = repoOf(b.w); if (r) { const l = ML.graph.layout(r); cols = Math.max(cols, l.cols); lanes = Math.max(lanes, l.lanes); } }
+  /* the frame is as wide and tall as the biggest step needs; on a phone, under 560 px, so the stations stand closer */
+  holder.style.width = (frameOf(box) === 'near' ? 559 : Math.max(560, 260 + (cols - 1) * 116)) + 'px'; holder.style.height = (124 + 150 * lanes) + 'px';
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const b of P.steps) {
+    const r = repoOf(b.w);
+    ML.graph.draw(svg, r, { noAnim: true, empty: EMPTY(r) });
+    const bb = svg.getBBox();
+    if (bb.width || bb.height) { x0 = Math.min(x0, bb.x); y0 = Math.min(y0, bb.y); x1 = Math.max(x1, bb.x + bb.width); y1 = Math.max(y1, bb.y + bb.height); }
   }
+  delete svg._pos; P.drawn = false; P.frame = frameOf(box);
+  const pad = 18;
+  P.view = x1 > x0 ? { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad } : null;
+  /* the box asks for the height the map needs at full size; on a short screen it gives way, and the map scales */
+  if (P.view) box.style.height = Math.ceil(Math.max(180, P.view.h)) + 'px';
+}
+function view() {
+  const box = q('#wmap'), svg = q('#wgraph'), v = P.view, bw = box.clientWidth, bh = box.clientHeight;
+  if (!v || !bw || !bh) return;
+  const s = Math.min(1, bw / v.w, bh / v.h), vw = bw / s, vh = bh / s;
+  svg.setAttribute('viewBox', `${(v.x + v.w / 2 - vw / 2).toFixed(1)} ${(v.y + v.h / 2 - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  svg.style.width = bw + 'px'; svg.style.height = bh + 'px';
 }
 /* the Files panel's idea, small: shown only when the clip's repository has files */
 function files(w) {
@@ -204,12 +237,32 @@ function caption(b) {
   const k = P.at, o = b.outs[k - 1];
   let text, expr = 'smile';
   if (!k) text = opening(b.w);
-  else if (!o.ok) { expr = 'oops'; text = (UI.explainFail && UI.explainFail(o.lines.map(l => l.map(x => x[1]).join('')).join('\n'))) || 'Git refused that command: its output says why.'; }
-  else { const said = b.said.slice(0, 2); text = said.length ? said.join(' ') : 'Nothing on the map changed: that command only looks around.'; if (k === P.n) expr = 'cheer'; }
+  else if (!o.ok) {
+    /* a refusal says why; a conflict is no refusal: Git stopped to ask, and the coach says what to do (as in the game) */
+    const out = o.lines.map(l => l.map(x => x[1]).join('')).join('\n'), conflict = /CONFLICT/.test(out);
+    expr = conflict ? 'think' : 'oops';
+    text = (!conflict && UI.explainFail && UI.explainFail(out)) || b.said.slice(0, 2).join(' ') || 'Git refused that command: its output says why.';
+  }
+  else { const said = b.said.slice(0, 2); text = said.length ? said.join(' ') : quiet(b, o.cmd); if (k === P.n) expr = 'cheer'; }
+  text = clipWords(text);
   P.cap = text.length;
   const where = k ? `Step ${k} of ${P.n}: ${o.cmd}.` : `${P.clip.title}: the starting point.`;
   q('#wcap').innerHTML = `<span class="sr">${esc(where)} </span>${UI.hedSay(`<p>${esc(text)}</p>`, expr, 'wsay')}`;
 }
+/* a step the coach has no words for: a look-only command, or (in a conflict) a file rewritten by hand */
+function quiet(b, cmd) {
+  if (!UI.isMove(cmd)) return 'Nothing on the map changed: that command only looks around.';
+  const r = repoOf(b.w), fixed = r ? Object.keys(r.conflicts).filter(p => r.conflicts[p] && r.work[p] != null && !ML.hasMarkers(r.work[p])) : [];
+  if (fixed.length) return `No more conflict markers in ${list(fixed)}: it holds the text you chose. Now git add ${fixed.length > 1 ? 'them' : 'it'} to mark the conflict resolved.`;
+  return 'Nothing on the map changed.';
+}
+/* the coach speaks about the play screen; the clip has no Files panel to click, so those words change */
+const WORDS = [
+  [' Your files show as untracked (?) in the Files panel until you add them.', ' Your files stay untracked until you add them.'],
+  ['Click it in the Files panel, keep the text you want, then', 'Edit it to keep the text you want, then'],
+  [' (the middle column)', '']
+];
+const clipWords = t => WORDS.reduce((s, [a, b]) => s.split(a).join(b), t);
 function bar() {
   P.box.querySelectorAll('.wseg').forEach((s, i) => {
     const next = P.playing && !!P.timer && i === P.at;

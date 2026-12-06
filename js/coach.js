@@ -290,13 +290,16 @@ UI.explainStep = function (a, b, line, ok, world) {
   for (const x of b.remotes) if (!a.remotes.includes(x)) out.push(`New remote ${x}: a short name for that address, so you can push and fetch with it.`);
   const rmoved = Object.keys(b.rr).filter(x => a.rr[x] !== b.rr[x]);
   if (rmoved.length && (sub === 'fetch' || sub === 'remote')) out.push(`Downloaded: ${list(rmoved)} now show${rmoved.length > 1 ? '' : 's'} what is on GitHub (dotted). Your own lines did not move: merge or pull to bring that work in.`);
+  /* a squash merge stages the other line's changes and stops: no station until you commit */
+  if (sub === 'merge' && b.op === 'squash' && a.op !== 'squash') out.push(`Squashed: every change from ${cmd.trim().split(/\s+/).pop()} is staged here as one. No new station yet: the next commit saves it all as a single station on ${on}.`);
   /* the staging area and the working folder */
   if (!fresh.length && a.head === b.head && a.hb === b.hb && !b.op && a.stash === b.stash) {
     const ign = new Set((r.statusData().ignored) || []);
     const staged = [], unstaged = [], removed = [], created = [], changed = [], deleted = [], restored = [], ignored = [];
     for (const p of new Set([...Object.keys(a.idx), ...Object.keys(b.idx), ...Object.keys(a.work), ...Object.keys(b.work)])) {
       const iA = a.idx[p], iB = b.idx[p], wA = a.work[p], wB = b.work[p];
-      if (iA !== iB) { if (iB === undefined && wB === undefined) removed.push(p); else if (iB === undefined || iB === b.ht[p]) unstaged.push(p); else staged.push(p); }
+      /* back to the saved version in both places (git reset --hard) is a discarded edit, not an unstaged one */
+      if (iA !== iB) { if (iB === undefined && wB === undefined) removed.push(p); else if (iB === undefined || iB === b.ht[p]) (wA !== wB && wB === iB ? restored : unstaged).push(p); else staged.push(p); }
       else if (wA !== wB) { if (wA === undefined) (ign.has(p) ? ignored : created).push(p); else if (wB === undefined) deleted.push(p); else if (wB === b.idx[p]) restored.push(p); else changed.push(p); }
     }
     if (sub === 'mv' && removed.length === 1 && staged.length === 1) out.push(`Renamed ${removed[0]} to ${staged[0]}, and the rename is staged.`);
