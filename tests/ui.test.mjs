@@ -326,6 +326,21 @@ const sty = await evaluate(`
   delete document.documentElement.dataset.theme;
   return { ok: dark && mono && plain && word, dark, mono, plain, word };`);
 console.log(`${sty.ok ? 'PASS' : 'FAIL'}  styles apart       ${ticks(sty)}`);
+
+/* 3i. a linked word in a brief opens a note beside it (the card's summary), and its button opens the whole card */
+const tip = await evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(300); /* boarding focuses the terminal 30 ms later */
+  const w = q('#lbrief .gterm'); w.click(); await wait(100);
+  const el = q('#gtip'), card = window.BL_CONTENT.cards.find(c => c.id === w.dataset.card);
+  const shown = !!el && el.matches(':popover-open') && el.textContent.includes(card.summary.slice(0, 30)) && w.getAttribute('aria-expanded') === 'true';
+  const r = el.getBoundingClientRect(), inside = r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, focused = el.contains(document.activeElement);
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); el.hidePopover(); await wait(50);
+  const back = document.activeElement === w && w.getAttribute('aria-expanded') === 'false';
+  w.click(); await wait(100); q('#gtip [data-tip]').click(); await wait(100);
+  const full = !q('#modal').hidden && !!q('#mbox #mcard') && !q('#gtip').matches(':popover-open'); UI.close();
+  return { ok: shown && inside && focused && back && full, shown, inside, focused, back, full };`);
+console.log(`${tip.ok ? 'PASS' : 'FAIL'}  word notes         ${ticks(tip)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 
 /* 4. play each level the way a person would: typed commands, the editor, the rebase todo list.
@@ -362,7 +377,7 @@ for (const lid of ids) {
   return { id: level.id, ok: UI.S.completed && !err && moves <= par, moves, par, err, goals: ML.check(UI.S.w, level) };`));
 }
 
-let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1);
+let fails = (lock.ok ? 0 : 1) + (th.ok ? 0 : 1) + (rl.ok ? 0 : 1) + (sv.ok ? 0 : 1) + (fin.ok ? 0 : 1) + (wt.ok ? 0 : 1) + (ask.ok ? 0 : 1) + (rd.ok ? 0 : 1) + (sty.ok ? 0 : 1) + (tip.ok ? 0 : 1);
 for (const r of results) {
   if (!r.ok) fails++;
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.id.padEnd(16)} moves ${r.moves}, par ${r.par}${r.ok ? '' : '  goals ' + r.goals.map(g => g ? '✓' : '✗').join('')}${r.err ? '  ' + r.err : ''}`);

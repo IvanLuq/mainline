@@ -79,14 +79,40 @@ UI.linkTerms = function (el) {
       used.add(best.id);
       const after = n.splitText(best.m.index); after.data = after.data.slice(best.m[0].length);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'gterm'; b.dataset.card = best.id; b.textContent = best.m[0];
-      b.title = 'What is this? Open its Field guide card';
+      b.title = 'What is this?'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
       n.parentNode.insertBefore(b, after);
       walk({ childNodes: [after] }); // the rest of the text may hold other terms
     }
   };
   walk(el);
 };
-document.addEventListener('click', e => { const t = e.target.closest('button.gterm[data-card]'); if (t && UI.cardModal) UI.cardModal(t.dataset.card); });
+/* a linked word opens a small note beside it, the card's summary with a button for the whole card, so the station stays
+   in view. The browser's popover closes it on Escape or a click elsewhere; without popovers the card opens as a dialog. */
+let tipFrom = null;
+const tipEl = () => {
+  let el = $('#gtip'); if (el) return el;
+  el = document.createElement('div'); el.id = 'gtip'; el.className = 'gtip'; el.setAttribute('popover', 'auto'); el.setAttribute('role', 'dialog');
+  let inside = false; /* focus was in the note as it closed (Escape): give it back to the word, not to what had it before */
+  el.addEventListener('beforetoggle', e => { if (e.newState === 'closed') inside = el.contains(document.activeElement); });
+  el.addEventListener('toggle', e => { if (e.newState !== 'closed' || !tipFrom) return; const w = tipFrom; tipFrom = null; w.setAttribute('aria-expanded', 'false'); if (inside && w.isConnected) w.focus({ preventScroll: true }); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b) return; const id = b.dataset.tip; tipFrom = null; el.hidePopover(); if (UI.cardModal) UI.cardModal(id); });
+  document.body.appendChild(el); return el;
+};
+UI.wordTip = function (t) {
+  const c = window.BL_CONTENT && window.BL_CONTENT.cards.find(x => x.id === t.dataset.card);
+  if (!c) return;
+  if (!HTMLElement.prototype.showPopover) { if (UI.cardModal) UI.cardModal(c.id); return; }
+  const el = tipEl(); if (el.matches(':popover-open')) el.hidePopover();
+  el.setAttribute('aria-label', c.title);
+  el.innerHTML = `<b>${esc(c.title)}</b><p>${esc(c.summary || '')}</p><button type="button" class="btn" data-tip="${esc(c.id)}">Open the card</button>`;
+  el.showPopover(); tipFrom = t; t.setAttribute('aria-expanded', 'true');
+  const r = t.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const below = r.bottom + 8 + h <= innerHeight - 8;
+  el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  el.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
+  el.querySelector('button').focus({ preventScroll: true });
+};
+document.addEventListener('click', e => { const t = e.target.closest('button.gterm[data-card]'); if (t) UI.wordTip(t); });
 if (S.level && $('#lbrief')) UI.linkTerms($('#lbrief')); // a station brought back while app.js loaded drew its brief before this
 const LOOPED = ['three-areas', 'commits', 'branch', 'merge']; // the pictures with a -loop.webp beside them in assets/3d (tests/lessons.test.js checks)
 UI.loopPics = box => {

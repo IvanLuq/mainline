@@ -1117,3 +1117,7 @@ code,kbd,.mono{font-size:max(13px,.88em)}
 .ride .rend .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .ride .rend .btn:not(.red){background:#eef1f4;color:#14161a;border-color:#eef1f4}
 .rcard .rseen{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:var(--muted);font-weight:600}
+/* a linked word's note: the card's summary beside the word */
+.gtip{position:fixed;inset:auto;margin:0;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:14px 16px 14px;border:0;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:var(--sh-3);font-size:15px;line-height:1.45}
+.gtip b{display:block;font:600 18px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
+.gtip p{margin:6px 0 12px}

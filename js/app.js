@@ -567,7 +567,7 @@ function bind() {
   $('#mission').addEventListener('click', e => {
     const c = e.target.closest('[data-cmd]'); if (c) { const i = $('#tinput'); i.value = c.dataset.cmd; i.focus(); return; }
     const ed = e.target.closest('[data-edit]'); if (ed) { UI.exec('edit ' + ed.dataset.edit); return; }
-    const k = e.target.closest('[data-card]'); if (k) { UI.cardModal(k.dataset.card); return; }
+    const k = e.target.closest('[data-card]:not(.gterm)'); if (k) { UI.cardModal(k.dataset.card); return; }
     if (e.target.id === 'bmore') { const o = $('#lbrief').classList.toggle('open'); e.target.textContent = o ? 'Show less' : 'Read the whole brief'; return; }
     if (e.target.id === 'sb-push' || e.target.id === 'sb-pr') { const st = { sb: e.target.id.slice(3), n: S.history.filter(h => h && h.sb).length + 1 }; UI.record(st); UI.sandboxEvent(st); UI.afterChange(); }
   });
