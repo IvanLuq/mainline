@@ -1,0 +1,96 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:03.916
+I'm Mayor Hedley, and
+this is the Remotes line.
+
+2
+00:00:04.433 --> 00:00:06.763
+Git keeps the whole
+history on your laptop,
+
+3
+00:00:06.813 --> 00:00:11.134
+but a team needs one shared copy:
+a remote, usually on GitHub.
+
+4
+00:00:11.190 --> 00:00:13.323
+Every clone is a full copy of the network,
+
+5
+00:00:13.373 --> 00:00:17.182
+and GitHub is the depot where
+the team swaps new stations.
+
+6
+00:00:17.433 --> 00:00:22.073
+git clone copies the whole network to
+your laptop: every station, every line.
+
+7
+00:00:22.123 --> 00:00:26.467
+It also puts up a signpost called
+origin, pointing back to the depot.
+
+8
+00:00:26.567 --> 00:00:29.518
+New stations stay on your
+laptop until you push.
+
+9
+00:00:29.644 --> 00:00:32.485
+git push sends them to the
+depot, and origin/main,
+
+10
+00:00:32.535 --> 00:00:35.044
+your record of it, moves to match.
+
+11
+00:00:35.133 --> 00:00:36.813
+Teammates push too.
+
+12
+00:00:36.863 --> 00:00:40.435
+git fetch brings their stations
+down and moves origin/main,
+
+13
+00:00:40.485 --> 00:00:43.749
+but leaves your own line
+alone, so it's always safe.
+
+14
+00:00:43.833 --> 00:00:48.966
+git pull is fetch, then join: your main
+slides forward to their newest station.
+
+15
+00:00:49.033 --> 00:00:51.862
+If a teammate pushed first,
+your push is refused,
+
+16
+00:00:51.912 --> 00:00:54.115
+so their work isn't knocked off the line.
+
+17
+00:00:54.165 --> 00:00:58.857
+git pull --rebase puts your station
+after theirs. Then push again.
+
+18
+00:00:59.200 --> 00:01:01.600
+On this line, you'll
+clone a repository, push,
+
+19
+00:01:01.650 --> 00:01:05.884
+fetch and pull without losing anyone's
+work, and fix a rejected push.
+
+20
+00:01:05.934 --> 00:01:07.956
+Board the line in Mainline!

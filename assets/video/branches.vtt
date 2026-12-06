@@ -1,0 +1,103 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:03.730
+I'm Mayor Hedley, and
+this is the Branches line.
+
+2
+00:00:04.233 --> 00:00:06.180
+A branch is a named line of work:
+
+3
+00:00:06.230 --> 00:00:09.680
+a label on a commit that moves
+forward each time you commit.
+
+4
+00:00:09.980 --> 00:00:13.534
+On my map, it's a new coloured
+line leaving the main line.
+
+5
+00:00:13.660 --> 00:00:16.611
+A merge builds a junction
+where they meet again.
+
+6
+00:00:16.867 --> 00:00:20.433
+git switch -c makes a new
+branch and puts you on it.
+
+7
+00:00:20.489 --> 00:00:24.833
+Nothing is copied: it's just a new line
+name on the station where you stand.
+
+8
+00:00:24.900 --> 00:00:27.311
+Commit, and only your
+new line moves forward.
+
+9
+00:00:27.361 --> 00:00:29.430
+main stays right where it was.
+
+10
+00:00:29.500 --> 00:00:33.240
+git switch main takes you back,
+and your files change to match:
+
+11
+00:00:33.447 --> 00:00:36.630
+menu dot html is gone, until you return.
+
+12
+00:00:36.700 --> 00:00:39.430
+Meanwhile, main gets a fix of its own.
+
+13
+00:00:39.486 --> 00:00:43.412
+Now the lines have diverged:
+each has work the other lacks.
+
+14
+00:00:43.500 --> 00:00:45.760
+git merge joins them with a junction:
+
+15
+00:00:45.810 --> 00:00:49.574
+a merge commit with two parents,
+so both journeys stay on the map.
+
+16
+00:00:49.700 --> 00:00:53.858
+If both lines changed the same
+lines, Git stops and lets you decide.
+
+17
+00:00:53.914 --> 00:00:55.460
+That's a conflict.
+
+18
+00:00:55.533 --> 00:00:58.966
+Once it's merged, git branch
+-d takes the sign down.
+
+19
+00:00:59.016 --> 00:01:01.920
+The stations stay: main runs through them.
+
+20
+00:01:02.267 --> 00:01:05.027
+On this line, you'll open
+new lines, merge them,
+
+21
+00:01:05.077 --> 00:01:08.666
+settle conflicts by hand, and
+find your way to any commit.
+
+22
+00:01:08.792 --> 00:01:10.790
+Board the line in Mainline!

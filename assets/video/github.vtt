@@ -1,0 +1,82 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:04.520
+I'm Mayor Hedley, and this is
+the GitHub collaboration line.
+
+2
+00:00:05.033 --> 00:00:07.526
+GitHub adds teamwork on top of Git.
+
+3
+00:00:07.576 --> 00:00:12.495
+A pull request asks to join your new line
+to main: teammates inspect the track,
+
+4
+00:00:12.545 --> 00:00:17.597
+automated checks show a red or green
+signal, and then someone opens the junction.
+
+5
+00:00:17.833 --> 00:00:20.535
+It starts with an issue:
+a numbered fault report.
+
+6
+00:00:20.585 --> 00:00:25.335
+gh, GitHub's command-line tool,
+opens one right from the terminal.
+
+7
+00:00:25.433 --> 00:00:29.359
+Fix it on a branch of its own,
+commit, and push the branch up.
+
+8
+00:00:32.167 --> 00:00:36.564
+Then open a pull request: your
+request to join this line to main.
+
+9
+00:00:36.614 --> 00:00:41.062
+Fixes #7 in its description
+closes the issue when it merges.
+
+10
+00:00:41.133 --> 00:00:45.070
+The checks run the tests, and
+red keeps your train out of main.
+
+11
+00:00:45.196 --> 00:00:48.913
+Fix it on the same branch, push,
+and the signal turns green.
+
+12
+00:00:49.100 --> 00:00:51.633
+Once a reviewer approves, merge it.
+
+13
+00:00:51.689 --> 00:00:55.319
+Squash turns the whole pull request
+into one new station on main,
+
+14
+00:00:55.369 --> 00:00:57.809
+and issue seven closes itself.
+
+15
+00:00:58.167 --> 00:01:01.821
+On this line, you'll track work
+with issues, open pull requests,
+
+16
+00:01:01.871 --> 00:01:06.005
+handle reviews and checks, and
+contribute through forks and releases.
+
+17
+00:01:06.062 --> 00:01:08.084
+Board the line in Mainline!

@@ -1,0 +1,92 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:04.380
+I'm Mayor Hedley, and this
+is the Undo & rescue line.
+
+2
+00:00:04.900 --> 00:00:07.718
+Almost every mistake in Git can be undone.
+
+3
+00:00:07.768 --> 00:00:10.957
+The question is: does anyone
+else have the commit yet?
+
+4
+00:00:11.007 --> 00:00:14.509
+On a line only you ride, you
+can cut the last stations off.
+
+5
+00:00:14.559 --> 00:00:19.182
+On a line everyone rides, you add a
+new station that reverses the bad one.
+
+6
+00:00:19.433 --> 00:00:24.636
+git reset --soft HEAD~2 moves the
+end of the line back two stations.
+
+7
+00:00:24.692 --> 00:00:29.071
+Their changes wait on the platform,
+staged, ready to seal into one.
+
+8
+00:00:29.167 --> 00:00:33.906
+Reset --hard goes further: it cuts the
+line back and sweeps your files clean.
+
+9
+00:00:33.962 --> 00:00:38.062
+Uncommitted work is gone for
+good, so check git status first.
+
+10
+00:00:38.133 --> 00:00:43.173
+Already shared? git revert adds a new
+station that runs the bad one in reverse.
+
+11
+00:00:43.230 --> 00:00:47.260
+History only grows, so a
+plain git push shares the fix.
+
+12
+00:00:47.333 --> 00:00:50.237
+An urgent fix comes in
+halfway through your work?
+
+13
+00:00:50.294 --> 00:00:55.113
+git stash parks your changes on a siding,
+and git stash pop brings them back.
+
+14
+00:00:55.200 --> 00:00:56.775
+And if a commit seems lost,
+
+15
+00:00:56.825 --> 00:01:00.879
+git reflog is the driver's
+logbook: every place HEAD has been.
+
+16
+00:01:00.935 --> 00:01:03.305
+Find the commit, and put a branch on it.
+
+17
+00:01:03.667 --> 00:01:07.866
+On this line, you'll step a branch
+back, undo a shared commit safely,
+
+18
+00:01:07.916 --> 00:01:11.122
+park unfinished work,
+and rescue lost commits.
+
+19
+00:01:11.179 --> 00:01:13.166
+Board the line in Mainline!

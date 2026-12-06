@@ -1,0 +1,91 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:04.055
+I'm Mayor Hedley, and this
+is the Pro toolkit line.
+
+2
+00:00:04.567 --> 00:00:07.187
+A few tools turn history into answers.
+
+3
+00:00:07.237 --> 00:00:11.727
+Think of them as my inspection crew: one
+checks the middle of a suspect stretch,
+
+4
+00:00:11.777 --> 00:00:14.188
+one reads the logbook
+of each piece of track,
+
+5
+00:00:14.238 --> 00:00:17.316
+and one bolts plaques on
+the stations that matter.
+
+6
+00:00:17.567 --> 00:00:20.912
+Prices broke somewhere after v1.0.
+
+7
+00:00:21.120 --> 00:00:25.551
+Start git bisect, mark
+today bad and v1.0 good,
+
+8
+00:00:25.601 --> 00:00:29.434
+and Git checks out the station
+halfway along the suspect stretch.
+
+9
+00:00:29.533 --> 00:00:34.167
+Test it, answer good or bad, and
+each answer rules out half the track.
+
+10
+00:00:34.223 --> 00:00:37.824
+Three answers later, Git
+names the first bad commit.
+
+11
+00:00:37.900 --> 00:00:41.745
+git blame shows who last changed
+each line, and in which commit.
+
+12
+00:00:41.952 --> 00:00:46.423
+There's Sam's rounding. Last, mind
+you: not always who wrote it first.
+
+13
+00:00:46.500 --> 00:00:48.354
+An alias is your own shortcut.
+
+14
+00:00:48.404 --> 00:00:51.122
+Now git st runs git status.
+
+15
+00:00:51.200 --> 00:00:53.855
+And a tag is a plaque
+bolted to one station.
+
+16
+00:00:53.905 --> 00:00:58.748
+It never moves, and an annotated one
+records who put it there, when, and why.
+
+17
+00:00:59.100 --> 00:01:02.359
+On this line, you'll track down
+the commit that brought in a bug,
+
+18
+00:01:02.409 --> 00:01:06.590
+see who last changed each line, and
+make shortcuts and release tags.
+
+19
+00:01:06.995 --> 00:01:08.924
+Board the line in Mainline!

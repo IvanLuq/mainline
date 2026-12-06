@@ -1,0 +1,106 @@
+WEBVTT
+
+1
+00:00:00.733 --> 00:00:03.962
+I'm Mayor Hedley, and this
+is the Snapshots line.
+
+2
+00:00:04.467 --> 00:00:07.714
+Git saves your project as
+snapshots, called commits:
+
+3
+00:00:07.764 --> 00:00:10.959
+a copy of every file Git
+follows, at one moment.
+
+4
+00:00:11.015 --> 00:00:15.939
+On my network, each commit is a station,
+and the line of stations is your history.
+
+5
+00:00:16.065 --> 00:00:20.421
+You can ride back to any stop and
+find your files exactly as they were.
+
+6
+00:00:20.667 --> 00:00:23.531
+git init turns your
+folder into a repository:
+
+7
+00:00:23.581 --> 00:00:26.462
+the track is laid, but
+there are no stations yet.
+
+8
+00:00:26.518 --> 00:00:31.420
+git status shows two files Git has
+never stored. They're untracked.
+
+9
+00:00:31.500 --> 00:00:35.112
+git add puts files on the
+platform: the staging area.
+
+10
+00:00:35.320 --> 00:00:38.073
+Only what waits there
+boards the next train.
+
+11
+00:00:38.167 --> 00:00:41.507
+git commit seals what's on
+the platform into a snapshot:
+
+12
+00:00:41.557 --> 00:00:44.183
+a new station, named by its hash.
+
+13
+00:00:44.390 --> 00:00:47.619
+My red pin moves onto it. You are here.
+
+14
+00:00:47.700 --> 00:00:49.113
+Now change a file.
+
+15
+00:00:49.163 --> 00:00:52.143
+git diff shows what changed
+and isn't staged yet:
+
+16
+00:00:52.193 --> 00:00:55.248
+plus for new lines,
+minus for removed ones.
+
+17
+00:00:55.333 --> 00:00:58.859
+Stage it, commit it, and the
+line grows by one station.
+
+18
+00:00:58.909 --> 00:01:02.788
+Edit, stage, commit:
+that's the everyday loop.
+
+19
+00:01:02.867 --> 00:01:07.350
+And git log is the timetable: every
+stop behind you, newest first.
+
+20
+00:01:07.700 --> 00:01:09.740
+On this line, you'll start a repository,
+
+21
+00:01:09.790 --> 00:01:13.240
+commit exactly what you choose,
+and look back through your history.
+
+22
+00:01:13.296 --> 00:01:15.248
+Board the line in Mainline!
