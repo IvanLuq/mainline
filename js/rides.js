@@ -26,12 +26,6 @@ const WELCOME = 'assets/video/welcome.jpg';
 /* the single-file build turns the posters into data URLs and carries no videos: it never starts one by itself */
 const SINGLE = /^data:/.test(RIDES.basics);
 UI.hasVideos = () => !SINGLE;
-/* the words as a transcript: a new paragraph at the end of a sentence once the one before has about 35 words */
-const transcript = cues => {
-  const paras = [[]], words = p => p.join(' ').split(/\s+/).length;
-  for (const [, , t] of cues) { const p = paras[paras.length - 1]; p.push(t); if (/[.!?]["”’)]?$/.test(t) && words(p) >= 35) paras.push([]); }
-  return paras.filter(p => p.length).map(p => `<p>${esc(p.join(' '))}</p>`).join('');
-};
 /* rides watched to the end (profile.seen.rides, carried by the save code), and the station a ride can board */
 const seen = () => (UI.S.profile.seen = UI.S.profile.seen || {});
 const watched = line => !!(seen().rides || {})[line];
@@ -54,7 +48,6 @@ const player = v => {
     <button type="button" class="rbig" data-ride="play" aria-label="Play the video"${v.bigX ? ` style="left:${v.bigX}"` : ''} hidden>${PLAY}</button>
     <div class="rend" hidden>${v.end}</div>
     <div class="rfail" hidden><p><b>This copy of the game has no videos.</b> They play on Mainline's website, or when you open the game from its full folder.</p></div></div>
-    ${cues.length ? `<details class="rtrans"><summary>Read what Hedley says</summary>${transcript(cues)}</details>` : ''}
     <p class="note">${cues.length ? 'Captions are on; the player’s own buttons switch them off, go full screen or change the speed.' : 'The player’s own buttons go full screen or change the speed.'} Hedley’s voice was made with ElevenLabs.</p></div>`,
   () => { const el = $('#mbox video'); if (el) el.pause(); const b = v.back; if (cur === v) cur = null; if (b) b(); });
   const box = $('#mbox'), vid = box.querySelector('video'), big = box.querySelector('.rbig');
@@ -118,7 +111,7 @@ const len = key => { const c = (ML.RIDE_CUES && ML.RIDE_CUES[key]) || []; const 
 UI.rideCard = function (line) {
   const L = LINE(line); if (!L || !RIDES[line]) return '';
   const t = len(line);
-  return `<button type="button" class="rcard rwide" data-ride="${line}" style="--lc:${L.color}"><span class="rpic"><img src="${RIDES[line]}" alt="" decoding="async" loading="lazy" onerror="this.remove()"><span class="rplay">${PLAY}</span></span><span class="rtxt"><span class="eyebrow"><i class="ldot"></i>The one-minute ride${t ? ` · ${t}` : ''}${watched(line) ? `<span class="rseen">${TICK}Watched</span>` : ''}</span><b>Mayor Hedley explains the ${esc(L.name)} line</b><small>The idea, its commands, and what they do to the map. Captions and a transcript are in the player. Hedley’s voice was made with ElevenLabs.</small></span></button>`;
+  return `<button type="button" class="rcard rwide" data-ride="${line}" style="--lc:${L.color}"><span class="rpic"><img src="${RIDES[line]}" alt="" decoding="async" loading="lazy" onerror="this.remove()"><span class="rplay">${PLAY}</span></span><span class="rtxt"><span class="eyebrow"><i class="ldot"></i>The one-minute ride${t ? ` · ${t}` : ''}${watched(line) ? `<span class="rseen">${TICK}Watched</span>` : ''}</span><b>Mayor Hedley explains the ${esc(L.name)} line</b><small>The idea, its commands, and what they do to the map, with captions. Hedley’s voice was made with ElevenLabs.</small></span></button>`;
 };
 
 document.addEventListener('click', e => {

@@ -349,7 +349,7 @@ const rd = await evaluate(`
   const heads = document.querySelectorAll('#gbody .gsec').length; q('#gbody .gsec[data-sec="basics"]').click();
   const listed = heads === ML.LINES.length && !q('[data-gt="rides"]') && UI.GS.sec === 'basics' && !!q('#gbody .gsec.on[data-sec="basics"]') && !!q('#gcard .youwill li') && !!q('#gcard .gseclist [data-card]');
   q('#gcard .rcard[data-ride="basics"]').click(); await wait(1500);
-  const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && v.textTracks.length === 1 && v.textTracks[0].cues.length > 10 && !!q('#mbox .rtrans p') && !!v.getAttribute('poster');
+  const v = q('#mbox .ride video'), opened = !!v && v.querySelector('source').getAttribute('src').endsWith('assets/video/basics.mp4') && v.textTracks.length === 1 && v.textTracks[0].cues.length > 10 && !q('#mbox .rtrans') && !!v.getAttribute('poster');
   const plays = !!v && q('#mbox .rfail').hidden && v.readyState >= 1;
   /* at the end: marked watched, and the way on is the line's first station */
   v.dispatchEvent(new Event('ended')); const endBox = q('#mbox .rend');
