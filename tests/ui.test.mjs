@@ -179,8 +179,10 @@ await evaluate('localStorage.clear(); location.hash = ""; location.reload(); ret
 /* 3f. Watch it: a Field guide card's clip plays in a world of its own. It starts by itself; stepping forward types the
    command into the terminal strip, changes Hedley's caption and grows the map, a step back is exact, and the keys work.
    A lesson offers its first card's clip (never one that plays the station's own solution), and closing the clip brings
-   the lesson back. A clip with files shows them. With reduced motion it waits, and steps at once. The station the player
-   is on, their history and their profile are never touched. Then every card's clip is played to its end. */
+   the lesson back with the focus on the button that opened it (the same from a card's dialog). A clip with files shows
+   them. With reduced motion it waits, and steps at once. The station the player is on, their history and their profile
+   are never touched. Then every card's clip is played to its end, and at every step its whole map is in view, on a
+   laptop and on a phone. */
 const key = k => `document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true }))`;
 const wt = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), P = UI.S.profile, L = id => ML.LEVELS.find(l => l.id === id);
@@ -209,9 +211,19 @@ const wt = await evaluate(`
   UI.lesson(L('branch'), { reopen: true });
   const lb = q('#mbox [data-ls=watch]'), offered = !!lb && lb.dataset.clip === 'branches'; lb.click();
   const fromLesson = UI.watchState() && UI.watchState().id === 'branches' && /Back to the lesson/.test(q('#mbox .wclose').textContent);
-  q('#mbox .wclose').click(); const lessonBack = !!q('#mbox .lesson .lcmds') && !UI.watchState();
+  q('#mbox .wclose').click(); await wait(120);
+  const lessonBack = !!q('#mbox .lesson .lcmds') && !UI.watchState() && document.activeElement === q('#mbox [data-ls=watch]');
   UI.close();
-  UI.lesson(L('reset-hard'), { reopen: true }); const secret = !q('#mbox [data-ls=watch]') && UI.lessonClip(L('reset-hard')) === null && UI.lessonClip(L('rebase')) === null; UI.close();
+  /* from a card's dialog: back to the card, the focus on its Watch it button */
+  UI.cardModal('tags'); q('#mbox [data-watch="tags"]').click();
+  const fromCard = UI.watchState() && UI.watchState().id === 'tags' && /Back to the card/.test(q('#mbox .wclose').textContent);
+  ${key('Escape')}; await wait(120);
+  const cardBack = fromCard && !!q('#mcard') && !UI.watchState() && document.activeElement === q('#mbox [data-watch="tags"]');
+  UI.close();
+  /* no lesson offers a clip that plays every move of its station's solution */
+  const norm = x => String(x).trim().replace(/\s+/g, ' ');
+  const keeps = l => { const c = UI.lessonClip(l); if (!c) return true; const shown = new Set(UI.clipOf(c).steps.map(norm)); return !(l.solution || []).filter(st => typeof st !== 'string' || UI.isMove(st)).every(st => typeof st === 'string' && shown.has(norm(st))); };
+  UI.lesson(L('rejected'), { reopen: true }); const secret = !q('#mbox [data-ls=watch]') && UI.lessonClip(L('rejected')) === null && UI.lessonClip(L('rebase')) === null && ML.LEVELS.every(keeps); UI.close();
   const lessons = ML.LEVELS.filter(l => UI.lessonClip(l)).length;
   /* a clip with files shows the Files panel's idea */
   UI.watch({ id: 'files', title: 'Stage, then commit', line: 'basics', before: ['git init', 'echo "hi" > notes.txt'], steps: ['git add notes.txt', 'git commit -m "Add notes"'] });
@@ -220,7 +232,7 @@ const wt = await evaluate(`
   const filesRow = f0 && !q('#wfiles').hidden && /staged/.test(q('#wfiles').textContent) && /Staged notes.txt/.test(cap());
   UI.close();
   const stillKept = UI.S.w === w0 && w0.seq === seq0 && JSON.stringify(UI.S.history) === hist0;
-  return { ok: open && paused && typing && typed && grew && back && keys && kept && offered && fromLesson && lessonBack && secret && lessons > 0 && filesRow && stillKept, open, paused, typing, typed, grew, back, keys, kept, offered, fromLesson, lessonBack, secret, filesRow, stillKept, lessons };`);
+  return { ok: open && paused && typing && typed && grew && back && keys && kept && offered && fromLesson && lessonBack && cardBack && secret && lessons > 0 && filesRow && stillKept, open, paused, typing, typed, grew, back, keys, kept, offered, fromLesson, lessonBack, cardBack, secret, filesRow, stillKept, lessons };`);
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 const wr = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s);
@@ -228,10 +240,31 @@ const wr = await evaluate(`
   const cap0 = q('#wcap').textContent; q('[data-wv=next]').click();
   const now = UI.watchState().at === 1 && !q('#wout .typing') && q('#wcap').textContent !== cap0 && q('#wout').textContent.includes('git switch -c fix-login');
   UI.close(); return { still: waits && now };`);
+/* the whole map in view: every station, label and tag of every step of every clip lies inside the map's box, and the
+   player fits the screen (it steps at once here, with reduced motion) */
+const fits = () => evaluate(`
+  const UI = ML.UI, q = s => document.querySelector(s), bad = [];
+  for (const id of UI.clipCards()) {
+    UI.watch(id); const n = UI.watchState().n;
+    for (let k = 0; k <= n; k++) {
+      if (k) q('[data-wv=next]').click();
+      const m = q('#wmap').getBoundingClientRect(), box = q('#mbox');
+      const out = [...document.querySelectorAll('#wgraph .st, #wgraph .pill, #wgraph text')].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < m.left - 1 || r.right > m.right + 1 || r.top < m.top - 1 || r.bottom > m.bottom + 1); });
+      if (out || box.scrollHeight > box.clientHeight + 1) { bad.push(id + ' step ' + k); break; }
+    }
+    UI.close();
+  }
+  return bad;`);
+const fitWide = await fits();
+await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true }); await sleep(300);
+const fitPhone = await fits();
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(300);
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] });
-/* every card's clip, step by step to its end: each command runs, and nothing throws */
+/* every card's clip, step by step to its end: each command runs, and nothing throws. Only the clips about a refusal
+   (a conflict, a rejected push) have a step Git refuses, and Hedley says why. */
 const wa = await evaluate(`
   const UI = ML.UI, q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), bad = [];
+  const refused = { 'merge-conflicts': 1, 'merge-abort': 1, 'non-fast-forward': 1 };
   const ids = UI.clipCards();
   for (const id of ids) {
     UI.watch(id); if (UI.watchState().playing) q('[data-wv=play]').click();
@@ -239,12 +272,13 @@ const wa = await evaluate(`
     for (let k = 0; k < n; k++) q('[data-wv=next]').click();
     await wait(1000);
     const s = UI.watchState();
-    if (!s || s.at !== n || s.failed || !q('#wcap').textContent.trim() || q('#wgraph .st') === null) bad.push(id);
+    if (!s || s.at !== n || s.failed !== (refused[id] || 0) || !q('#wcap').textContent.trim() || q('#wgraph .st') === null) bad.push(id);
     UI.close();
   }
   return { clips: ids.length, bad, all: !bad.length && ids.length > 0 };`);
-wt.still = wr.still; wt.allClips = wa.all; wt.ok = wt.ok && wr.still && wa.all;
-console.log(`${wt.ok ? 'PASS' : 'FAIL'}  watch it           ${ticks(Object.fromEntries(Object.entries(wt).filter(([k]) => k !== 'lessons')))}; ${wa.clips} card clips played to the end${wa.bad.length ? ' (failed: ' + wa.bad.join(', ') + ')' : ''}, ${wt.lessons} lessons offer one`);
+wt.still = wr.still; wt.allClips = wa.all; wt.fits = !fitWide.length && !fitPhone.length; wt.ok = wt.ok && wr.still && wa.all && wt.fits;
+const unfit = [...fitWide.map(x => x + ' (1440)'), ...fitPhone.map(x => x + ' (360)')];
+console.log(`${wt.ok ? 'PASS' : 'FAIL'}  watch it           ${ticks(Object.fromEntries(Object.entries(wt).filter(([k]) => k !== 'lessons')))}; ${wa.clips} card clips played to the end${wa.bad.length ? ' (failed: ' + wa.bad.join(', ') + ')' : ''}, each map in view${unfit.length ? ' (not: ' + unfit.join(', ') + ')' : ''}, ${wt.lessons} lessons offer one`);
 /* 3f. Ask Hedley: the top bar's Ask button opens a dialog; a typed question and a suggestion both get answers with a
    source that opens its Field guide card (and focus comes back); Escape closes it and focus returns to the button. On a
    station, "how do I do this?" points at its lesson, and the terminal's ask prints Hedley's answer without costing a

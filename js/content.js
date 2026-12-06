@@ -11,7 +11,11 @@
 <p>The files outside <code>.git</code> are just your current working copy. If you delete <code>.git</code>, the folder stops being a repository and its history is gone, but your current files stay where they are.</p>
 <p>You get a repository in one of two ways: <code>git init</code> starts a new one, and <code>git clone &lt;url&gt;</code> copies an existing one, history included. To name the first branch <code>main</code>, use <code>git init -b main</code> or set <code>init.defaultBranch</code> once in your config.</p>`,
         commands: ['git init', 'git init -b main', 'git clone <url>', 'git rev-parse --show-toplevel'],
-        pitfall: 'Running <code>git init</code> in your home folder by accident turns everything below it into one giant repository. <code>git rev-parse --show-toplevel</code> shows which folder is the root; delete a stray <code>.git</code> folder if you created one by mistake.'
+        pitfall: 'Running <code>git init</code> in your home folder by accident turns everything below it into one giant repository. <code>git rev-parse --show-toplevel</code> shows which folder is the root; delete a stray <code>.git</code> folder if you created one by mistake.',
+        demo: {
+          before: [],
+          after: ['git init', 'echo "# Lamps" > README.md', 'git add README.md', 'git commit -m "Start the project"']
+        }
       },
       {
         id: 'git-config', line: 'basics', title: 'Configuring Git and your identity',
@@ -41,7 +45,11 @@
 <p><code>git add &lt;file&gt;</code> copies the current version of a file onto the platform. If you edit the file again afterwards, those new edits are not staged until you add it again. <code>git add -p</code> lets you pick individual chunks (hunks) of a file, so one messy session can become several clean commits.</p>
 <p>To take a file back off the platform without losing your edits, use <code>git restore --staged &lt;file&gt;</code>. <code>git diff --staged</code> shows exactly what the next commit will contain.</p>`,
         commands: ['git add <file>', 'git add -p', 'git add .', 'git restore --staged <file>', 'git diff --staged'],
-        pitfall: '<code>git commit -a</code> stages modified tracked files for you, but it skips brand-new untracked files. New files always need an explicit <code>git add</code> first.'
+        pitfall: '<code>git commit -a</code> stages modified tracked files for you, but it skips brand-new untracked files. New files always need an explicit <code>git add</code> first.',
+        demo: {
+          before: ['git init', 'echo "<h1>Lamps</h1>" > index.html', 'echo "h1 { color: teal; }" > style.css'],
+          after: ['git add index.html', 'git status', 'git commit -m "Add homepage"']
+        }
       },
       {
         id: 'commits-snapshots', line: 'basics', title: 'Commits: snapshots with a hash',
@@ -173,7 +181,7 @@
         pitfall: 'Committing for an hour in detached HEAD and then switching to main. Watch your prompt or <code>git status</code> ("HEAD detached at ...") and create a branch as soon as the work matters.',
         demo: {
           before: ['git init', 'git commit --allow-empty -m "One"', 'git commit --allow-empty -m "Two"', 'git commit --allow-empty -m "Three"'],
-          after: ['git checkout main~1', 'git commit --allow-empty -m "Experiment"']
+          after: ['git checkout main~1', 'git commit --allow-empty -m "Experiment"', 'git switch -c experiment']
         }
       },
       {
@@ -199,7 +207,7 @@
         pitfall: 'Expecting a merge commit and not getting one. If your team wants every feature visible as a merge, use <code>--no-ff</code>, or merge through a pull request with the merge-commit method.',
         demo: {
           before: ['git init', 'git commit --allow-empty -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git commit --allow-empty -m "Add check"', 'git switch main'],
-          after: ['git merge feature']
+          after: ['git merge feature', 'git branch -d feature']
         }
       },
       {
@@ -211,8 +219,8 @@
         commands: ['git merge <branch>', 'git merge-base main feature', 'git log --oneline --graph', 'git show HEAD^2'],
         pitfall: 'Merging in the wrong direction. <code>git merge feature</code> brings feature into the branch you are on, so check <code>git status</code> first to be sure you are on the receiving branch.',
         demo: {
-          before: ['git init', 'git commit --allow-empty -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git switch main', 'git commit --allow-empty -m "Fix header"'],
-          after: ['git merge feature']
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git switch main'],
+          after: ['git commit --allow-empty -m "Fix header"', 'git merge feature']
         }
       },
       {
@@ -223,7 +231,11 @@
 <p>Edit the file into the version you actually want, which may be one side, the other, or a mix, and delete every marker line. Then <code>git add &lt;file&gt;</code> to mark it resolved, and <code>git commit</code> (or <code>git merge --continue</code>) to finish.</p>
 <p>Setting <code>git config --global merge.conflictStyle zdiff3</code> adds a middle section with the original base text, which makes most conflicts much easier to understand.</p>`,
         commands: ['git status', 'git diff', 'git add <file>', 'git merge --continue', 'git config --global merge.conflictStyle zdiff3'],
-        pitfall: 'Committing a file that still contains <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> markers. Search for them before running <code>git add</code>, and run your tests after resolving.'
+        pitfall: 'Committing a file that still contains <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> markers. Search for them before running <code>git add</code>, and run your tests after resolving.',
+        demo: {
+          before: ['git init', 'echo "Hello" > greeting.txt', 'git add greeting.txt', 'git commit -m "Start"', 'git switch -c casual', 'echo "Hi there" > greeting.txt', 'git commit -am "Say hi"', 'git switch main', 'echo "Good morning" > greeting.txt', 'git commit -am "Say good morning"'],
+          after: ['git merge casual', 'echo "Hi there, good morning" > greeting.txt', 'git add greeting.txt', 'git commit --no-edit']
+        }
       },
       {
         id: 'merge-abort', line: 'branches', title: 'Backing out with merge --abort',
@@ -232,7 +244,11 @@
 <p>The same escape hatch exists for the other multi-step commands: <code>git rebase --abort</code>, <code>git cherry-pick --abort</code> and <code>git revert --abort</code>.</p>
 <p>Abort works best when you start from a clean working tree. If you had uncommitted changes when the merge began, Git may not be able to restore them exactly, so commit or stash before merging.</p>`,
         commands: ['git merge --abort', 'git rebase --abort', 'git cherry-pick --abort', 'git status'],
-        pitfall: 'Trying to escape a conflict by deleting files or running <code>git reset --hard</code> blindly. <code>--abort</code> is the clean, intended way out: use it before reaching for anything heavier.'
+        pitfall: 'Trying to escape a conflict by deleting files or running <code>git reset --hard</code> blindly. <code>--abort</code> is the clean, intended way out: use it before reaching for anything heavier.',
+        demo: {
+          before: ['git init', 'echo "Hello" > greeting.txt', 'git add greeting.txt', 'git commit -m "Start"', 'git switch -c casual', 'echo "Hi there" > greeting.txt', 'git commit -am "Say hi"', 'git switch main', 'echo "Good morning" > greeting.txt', 'git commit -am "Say good morning"'],
+          after: ['git merge casual', 'git status', 'git merge --abort']
+        }
       },
       {
         id: 'tags', line: 'branches', title: 'Tags and semantic versions',
@@ -261,7 +277,7 @@
         pitfall: 'During a rebase, "ours" and "theirs" are swapped compared with a merge: "ours" is the branch you are rebasing onto and "theirs" is your commit being replayed. Read the markers carefully before picking a side.',
         demo: {
           before: ['git init', 'git commit --allow-empty -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git commit --allow-empty -m "Add check"', 'git switch main', 'git commit --allow-empty -m "Fix header"', 'git switch feature'],
-          after: ['git rebase main']
+          after: ['git rebase main', 'git switch main', 'git merge feature']
         }
       },
       {
@@ -290,7 +306,11 @@
 <p>The copy has a new hash, because its parent is different. Add <code>-x</code> to append "(cherry picked from commit ...)" to the message so the origin stays traceable. You can pick several commits at once, or a range with <code>A..B</code>, which excludes A itself.</p>
 <p>If the change conflicts, resolve it as in a merge, <code>git add</code> the files and run <code>git cherry-pick --continue</code>, or back out with <code>--abort</code>.</p>`,
         commands: ['git cherry-pick <commit>', 'git cherry-pick -x <commit>', 'git cherry-pick <first>^..<last>', 'git cherry-pick --continue', 'git cherry-pick --abort'],
-        pitfall: 'Using cherry-pick as a habit instead of merging. The same change then lives in two commits with different hashes, which can cause confusing conflicts later. Prefer merging whole branches when you can.'
+        pitfall: 'Using cherry-pick as a habit instead of merging. The same change then lives in two commits with different hashes, which can cause confusing conflicts later. Prefer merging whole branches when you can.',
+        demo: {
+          before: ['git init', 'echo "run()" > app.js', 'git add app.js', 'git commit -m "Start"', 'git switch -c experiment', 'echo "font: serif" > style.css', 'git add style.css', 'git commit -m "Try new font"', 'echo "run() // no crash" > app.js', 'git commit -am "Fix crash"', 'git switch main'],
+          after: ['git log --oneline experiment', 'git cherry-pick experiment']
+        }
       },
       {
         id: 'commit-amend', line: 'rewrite', title: 'Amending the last commit',
@@ -301,8 +321,8 @@
         commands: ['git commit --amend', 'git commit --amend --no-edit', 'git commit --amend -m "<message>"', 'git commit --amend --reset-author --no-edit'],
         pitfall: 'Amending a commit that is already on a shared branch. Your teammates still have the old version, so their next pull gets messy. Make a new commit instead.',
         demo: {
-          before: ['git init', 'git commit --allow-empty -m "Start"', 'git commit --allow-empty -m "Add lgoin"'],
-          after: ['git reset --soft HEAD~1', 'git commit --allow-empty -m "Add login"']
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'echo "login()" > login.js', 'git add login.js', 'git commit -m "Add lgoin"', 'echo "test(login)" > login.test.js'],
+          after: ['git add login.test.js', 'git commit --amend -m "Add login"']
         }
       },
 
@@ -314,7 +334,11 @@
 <ul><li><code>git restore &lt;file&gt;</code>: discard unstaged edits, so the file matches the staging area again.</li><li><code>git restore --staged &lt;file&gt;</code>: unstage the file. Your edits stay in the working tree.</li><li><code>git restore --staged --worktree &lt;file&gt;</code>: both at once, back to the last commit.</li><li><code>git restore --source=HEAD~2 &lt;file&gt;</code>: bring back the file as it was two commits ago.</li></ul>
 <p>It only changes files, never branches or history. The older equivalents are <code>git checkout -- &lt;file&gt;</code> and <code>git reset &lt;file&gt;</code>, which you will still see in many guides.</p>`,
         commands: ['git restore <file>', 'git restore --staged <file>', 'git restore --source=<commit> <file>', 'git restore .'],
-        pitfall: 'Edits discarded with <code>git restore &lt;file&gt;</code> were never committed, so not even the reflog can bring them back. If in doubt, <code>git stash</code> instead.'
+        pitfall: 'Edits discarded with <code>git restore &lt;file&gt;</code> were never committed, so not even the reflog can bring them back. If in doubt, <code>git stash</code> instead.',
+        demo: {
+          before: ['git init', 'echo "<h1>Lamps</h1>" > index.html', 'git add index.html', 'git commit -m "Add homepage"', 'echo "<h1>Lamsp!!</h1>" > index.html'],
+          after: ['git diff', 'git restore index.html']
+        }
       },
       {
         id: 'reset', line: 'undo', title: 'git reset: soft, mixed and hard',
@@ -326,8 +350,8 @@
         commands: ['git reset --soft HEAD~1', 'git reset HEAD~1', 'git reset --hard <commit>', 'git reset --hard origin/main'],
         pitfall: '<code>git reset --hard</code> discards uncommitted work without asking, and there is no undo for it. Run <code>git status</code> and consider <code>git stash</code> first.',
         demo: {
-          before: ['git init', 'git commit --allow-empty -m "Start"', 'git commit --allow-empty -m "Add API"', 'git commit --allow-empty -m "Oops"', 'git commit --allow-empty -m "Oops again"'],
-          after: ['git reset --hard HEAD~2']
+          before: ['git init', 'echo "v1" > app.js', 'git add app.js', 'git commit -m "Start"', 'echo "v2" > app.js', 'git commit -am "Add API"', 'echo "v3" > app.js', 'git commit -am "Add bug"'],
+          after: ['git reset --soft HEAD~1', 'git reset --mixed', 'git reset --hard']
         }
       },
       {
@@ -337,7 +361,11 @@
 <p>Git opens your editor with a message like "Revert ...", and <code>--no-edit</code> accepts it as it is. You can revert any commit, not only the latest; if later commits touched the same lines, you may have to resolve a conflict.</p>
 <p>Reverting a merge commit needs <code>-m 1</code> to say which parent is the mainline to keep. And if you change your mind, you can revert the revert.</p>`,
         commands: ['git revert <commit>', 'git revert --no-edit HEAD', 'git revert -m 1 <merge-commit>', 'git revert --abort'],
-        pitfall: 'Reverting a merged feature and later merging the same branch again: Git sees those commits as already merged and brings nothing back. Revert the revert first, then merge the new work.'
+        pitfall: 'Reverting a merged feature and later merging the same branch again: Git sees those commits as already merged and brings nothing back. Revert the revert first, then merge the new work.',
+        demo: {
+          before: ['git init', 'echo "Lamps" > index.html', 'git add index.html', 'git commit -m "Start"', 'echo "Lamps: 90% off!" > index.html', 'git commit -am "Add wrong price"', 'git commit --allow-empty -m "Add footer"'],
+          after: ['git revert --no-edit HEAD~1', 'cat index.html']
+        }
       },
       {
         id: 'reset-vs-revert', line: 'undo', title: 'Reset or revert?',
@@ -355,7 +383,11 @@
 <ul><li><code>git stash -u</code>: also stash untracked files.</li><li><code>git stash push -m "half-done search"</code>: label the entry.</li><li><code>git stash list</code>: see the entries; the newest is <code>stash@{0}</code>.</li><li><code>git stash pop</code>: re-apply the newest entry and remove it from the stack.</li><li><code>git stash apply</code>: re-apply but keep the entry.</li><li><code>git stash drop</code>: delete an entry.</li></ul>
 <p>If popping causes a conflict, Git keeps the entry so nothing is lost. <code>git stash branch &lt;name&gt;</code> creates a branch at the commit where you stashed and applies the stash there.</p>`,
         commands: ['git stash', 'git stash -u', 'git stash list', 'git stash pop', 'git stash apply stash@{1}', 'git stash show -p'],
-        pitfall: 'The stash is a temporary shelf, not a filing cabinet. Entries pile up and lose their context. For anything you will keep longer than a day, commit it to a branch.'
+        pitfall: 'The stash is a temporary shelf, not a filing cabinet. Entries pile up and lose their context. For anything you will keep longer than a day, commit it to a branch.',
+        demo: {
+          before: ['git init', 'echo "<h1>Lamps</h1>" > index.html', 'git add index.html', 'git commit -m "Start"', 'git switch -c cart', 'echo "<div>Cart</div>" >> index.html'],
+          after: ['git stash', 'git switch main', 'git commit --allow-empty -m "Urgent fix"', 'git switch cart', 'git stash pop']
+        }
       },
       {
         id: 'reflog', line: 'undo', title: 'The reflog, your safety net',
@@ -364,7 +396,11 @@
 <p>That makes most "I lost my commits" moments recoverable. After an accidental <code>git reset --hard</code> or a rebase gone wrong, find the line from before the mistake and go back with <code>git reset --hard HEAD@{2}</code>, or create a branch at that point with <code>git branch rescue &lt;hash&gt;</code>.</p>
 <p>The reflog is local to your clone and is never pushed. Entries expire eventually: by default after 90 days, or 30 days for commits that are no longer on any branch.</p>`,
         commands: ['git reflog', 'git reflog show <branch>', 'git reset --hard HEAD@{1}', 'git branch <name> <commit>'],
-        pitfall: 'The reflog only knows about commits. Changes you never committed or stashed, and then threw away, cannot be recovered by Git.'
+        pitfall: 'The reflog only knows about commits. Changes you never committed or stashed, and then threw away, cannot be recovered by Git.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'git commit --allow-empty -m "Add API"', 'git commit --allow-empty -m "Add tests"'],
+          after: ['git reset --hard HEAD~1', 'git reflog', 'git reset --hard HEAD@{1}']
+        }
       },
       {
         id: 'clean', line: 'undo', title: 'git clean',
@@ -403,7 +439,11 @@
 <p>After a fetch you can look before you integrate: <code>git log main..origin/main</code> lists the commits waiting for you, and <code>git diff main origin/main</code> shows what they change. Merge or rebase when you are ready.</p>
 <p><code>git fetch --prune</code> also removes remote-tracking branches whose branch was deleted on the server. Set <code>fetch.prune true</code> to make that automatic, and use <code>--all</code> to fetch from every remote.</p>`,
         commands: ['git fetch', 'git fetch --prune', 'git fetch --all', 'git log main..origin/main'],
-        pitfall: 'Expecting <code>git fetch</code> to update your files. It only updates <code>origin/*</code>. To bring the changes into your branch, merge or rebase afterwards, or use <code>git pull</code>.'
+        pitfall: 'Expecting <code>git fetch</code> to update your files. It only updates <code>origin/*</code>. To bring the changes into your branch, merge or rebase afterwards, or use <code>git pull</code>.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'gh repo create demo --public --source=. --push', 'cd ~', 'git clone https://github.com/you/demo.git sam', 'cd sam', 'git commit --allow-empty -m "Add FAQ"', 'git push', 'cd ~/demo'],
+          after: ['git fetch', 'git status', 'git merge origin/main']
+        }
       },
       {
         id: 'pull', line: 'remote', title: 'git pull: merge, rebase or fast-forward',
@@ -412,7 +452,11 @@
 <ul><li><code>git pull --no-rebase</code>, or the setting <code>pull.rebase false</code>: create a merge commit.</li><li><code>git pull --rebase</code>, or <code>pull.rebase true</code>: replay your local commits on top, keeping a straight line.</li><li><code>git pull --ff-only</code>, or <code>pull.ff only</code>: only fast-forward, and stop if the branches diverged.</li></ul>
 <p>Modern Git refuses a divergent pull until you choose, with the message "Need to specify how to reconcile divergent branches". Pick a default once, for example <code>git config --global pull.rebase true</code>.</p>`,
         commands: ['git pull', 'git pull --rebase', 'git pull --ff-only', 'git config --global pull.rebase true'],
-        pitfall: 'Pulling with uncommitted changes to the same files. Commit or stash first, or use <code>git pull --rebase --autostash</code>.'
+        pitfall: 'Pulling with uncommitted changes to the same files. Commit or stash first, or use <code>git pull --rebase --autostash</code>.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'gh repo create demo --public --source=. --push', 'cd ~', 'git clone https://github.com/you/demo.git sam', 'cd sam', 'git commit --allow-empty -m "Add FAQ"', 'git push', 'cd ~/demo', 'git commit --allow-empty -m "Add map"'],
+          after: ['git pull --no-rebase', 'git push']
+        }
       },
       {
         id: 'push-upstream', line: 'remote', title: 'Pushing and upstream branches',
@@ -421,7 +465,11 @@
 <p>The first time, add <code>-u</code> (or <code>--set-upstream</code>): <code>git push -u origin feature</code>. Git records <code>origin/feature</code> as the branch's <b>upstream</b>. From then on plain <code>git push</code> and <code>git pull</code> know where to go, and <code>git status</code> reports how far ahead or behind you are.</p>
 <p>With <code>git config --global push.autoSetupRemote true</code>, a plain <code>git push</code> does the <code>-u</code> part for new branches automatically. Tags need their own push, such as <code>git push origin v1.0</code>. To delete a remote branch, run <code>git push origin --delete feature</code>.</p>`,
         commands: ['git push', 'git push -u origin <branch>', 'git push origin --delete <branch>', 'git push origin <tag>', 'git branch -vv'],
-        pitfall: '"The current branch has no upstream branch" only means this is the first push of that branch. Run the suggested <code>git push --set-upstream origin &lt;branch&gt;</code> once.'
+        pitfall: '"The current branch has no upstream branch" only means this is the first push of that branch. Run the suggested <code>git push --set-upstream origin &lt;branch&gt;</code> once.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'gh repo create demo --public --source=. --push', 'git switch -c feature'],
+          after: ['git commit --allow-empty -m "Add search"', 'git push -u origin feature', 'git commit --allow-empty -m "Polish search"', 'git push']
+        }
       },
       {
         id: 'remote-tracking', line: 'remote', title: 'Remote-tracking branches',
@@ -440,7 +488,11 @@
 <ul><li><code>git pull --rebase</code> replays your commits on top of theirs, keeping history linear, or</li><li><code>git pull --no-rebase</code> joins the two lines with a merge commit.</li></ul>
 <p>Resolve any conflicts, run your tests and push again. "fetch first" means the remote has commits you have never fetched; "non-fast-forward" means your branch is behind, or has diverged from, a remote state you already know about.</p>`,
         commands: ['git pull --rebase', 'git push', 'git fetch', 'git log --oneline HEAD..origin/main'],
-        pitfall: 'Reaching for <code>git push --force</code> to make the error go away. That deletes your teammates\' commits from the remote. Integrate, never overwrite.'
+        pitfall: 'Reaching for <code>git push --force</code> to make the error go away. That deletes your teammates\' commits from the remote. Integrate, never overwrite.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'gh repo create demo --public --source=. --push', 'cd ~', 'git clone https://github.com/you/demo.git sam', 'cd sam', 'git commit --allow-empty -m "Add FAQ"', 'git push', 'cd ~/demo', 'git commit --allow-empty -m "Add map"'],
+          after: ['git push', 'git pull --rebase', 'git push']
+        }
       },
       {
         id: 'force-push', line: 'remote', title: 'Force pushing safely',
@@ -450,7 +502,11 @@
 <p>Make <code>--force-with-lease</code> a habit. Add <code>--force-if-includes</code> if your editor fetches in the background: a background fetch can update <code>origin/&lt;branch&gt;</code> without you ever seeing the new commits, which would let the lease pass.</p>
 <p>Never force push <code>main</code> or other shared branches. On GitHub, protected branches block force pushes by default.</p>`,
         commands: ['git push --force-with-lease', 'git push --force-with-lease --force-if-includes', 'git push --force'],
-        pitfall: 'Running <code>git fetch</code> just before <code>--force-with-lease</code> without looking at what arrived. The lease now matches the new remote state, so the push will happily overwrite those commits. Check <code>git log HEAD..origin/&lt;branch&gt;</code> first.'
+        pitfall: 'Running <code>git fetch</code> just before <code>--force-with-lease</code> without looking at what arrived. The lease now matches the new remote state, so the push will happily overwrite those commits. Check <code>git log HEAD..origin/&lt;branch&gt;</code> first.',
+        demo: {
+          before: ['git init', 'git commit --allow-empty -m "Start"', 'gh repo create demo --public --source=. --push', 'git switch -c feature', 'git commit --allow-empty -m "Add serach"', 'git push -u origin feature'],
+          after: ['git commit --amend --allow-empty -m "Add search"', 'git status', 'git push --force-with-lease']
+        }
       },
 
       // ---------------------------------------------------------------- github
@@ -513,8 +569,8 @@
         commands: ['gh pr merge <number> --merge', 'gh pr merge <number> --squash', 'gh pr merge <number> --rebase', 'gh pr merge <number> --auto --squash'],
         pitfall: 'After a squash merge, the commits of your local branch are not in <code>main</code>, so <code>git branch -d</code> refuses to delete it. Once the PR is merged, delete it with <code>git branch -D</code>, and do not keep building on that branch.',
         demo: {
-          before: ['git init', 'git commit --allow-empty -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git commit --allow-empty -m "Add tests"', 'git switch main'],
-          after: ['git merge --no-ff feature']
+          before: ['git init', 'echo "# Lmaps" > README.md', 'git add README.md', 'git commit -m "Start"', 'git switch -c feature', 'git commit --allow-empty -m "Add form"', 'git switch main', 'git switch -c docs', 'echo "# Lamps" > README.md', 'git commit -am "Fix typo"', 'git switch main'],
+          after: ['git merge --no-ff feature', 'git merge --squash docs', 'git commit -m "Fix typo in README"']
         }
       },
       {
