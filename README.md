@@ -39,7 +39,7 @@ There is no server and no install. It is plain HTML, CSS and JavaScript with its
 - **Mainline City:** the home screen is a 3D town that grows as you play. Every station you clear raises its building beside its line, a whole line cleared raises its district's landmark, and a crane with the red pin marks the next stop. Click any lot to board its station. Click the Town Hall in the middle for Mayor Hedley's story of the city: a chapter for each landmark, opened when you finish its line.
 - **Stations open in order:** the first station of every line is open; each next one opens when you clear the one before it. A locked station shows a padlock, and boarding it tells you which station opens it.
 - **Mayor Hedley:** the mayor of Mainline City is your guide. He stands still and blinks now and then (no blinking if your system asks for reduced motion). He welcomes you, shows you around, reads you each brief, thinks through the hints with you, cheers every station you clear and cuts the ribbon when a whole line is finished.
-- **Ask Hedley:** the Ask button in the top bar opens a panel where you ask about Git, GitHub or the game in your own words. Hedley answers from the Field guide, the lessons and his notes on the game, with the commands to try (a click puts one in the terminal), the common mistake and links to the cards he used. "X vs Y" questions get a side-by-side answer. On a station he talks about its idea, never its solution. It all runs offline in the browser: no model, no server. In the terminal, `ask <question>` (or `hedley <question>`) prints his short answer.
+- **Ask Hedley:** the Ask button in the top bar opens a panel where you ask about Git, GitHub or the game in your own words. Hedley answers from the Field guide, the lessons and his notes on the game, with the commands to try (a click puts one in the terminal), the common mistake and links to the cards he used. "X vs Y" questions get a side-by-side answer, and a follow-up ("how do I get it back?") stays on the last answer's topic. On a station he talks about its idea, never its solution. It all runs offline in the browser: no model, no server. In the terminal, `ask <question>` (or `hedley <question>`) prints his short answer.
 - **Freight yard:** endless seeded puzzles. You rearrange branches until they match a target drawing, at four difficulty levels.
 - **Rapid fire:** a 60-second quiz with 126 questions. Answering several in a row raises a multiplier up to ×4. There is also an untimed practice mode.
 - **Field guide:** 67 concept cards with before/after diagrams and the most common mistake for each, plus a reference of 81 commands. The cards are grouped by line, and each line's name opens its section: what the line is for, its one-minute video, what you'll be able to do, and its concepts.
@@ -79,7 +79,7 @@ Bug reports, clearer wording, new levels and translations are all welcome. Read 
 The tests need Node.js 22 or later, and nothing else to install.
 
 ```sh
-npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 156 questions
+npm test          # plays all 47 level solutions in the engine, checks 900 generated puzzles, every lesson and warm-up and the Town Hall's story, and asks Hedley 194 questions
 npm run test:ui   # plays every level through the real interface in headless Google Chrome
 npm run build     # stamps index.html's links with file hashes and writes dist/mainline.html, the single file
 ```
@@ -105,7 +105,7 @@ Plain scripts that load in order and share one global, `window.ML`. There is no 
 | `js/content.js` | `BL_CONTENT`: the field guide cards, the quiz questions, the command reference. |
 | `js/lessons.js` | `ML.CHAPTERS` (one intro per line) and `ML.LESSONS` (one lesson and two-question warm-up per station). |
 | `js/story.js` | `ML.STORY`, the story of Mainline City told in the Town Hall (a prologue, a chapter per line, an epilogue), and `ML.storyState(profile)`: which chapters are open and read. |
-| `js/ask.js` | `ML.ask(question, { levelId })`, Ask Hedley's answers: a BM25 search over the field guide, the command reference, the lessons, the chapter intros and a hand-written FAQ about the game, with Git-aware words, a table of ways to ask, typo correction, "X vs Y" comparisons and an honest "I don't know". Never indexes a level's hints or solution. |
+| `js/ask.js` | `ML.ask(question, { levelId, prev })`, Ask Hedley's answers: a BM25 search over the field guide, the command reference, the lessons, the chapter intros and a hand-written FAQ about the game, with Git-aware words, a table of ways to ask, other words for each card and for everyday words, typo correction, "X vs Y" comparisons, follow-ups and an honest "I don't know" for questions that are not about Git. Never indexes a level's hints or solution. |
 | `js/graph.js` | Draws a repository as a transit map in SVG, animating between states. |
 | `js/modes.js` | The network map, freight yard menu, rapid fire and field guide screens, and the home page's Your progress panel with the save code and Start over. |
 | `js/app.js` | The play screen: terminal, mission and goals, files and GitHub panels, modals (editor, commit message, rebase todo), stars and XP, saving, undo, screen links, start-up. |

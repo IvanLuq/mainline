@@ -97,9 +97,11 @@ function stateNow() {
   return st;
 }
 function ctx(topic) { const st = station(); return { levelId: st ? st.id : undefined, topic, state: st ? stateNow() : undefined }; }
+/* the first source of my last answer in this conversation: a follow-up ("how do I undo it?") stays on that topic */
+const prevKey = () => { const e = log[log.length - 1], a = e && e.a; return a && a.kind !== 'unknown' && a.sources[0] ? `${a.sources[0].type}:${a.sources[0].id}` : undefined; };
 function send(q, topic) {
   q = String(q || '').trim(); if (!q && !topic) return;
-  let a = null; try { a = ML.ask(q, ctx(topic)); } catch (e) { console.warn('Ask Hedley failed', e); }
+  let a = null; try { a = ML.ask(q, Object.assign(ctx(topic), { prev: prevKey() })); } catch (e) { console.warn('Ask Hedley failed', e); }
   if (!a) return;
   const box = $('#asklog');
   log.push({ me: topic ? a.q : q }, { a }); while (log.length > 40) log.shift();

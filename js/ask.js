@@ -4,9 +4,12 @@
    reference (BL_CONTENT in content.js), the lessons and chapter intros (ML.LESSONS, ML.CHAPTERS in lessons.js), the
    rapid-fire explanations (each folded into the card it explains) and the short FAQ about the game below. Level
    briefs, hints and solutions are never read: an answer must not give an exercise away.
-   ML.ask(question, { levelId }) ranks the documents with BM25 over weighted fields (title > commands > summary >
+   ML.ask(question, { levelId, prev }) ranks the documents with BM25 over weighted fields (title > commands > summary >
    body), after a light stemmer, stop words, Git-aware tokens (cherry-pick, --force-with-lease, HEAD~2, rebase -i,
-   .gitignore; "git foo" is the command foo) and a table of the ways people ask (take back → reset, revert, restore…).
+   .gitignore; "git foo" is the command foo), a table of the ways people ask (take back → reset, revert, restore…), other
+   words for each card (ALSO: "for later" is stashing) and for everyday words (SYN_WORDS: "online" is GitHub and pushing).
+   A question made mostly of words that are not about Git, GitHub or the game gets "I don't know"; ctx.prev, the first
+   source of my last answer, lets a follow-up ("how do I get it back?") stay on that topic.
    It answers with the best document's most relevant sentences, its commands and its common mistake, in plain text:
      { q, kind: 'answer' | 'compare' | 'game' | 'unknown', title, paragraphs: [text], commands: [[cmd, what]],
        pitfall, sources: [{ type, id, title }], related: [{ type, id, title }], score, action? }
@@ -43,7 +46,7 @@ const STOP = new Set(('a an the and or but if then than so of to in on at by for
   'here what whats which who whom whose when where why how can could should would will shall may might must not no yes please just also very ' +
   'really any some each every get got gets getting want wanted wanna need needs make makes made way ways thing things something anything ' +
   'use uses using used tell explain show mean means meaning work works someone somebody let lets s t d ll re ve don doesn isn aren didn wasn ' +
-  'hey hi hello thanks thank ok okay like know go goes going gonna kind sort actually exactly possible again still now vs versus dont doesnt cant wont isnt arent didnt wasnt wouldnt couldnt shouldnt hasnt havent mess messed screwed oops').split(' '));
+  'hey hi hello thanks thank ok okay like know go goes going gonna kind sort actually exactly possible again still now vs versus dont doesnt cant wont isnt arent didnt wasnt wouldnt couldnt shouldnt hasnt havent mess messed screwed oops pls plz thx ty u ur lol').split(' '));
 /* words that only point at the station you are on: "how do I do this?" */
 const VAGUE_WORDS = ['station', 'level', 'exercise', 'goal', 'task', 'stuck', 'solve', 'solution', 'answer', 'step', 'next', 'pass', 'clear', 'finish', 'beat', 'complete', 'mission', 'one', 'help'];
 const stem = w => {
@@ -105,7 +108,7 @@ const faqs = BL => {
   const N = (BL.quiz || []).length, C = (BL.cards || []).length, R = (BL.commands || []).length;
   const lv = (ML.LEVELS || []).length, ln = (ML.LINES || []).length, last = (ML.LEVELS || []).find(l => l.boss);
   return [
-    { id: 'progress', title: 'Saving your progress', keys: 'save saving saved progress autosave keep lose lost browser localstorage device account private window clear data reset wipe erase start over scratch',
+    { id: 'progress', title: 'Saving your progress', keys: 'save saving saved progress autosave keep lose lost browser localstorage device account private window clear data reset wipe erase start over scratch send data privacy server',
       say: ['You never need to press save: I keep your stars, stations, xp and badges as you play, in this browser on this device.',
         'The station you were on waits for you, just as you left it.',
         'There is no account, and nothing is sent anywhere.',
@@ -163,7 +166,7 @@ const faqs = BL => {
         'Answer right three, six and ten times in a row to raise the multiplier to ×2, ×3 and ×4; typed commands score more than picks.',
         'Pick a topic and a level, or the practice mode: 12 questions and no clock.'],
       action: { act: 'quiz', label: 'Open Rapid fire' } },
-    { id: 'sandbox', title: 'The Sandbox', keys: 'sandbox free play playground experiment try anything break teammate',
+    { id: 'sandbox', title: 'The Sandbox', keys: 'sandbox free play playground experiment try anything break teammate practice practise freely safe',
       say: ['The Sandbox is free play: a repository called sandbox, already connected to GitHub (you/sandbox, with CI), with no goals and no score.',
         'Buttons in the mission panel make a teammate push to main or open a pull request for you to review.',
         'Try a merge conflict on purpose, or rebase a branch and find the ghosts with git reflog.'],
@@ -197,11 +200,11 @@ const faqs = BL => {
         'Type help for everything you can type. Tab completes names, the up arrow repeats a command, Ctrl+L clears the screen and / jumps to the terminal.',
         'Drag the terminal’s top edge to make it taller or shorter; a double-click resets it.'],
       commands: [['help', 'lists everything you can type']] },
-    { id: 'files', title: 'The Files panel', keys: 'files panel column columns three places working folder marker markers chip chips question mark colour same content shelf',
+    { id: 'files', title: 'The Files panel', keys: 'files panel column columns three places working folder marker markers chip chips question mark colour same content shelf edit editor open view see where my files',
       say: ['The Files panel shows each file in three places: your working folder, the staging area and the last commit.',
         'A ? means untracked, A added, M modified, and ✓ the same as the next column; the same colour means the same content.',
         'git add copies a file into the middle column, and git commit saves the middle column as a new station. Click a file to edit it.'] },
-    { id: 'github-panel', title: 'The GitHub tab', keys: 'github tab panel simulated hosted teammates ci runs dot',
+    { id: 'github-panel', title: 'The GitHub tab', keys: 'github tab panel simulated hosted teammates ci runs dot see where pull requests issues in the game',
       say: ['Mainline simulates GitHub: hosted repositories with issues and pull requests, CI runs that take a few seconds, and teammates who review, approve and push.',
         'The GitHub tab beside the Files panel shows them, and a dot on it means something happened there.'] },
     { id: 'field-guide', title: 'The Field guide', keys: 'field guide cards concepts concept command reference search look up documentation docs',
@@ -217,11 +220,11 @@ const faqs = BL => {
         'My welcome video plays again from the first page of that guide. Each line’s one-minute video plays the first time you board its first station, and again from the line’s name in the Field guide.',
         'On a station, type help and choose Show me around this screen for the four-stop tour.'],
       action: { act: 'primer', label: 'How Git works' } },
-    { id: 'simulation', title: 'Is this real Git?', keys: 'real git simulation simulated simulate fake actual pipes install hashes limits',
+    { id: 'simulation', title: 'Is this real Git?', keys: 'real git simulation simulated simulate fake actual pipes install hashes limits break safe harm risk',
       say: ['Mainline simulates Git and GitHub in your browser: there is nothing to install and nothing you can break.',
         'Pipes (|), git submodule, git worktree, git lfs and some rare flags are not simulated; the terminal says so, and the Field guide still explains them.',
         'Hashes look real, but the game computes them, not Git.'] },
-    { id: 'about', title: 'What is Mainline?', keys: 'mainline game play how to play what is this about begin',
+    { id: 'about', title: 'What is Mainline?', keys: 'mainline game play how to play what is this about begin how many stations how long take',
       say: ['Mainline teaches Git and GitHub through real commands on a metro map: every commit is a station, every branch a coloured line, and the red marker is HEAD.',
         `There are ${lv} stations on ${ln} lines, from your first commit to running a project on GitHub. Board the first station and clear its goals.`] },
     { id: 'git-github', git: true, cards: ['github-repository'], title: 'Git and GitHub', keys: 'git github difference website hosting host version control tool online',
@@ -255,6 +258,7 @@ const faqs = BL => {
     { id: 'ask', title: 'Asking me questions', keys: 'ask asking question questions answers panel chat',
       say: ['Ask me in plain words: how do I undo my last commit, merge vs rebase, or what does the dotted line mean.',
         'Press Ask in the top bar, or type ask and your question in the terminal. I answer from the Field guide, the lessons and my own notes about the game, and I say where each answer comes from.',
+        'In the Ask panel you can follow up on my last answer, like how do I get it back? or is it safe?',
         'On a station I point you at the idea behind it, never at its solution: that is what hints are for. On a night run I keep quiet about the station.'] }
   ];
 };
@@ -317,6 +321,18 @@ const MESSAGES = [
     ['The two branches share no commit at all. It usually happens when a repository was started twice: once on GitHub with a README, once on your computer with git init.',
       'If you really want them joined, git merge origin/main --allow-unrelated-histories does it once. Otherwise clone the GitHub repository and copy your files into it.'],
     [['git log --oneline --graph --all', 'see the two separate histories'], ['git merge origin/main --allow-unrelated-histories', 'join them, once']], ['remotes', 'three-way-merge']),
+  M('identity', /\bplease tell me who you are\b|\bauthor identity unknown\b|\bunable to auto-detect email\b/, 'Author identity unknown',
+    ['Git puts a name and an email on every commit, and none is set on this computer yet, so it refused to commit.',
+      'Set them once with git config --global user.name and git config --global user.email, then commit again. Without --global they apply to this repository only.'],
+    [['git config --global user.name "Your Name"', 'the name on your commits'], ['git config --global user.email "you@example.com"', 'the email on your commits'], ['git config --list', 'what is set now']], ['git-config']),
+  M('exists', /\ba branch named .+ already exists\b/, 'a branch named … already exists',
+    ['There is already a branch with that name, so Git won’t make a second one.',
+      'git switch <name> moves you onto the one that exists. To start a new one, pick another name, or delete the old branch first with git branch -d <name>.'],
+    [['git branch', 'the branches you have'], ['git switch <name>', 'go to the branch that exists']], ['branches']),
+  M('unstaged', /\bcannot (pull with rebase|rebase)\b.*\bunstaged changes\b|\byou have unstaged changes\b/, 'You have unstaged changes',
+    ['Git won’t rebase while you have uncommitted changes: replaying commits under your edits could mix them up.',
+      'Commit them first, or put them aside with git stash, run the command again, then git stash pop brings them back.'],
+    [['git status', 'what is not committed'], ['git stash', 'put the changes aside'], ['git stash pop', 'bring them back afterwards']], ['stash', 'pull']),
   M('noname', /\bnot something we can merge\b/, 'not something we can merge', ...NONAME),
   M('badref', /\bunknown revision\b|\binvalid reference\b|\bnot a valid object name\b|\bambiguous argument\b/, 'unknown revision or invalid reference', ...NONAME),
   M('clean', /\bnothing to commit\b|\bworking tree clean\b|\bnothing added to commit\b/, 'nothing to commit, working tree clean',
@@ -335,7 +351,7 @@ const INTENTS = [
   I(/\bmaster\b/, 'main default branch', { 'faq:main-master': 2.2, 'card:branches': .4 }),
   /* recipes */
   I(/\bwrong branch\b|\b(commit\w*|made (a|the|my) commits?)( \w+)? (to|on|in|into) (the |a )?(another|other|different) branch\b/, 'wrong branch', { 'faq:wrong-branch': 3 }),
-  I(/\bwhere (are|is|did|have) (my|the|all my) (changes|work|files?|edits|commits?|code)\b|\b(changes|work|files?|edits|code)\b.*\b(disappeared|vanished|gone|missing)\b|\b(my|the) changes (are|were) lost\b/, 'where changes lost', { 'faq:lost-changes': 3 }),
+  I(/\bwhere (are|is|did|have) (my|the|all my) (changes|work|files?|edits|commits?|code)\b|\b(changes|work|files?|edits|code)\b.*\b(disappeared|vanished|gone|missing)\b|\b(my|the) changes (are|were) lost\b|\b(changes|work|edits)\b.*\blost\b|\blost (my )?(changes|work|edits)\b/, 'where changes lost', { 'faq:lost-changes': 3 }),
   I(/\b(push|pushing)\b.*\b(doesn'?t|does not|won'?t|will not|isn'?t|not|fails?|failed|failing|broken|problem|error|issue)\b|\b(can'?t|cannot|unable to|not able to)\b.*\bpush\b/, 'push fails', { 'faq:push-fails': 3 }),
   /* undo */
   I(/\b(undo|reverse|take back|recover from|revert|get back from|go back from|go back before)\b.*\b(rebase|reset|amend|squash)\b|\bundo (a |the |my |that )?(git )?merge\b/, 'reflog reset --hard head@{1}', { 'card:reflog': 2.2 }),
@@ -415,7 +431,28 @@ const INTENTS = [
   I(/\b(tag|tags|version|versions|v\d)\b/, 'tag version', { 'card:tags': .6, 'card:releases': .3 }, { not: /\b(old|older|previous|earlier) version\b|\bversion of (a|the|my|this|that) (file|project)\b/ }),
   I(/\breleases?\b/, 'release', { 'card:releases': .8 }),
   I(/\b(alias|aliases|shortcut for|abbreviat\w*)\b/, 'alias', { 'card:aliases': 1.2 }),
+  /* more ways of asking */
+  I(/\b(update|sync|refresh|catch up)\b.*\b(my|the|this|feature|a) branch\b.*\b(with|from|to) (the )?(main|master|latest)\b|\bget (the )?(latest )?(changes )?from (main|master) into\b/, 'merge main into branch', { 'card:three-way-merge': 2.5, 'card:rebase': .8 }),
+  I(/\bmeant to commit (on|to|in)\b|\bcommitted (on|to|in) (main|master)\b.*\b(instead|meant|should|supposed)\b|\bshould have (committed|been) (on|to|in) (another|a different|my|the other)\b/, 'wrong branch', { 'faq:wrong-branch': 3 }),
+  I(/\bgithub (the same( thing)? as|just) git\b|\bgit (the same( thing)? as|just) github\b/, 'git github', { 'faq:git-github': 3 }, { direct: true }),
+  I(/\bwhy\b.*\b(add|stage|staging)\b.*\b(before|first)\b|\bwhy (do i|do we|must i|should i|have to) (need to |have to )?(add|stage)\b/, 'staging area why add', { 'card:staging-area': 2 }),
+  I(/\b(forget|untrack|stop tracking|no longer track)\b/, 'stop tracking rm cached', { 'card:rm-mv': 1.5, 'card:gitignore': .4 }),
+  I(/\b(delete|remove)\b.*\bfiles?\b.*\b(from )?(the )?(repo|repository|git|project)\b/, 'git rm delete file', { 'card:rm-mv': 1.5 }, { not: /\buntracked\b|\bhistory\b|\bsecrets?\b|\bpasswords?\b|\bstag/ }),
+  I(/\bwho\b.*\b(made|did|wrote|authored|created)\b.*\bcommits?\b|\bauthor of (a|the|this|that) commit\b/, 'who author log', { 'card:git-log': 1.5, 'card:git-show': .4 }),
+  I(/\b(delet\w*|lost|removed)\b.*\bbranch(es)?\b.*\b(accident\w*|mistake|recover|back|undo|restore)\b|\b(recover|restore|undelete|bring back|get back)\b.*\b(deleted|lost) branch/, 'recover deleted branch reflog', { 'card:reflog': 2 }),
+  I(/(?=.*\bhash(es)?\b)(?=.*\brebas)/, 'rebase new hashes', { 'card:rebase': 3 }),
+  I(/\b(move|put|take|bring|carry|keep)\b.*\b(changes|work|edits)\b.*\b(other|another|different|new|right|correct|separate) branch\b/, 'carry changes switch stash', { 'card:stash': 1.2, 'card:switch-checkout': .8 }, { not: /\bcommitted\b|\bcommits\b/ }),
+  I(/\b(put|get|upload|publish|share|move)\b.*\b(code|project|work|repo\w*|files?)\b.*\b(online|on the internet|on the web)\b/, 'push online', { 'card:push-upstream': 1.5, 'card:github-repository': 1 }),
+  I(/\bfirst time\b.*\bpush|\bpush\w*\b.*\bfirst time\b|\bfirst push\b/, 'push upstream first', { 'card:push-upstream': 2 }),
+  I(/\b(set|change|configure|setup|set up)\b.*\b(user ?name|my name|name and email|email)\b/, 'config identity', { 'card:git-config': 2 }),
+  I(/\b(re-?order\w*|order of (the |my |these )?commits|rearrange|reshuffle)\b/, 'reorder interactive rebase', { 'card:interactive-rebase': 2 }),
+  I(/\b(website|web ?site|web ?page|homepage|portfolio|blog)\b/, 'github pages website', { 'card:github-pages': 1.5 }, { not: /\b(difference|vs|versus)\b|\bis github\b/ }),
+  I(/\bcommit (my|the|these|those|all|some|your)? ?(changes|work|files?|edits|code)\b/, 'commit snapshot', { 'card:commits-snapshots': 1.5, 'command:git commit': 1 }, { not: /\bmessage|\bwrong\b|\bundo\b|\bamend/ }),
   /* the game: my notes */
+  I(/\b(where|how) (do|can) i (see|find|view|look at|open)\b.*\bfiles?\b|\bfiles? panel\b/, 'files panel', { 'faq:files': 2 }, { not: /\b(untracked|ignored|staged|changed|modified)\b/ }),
+  I(/\b(see|find|view|where)\b.*\b(pull requests?|prs?|issues|ci runs?)\b.*\b(game|here|mainline)\b|\b(game|mainline)\b.*\b(pull requests?|prs?|issues)\b/, 'github tab', { 'faq:github-panel': 2.5 }),
+  I(/\b(send|sends|sent|upload\w*|share|shares|collect\w*|track\w*)\b.*\b(my )?(data|information|info|progress)\b|\bprivacy\b/, 'privacy data', { 'faq:progress': 2 }, { not: /\bgit\b|\bremote|\bpush/ }),
+  I(/\b(do i|should i) (need|have) to save\b|^(how (do i|to) )?save\??$|\bhow (do i|to) save (the )?(game|progress)\b/, 'save progress', { 'faq:progress': 2 }),
   I(/\b(reset|wipe|erase|delete|clear|start over|restart)\b.*\b(progress|saves?|everything|all|whole game|the game)\b|\bstart (over|again) from (scratch|nothing|the (very )?beginning)\b|\bfrom scratch\b/, 'start over reset progress', { 'faq:progress': 2.4 }),
   I(/\bprogress\b|\bsave (my )?game\b|\b(lose|lost|keep|kept)\b.*\b(my )?(stars|stations|xp|progress)\b|\blocalstorage\b|\bprivate (window|mode|browsing)\b/, 'progress saving', { 'faq:progress': 1.6, 'faq:save-code': .6 }),
   I(/\bsave code\b|\b(another|other|new|second|different) (device|browser|computer|phone|laptop)\b|\bbackup\b|\btransfer\b.*\bprogress\b/, 'save code device', { 'faq:save-code': 2 }),
@@ -451,11 +488,103 @@ const MAIN = { commit: 'commits-snapshots', snapshot: 'commits-snapshots', branc
   switch: 'switch-checkout', checkout: 'switch-checkout', diff: 'git-diff', log: 'git-log', history: 'git-log', status: 'git-status', conflict: 'merge-conflicts', fork: 'forks',
   issu: 'issues', releas: 'releases', alias: 'aliases', ignor: 'gitignore', repository: 'repository', repo: 'repository', config: 'git-config', clean: 'clean', upstream: 'push-upstream' };
 const TYPE_PRIOR = { card: 1, command: .9, lesson: .82, chapter: .65, faq: 1 };
-const FIELDS = ['title', 'cmd', 'sum', 'body', 'extra'];
-const W = { title: 4, cmd: 3, sum: 2, body: 1, extra: .6 };
-const B = { title: .3, cmd: .5, sum: .5, body: .75, extra: .75 };
+const FIELDS = ['title', 'cmd', 'sum', 'also', 'body', 'extra'];
+const W = { title: 4, cmd: 3, sum: 2, also: 2, body: 1, extra: .6 };
+const B = { title: .3, cmd: .5, sum: .5, also: .3, body: .75, extra: .75 };
+/* the words people use for an idea when its own text uses others ("for later" is stashing, "website" is Pages): indexed
+   with the document as a field of its own. They count as Git words (a question made only of everyday words gets "I don't
+   know"), and a typo may turn into them. */
+const ALSO = {
+  'card:repository': 'repo project folder start new make create init',
+  'card:git-config': 'username user name email identity setup settings configure author',
+  'card:working-tree': 'working directory folder workspace disk project',
+  'card:staging-area': 'index stage prepare add before commit why add',
+  'card:commits-snapshots': 'commit save snapshot checkpoint hash id',
+  'card:commit-messages': 'message describe summary write good',
+  'card:git-status': 'state modified untracked changed what changed',
+  'card:git-diff': 'changes difference compare lines changed',
+  'card:git-log': 'history past list commits author who when',
+  'card:git-show': 'details inside one commit what changed in a commit',
+  'card:gitignore': 'ignore exclude skip node_modules env secrets build folder',
+  'card:rm-mv': 'delete remove rename move forget untrack stop tracking cached',
+  'card:branches': 'branch create new delete rename list',
+  'card:head': 'current position where am i you are here pointer',
+  'card:switch-checkout': 'change branch go to move to another branch',
+  'card:detached-head': 'detatched floating no branch old commit look around',
+  'card:relative-refs': 'tilde caret parent ancestor previous commits ago',
+  'card:fast-forward': 'ff straight line no merge commit',
+  'card:three-way-merge': 'merge commit two parents combine join branch into main update branch',
+  'card:merge-conflicts': 'conflict markers clash both changed same line keep my version theirs ours',
+  'card:merge-abort': 'cancel stop back out abort undo merge',
+  'card:tags': 'version label mark number semver semantic versioning',
+  'card:rebase': 'replay move commits on top new hashes rewritten copies update branch',
+  'card:golden-rule': 'shared public others pushed rewrite safe',
+  'card:interactive-rebase': 'reorder order rearrange squash combine fixup reword split drop tidy clean up history',
+  'card:cherry-pick': 'cherrypick copy single one commit apply backport port',
+  'card:commit-amend': 'fix last commit message forgot typo change add forgotten',
+  'card:git-restore': 'discard throw away undo changes unstage file old version',
+  'card:reset': 'uncommit undo go back move branch back remove last commit',
+  'card:revert': 'undo pushed safe opposite inverse commit',
+  'card:stash': 'temporarily aside later shelve park pause wip unfinished interrupt',
+  'card:reflog': 'recover lost deleted gone accident rescue safety get back',
+  'card:clean': 'untracked junk remove delete leftover',
+  'card:remotes': 'origin url server link connect',
+  'card:clone': 'download copy get project computer',
+  'card:fetch': 'download check new commits without changing',
+  'card:pull': 'update latest sync get changes download merge',
+  'card:push-upstream': 'upload publish send share online first time set upstream',
+  'card:remote-tracking': 'origin/main ahead behind tracking',
+  'card:non-fast-forward': 'rejected push fails fetch first behind',
+  'card:force-push': 'force overwrite lease',
+  'card:github-repository': 'online hosted create new repository on github',
+  'card:authentication': 'login log in sign in password token ssh key credentials',
+  'card:forks': 'copy someone else repository contribute original open source',
+  'card:pull-requests': 'pr pullrequest merge request propose contribute ask',
+  'card:code-review': 'review approve request changes comment feedback',
+  'card:merge-strategies': 'squash and merge rebase and merge merge button methods',
+  'card:issues': 'bug report task ticket feature request close fixes',
+  'card:github-flow': 'workflow process team branch per feature',
+  'card:github-actions': 'ci continuous integration tests pipeline automation checks build',
+  'card:branch-protection': 'protect protected protection lock required reviews rules',
+  'card:codeowners': 'owners automatic reviewers responsible',
+  'card:releases': 'publish version download notes',
+  'card:github-pages': 'website site web page host hosting static portfolio',
+  'card:dependabot': 'dependencies vulnerable vulnerability security updates',
+  'card:gh-cli': 'gh command line terminal tool',
+  'card:bisect': 'find bug broke introduced binary search which commit',
+  'card:blame': 'who wrote author line changed responsible edited',
+  'card:worktree': 'two branches same time parallel second folder',
+  'card:submodules': 'nested repo inside another repository subproject include',
+  'card:git-lfs': 'large big huge binary files videos images',
+  'card:hooks': 'automatically script run checks pre-commit',
+  'card:signed-commits': 'verified verify signature sign gpg trust',
+  'card:gitattributes': 'line endings crlf lf windows',
+  'card:aliases': 'shortcut abbreviation short name custom command'
+};
 const K1 = 1.2;
 
+/* everyday words, and the words the Field guide uses for the same idea: a question's word brings these along, a little
+   lighter ("online" is GitHub and pushing, "colleague" a teammate) */
+const SYN_WORDS = {
+  online: 'github push remote', internet: 'github remote', web: 'github', cloud: 'github remote',
+  colleague: 'teammate', coworker: 'teammate', team: 'teammate shared', teammate: 'shared', others: 'shared teammate', friend: 'teammate',
+  old: 'history previous', older: 'history previous', earlier: 'history previous', past: 'history', yesterday: 'history previous', ago: 'history previous',
+  bigger: 'taller resize', larger: 'taller resize', smaller: 'shorter resize', size: 'resize height',
+  approve: 'review', approval: 'review', comment: 'review', feedback: 'review',
+  appear: 'push', appearing: 'push', showing: 'push', visible: 'push', upload: 'push', publish: 'push', send: 'push', share: 'push shared',
+  latest: 'pull update', newest: 'pull update', recent: 'pull update', download: 'clone pull',
+  laptop: 'local clone', computer: 'local', machine: 'local', pc: 'local',
+  join: 'combine squash', combine: 'squash', together: 'combine squash', squeeze: 'squash',
+  huge: 'large', heavy: 'large', slow: 'large',
+  propose: 'pull request', suggest: 'pull request', contribute: 'fork pull request',
+  mistake: 'undo wrong', accident: 'undo', accidentally: 'undo',
+  graph: 'log map', diagram: 'map', tree: 'graph',
+  pause: 'stash', later: 'stash', unfinished: 'stash',
+  previous: 'history', version: 'snapshot commit', versions: 'snapshot commit history',
+  responsible: 'blame owners', password: 'authentication', vulnerability: 'security', library: 'submodule dependency'
+};
+let SYN = null;
+const syn = () => SYN || (SYN = new Map(Object.entries(SYN_WORDS).map(([w, s]) => [stem(w), tokens(s)])));
 /* ================= the corpus, built once ================= */
 let C = null;
 function build() {
@@ -476,6 +605,7 @@ function build() {
     add('chapter', L.id, L.name, { title: L.name, cmd: '', sum: plain(ch.analogy), body: plain(ch.idea) + ' ' + (ch.youWill || []).map(plain).join(' '), extra: '' }, { line: L, chapter: ch });
   }
   for (const f of faqs(BL)) add('faq', f.id, f.title, { title: f.title, cmd: f.keys + ' ' + (f.commands || []).map(c => c[0]).join(' '), sum: f.say[0], body: f.say.slice(1).join(' '), extra: '' }, f);
+  for (const d of docs) d.raw.also = ALSO[d.key] || '';
   C = { docs, byKey: new Map(docs.map(d => [d.key, d])), BL };
   index(C);
   /* the rapid-fire explanations: each one joins the card it explains, so its sentences can answer too */
@@ -493,8 +623,13 @@ function build() {
   const count = (m, text) => { for (const w of String(text || '').toLowerCase().match(/[a-z]{2,}/g) || []) m.set(w, (m.get(w) || 0) + 1); };
   C.words = new Map(); for (const d of docs) for (const f of FIELDS) count(C.words, d.raw[f]);
   const tw = new Map();
-  for (const d of docs) if (d.type !== 'lesson' && d.type !== 'chapter') { count(tw, d.raw.title); count(tw, d.raw.cmd); }
+  for (const d of docs) if (d.type !== 'lesson' && d.type !== 'chapter') { count(tw, d.raw.title); count(tw, d.raw.cmd); count(tw, d.raw.also); }
   count(tw, GIT_WORDS);
+  /* the words that make a question about Git, GitHub or the game: titles, commands, my notes' keys, the other words */
+  C.topical = new Set(); for (const w of tw.keys()) C.topical.add(stem(w));
+  for (const d of docs) if (d.type !== 'lesson' && d.type !== 'chapter') for (const f of ['title', 'cmd', 'also']) for (const t of d.tf[f].keys()) C.topical.add(t);
+  /* words people write as one: cherrypick is cherry-pick */
+  C.joined = new Map(); for (const t of C.df.keys()) if (/^[a-z]+-[a-z]+$/.test(t)) C.joined.set(t.replace('-', ''), t);
   /* the corpus's everyday words (typed wrong, they are not Git words: I leave them alone, but don't count them against
      the question) */
   C.common = new Map(); for (const [w, n] of C.words) if (n >= 3 && w.length >= 5) (C.common.get(w.length) || C.common.set(w.length, []).get(w.length)).push(w);
@@ -568,12 +703,30 @@ function spell(C, q) {
   const out = q.replace(/[a-z]{4,}/g, (w, i) => {
     const before = q[i - 1] || ' ', after = q[i + w.length] || ' ';
     if (/[-./_~@{]/.test(before) || /[-./_@]/.test(after) || STOP.has(w) || C.words.has(w) || C.df.has(stem(w)) || KNOWN.has(w)) return w;
+    if (C.joined.has(w)) return C.joined.get(w);
+    const two = split(C, w); if (two) return two;
     const v = near(C, w);
     if (v) { typos.add(stem(v)); return v; }
     if (w.length >= 6 && everyday(C, w)) noise.add(stem(w));
     return w;
   });
   return { q: out, typos, noise };
+}
+/* two Git words written as one ("pullrequest"): split where both halves are words I know */
+const split = (C, w) => {
+  if (w.length < 7) return null;
+  for (let i = 3; i <= w.length - 3; i++) { const a = w.slice(0, i), b = w.slice(i); if (C.topical.has(stem(a)) && C.topical.has(stem(b)) && C.words.has(a) && C.words.has(b)) return a + ' ' + b; }
+  return null;
+};
+/* how much of the question is about Git, GitHub or the game, by the weight of its words */
+function topical(C, Q) {
+  let all = 0, on = 0;
+  for (const t of Q.core) {
+    if (Q.noise.has(t)) continue;
+    const git = /^(git|gh):|^-|^\.|[~^@]/.test(t), i = git ? C.maxIdf : (C.idf.get(t) ?? C.maxIdf);
+    all += i; if (git || C.topical.has(t) || syn().has(t)) on += i;
+  }
+  return all ? on / all : 0;
 }
 const everyday = (C, w) => { for (let len = w.length - 1; len <= w.length + 1; len++) for (const v of C.common.get(len) || []) if (v[0] === w[0] && osa(w, v, 1) <= 1) return true; return false; };
 /* words people use that the corpus does not, and that are not typos */
@@ -595,9 +748,12 @@ function osa(a, b, max) {
 
 /* ================= ranking ================= */
 const hits = q => INTENTS.filter(it => it.re.test(q) && !(it.not && it.not.test(q)));
-function query(C, q, level, sp) {
+function query(C, q, level, sp, prev) {
   const core = tokens(q), qt = weigh(core), boosts = new Map(), also = [];
   let intents = 0;
+  for (const t of core) for (const x of syn().get(t) || []) if (!qt.has(x)) qt.set(x, .5);
+  /* a follow-up ("how do I get it back?") is about what I just answered */
+  if (prev) { weigh(tokens(prev.d.title), prev.w * .6, qt); boosts.set(prev.d.key, prev.w); intents++; }
   for (const it of hits(q)) {
     intents++;
     weigh(tokens(it.add), .6, qt);
@@ -614,8 +770,8 @@ function query(C, q, level, sp) {
   }
   return { core: [...new Set(core)], qt, boosts, intents, typos: sp ? sp.typos : new Set(), noise: sp ? sp.noise : new Set(), also };
 }
-function rank(C, q, level, sp) {
-  const Q = query(C, q, level, sp), s = score(C, Q.qt);
+function rank(C, q, level, sp, prev) {
+  const Q = query(C, q, level, sp, prev), s = score(C, Q.qt);
   let top = 0; for (const v of s) if (v > top) top = v;
   const list = C.docs.map(d => {
     let v = s[d.i] * TYPE_PRIOR[d.type];
@@ -635,11 +791,15 @@ function confidence(C, Q, d) {
     /* a word I mended from a typo counts half: it may have been something else */
     if (known != null && Q.typos.has(t)) { all += known; lost += known / 2; if (has(d, t)) got += known / 2; continue; }
     const i = known == null ? C.maxIdf : known; all += i;
-    if (known == null) lost += i; else if (has(d, t)) got += i;
+    const via = () => (syn().get(t) || []).some(x => has(d, x)); /* "online" is answered by a document about GitHub */
+    if (known == null) { if (via()) got += i; else lost += i; }
+    else if (has(d, t) || via()) got += i;
   }
   let c = all ? got / all : 0;
   /* the way it was asked points at this document: trust that, unless much of the question is words I have never seen */
-  if (Q.intents && Q.boosts.has(d.key)) c = Math.max(c, .8 * (1 - lost / all));
+  /* a way of asking that points hard at it (a boost of 2 or more) outweighs a word I don't know ("meant", "pls") */
+  const b = Q.intents ? Q.boosts.get(d.key) : 0;
+  if (b) c = Math.max(c, .8 * (1 - (b >= 2 ? lost / 2 : lost) / all));
   return c;
 }
 const has = (d, t) => FIELDS.some(f => d.tf[f].has(t));
@@ -861,8 +1021,9 @@ function unknown(C, q, r) {
 const LEAD = /^(?:(?:what(?:'s| is| are)|whats|tell me|explain|please|so|and|but|hedley|mayor)\b[\s,]*)+/;
 const tidy = s => s.replace(/[?!.]+$/, '').replace(/^(?:(?:the|a|an|git|using|use|doing|to|between|of)\s+)+/, '').replace(/\s+(?:commands?|in git|on github|exactly|really)$/, '').trim();
 function sides(q) {
-  const s = q.replace(/[?!]+$/, '').trim();
+  const s = q.replace(/[?!]+$/, '').trim().replace(/[,;]?\s+(?:which|what)(?: one)?(?: is| should i use| to use| do i need| should i choose)?(?: better| best| preferred)?$/, '').trim();
   const pats = [
+    /^(?:should i (?:use |do |run )?)?((?:git )?[a-z][\w-]*(?: --?[\w-]+)?)\s+or\s+((?:git )?[a-z][\w-]*(?: --?[\w-]+)?)\s+(?:to|for|when|if)\b/,
     /\bdi+f+e?re?n(?:ce|ces|t|se)\b.*?\bbetween\s+(.+?)\s+(?:and|&|vs\.?|versus)\s+(.+)$/,
     /^(?:what(?:'s| is| are) |whats )?(?:the )?di+f+e?re?n(?:ce|ces|se)\s+(?:of\s+)?(.+?)\s+(?:and|vs\.?|versus|or)\s+(.+)$/,
     /\bhow (?:is|are|does|do)\s+(.+?)\s+differ(?:ent)?\s+(?:from|than|to)\s+(.+)$/,
@@ -912,6 +1073,9 @@ function compare(C, q, pair, level) {
 }
 
 /* ================= ML.ask ================= */
+const OFF = .4;
+const REF = /\b(it|that|them|those|its|this one|that one)\b/;
+const ON = /^(and|but|also|so|then|ok|okay|what about|how about)\b/;
 function ask(question, ctx) {
   const C = build();
   const raw = norm(String(question == null ? '' : question).slice(0, 300)), sp = spell(C, raw), q = sp.q;
@@ -926,17 +1090,25 @@ function ask(question, ctx) {
   if (msg) return out(messageAnswer(C, q, msg, level));
   /* on a station, "I messed up", "what now": where you are, read from the repository */
   if (level && SITU.test(q) && !tokens(q.replace(SITU_ALL, ' ')).some(t => !VAGUE_HERE.has(t) && !/^(git|gh):/.test(t))) return out(situation(C, q, level, ctx && ctx.state));
-  /* "how do I do this?", "what do I type?": on a station, its idea; anywhere else, a question I can't place */
+  /* a follow-up to my last answer (ctx.prev, its first source): "and how do I undo it?", "what about for a branch?" */
   const words = tokens(q).filter(t => !(level ? VAGUE_HERE : VAGUE).has(t) && !/^git:|^gh:/.test(t));
+  const prev = ctx && ctx.prev ? C.byKey.get(ctx.prev) || null : null;
+  const own = words.filter(t => C.topical.has(t) || syn().has(t)).length;
+  /* it leans on my last answer, less when it names something new ("and for a branch?") */
+  const follow = prev && (ON.test(q) || (REF.test(q) && own <= 2)) ? { d: prev, w: own ? .3 : .8 } : null;
+  if (follow && !words.length) { const r = rank(C, q, level, sp, follow); r.list = [{ d: prev, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== prev)]; return out(answer(C, q, r)); }
+  /* "how do I do this?", "what do I type?": on a station, its idea; anywhere else, a question I can't place */
   if (!words.length && (level || /\b(this|that|it|station|level|exercise)\b/.test(q))) return out(level ? stationAnswer(C, q, level) : unknown(C, q, rank(C, q, null)));
   /* a card asked by its own name */
   const named = C.titles.get(titleKey(q.replace(LEAD, '')));
   const pair = hits(q).some(it => it.direct) ? null : sides(q);
   if (named && !pair) { const r = rank(C, q, level, sp); r.list = [{ d: named, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== named)]; return out(answer(C, q, r)); }
   if (pair) { const a = compare(C, q, pair, level); if (a) return out(a); }
-  const r = rank(C, q, level, sp);
+  const r = rank(C, q, level, sp, follow);
   if (named) { r.list = [{ d: named, s: r.list.length ? r.list[0].s : 1 }, ...r.list.filter(x => x.d !== named)]; return out(answer(C, q, r)); }
-  if (!r.list.length || r.conf < .45) return out(unknown(C, q, r));
+  /* too little of it is about Git, GitHub or the game ("what is the weather today"): the lessons' stories share everyday
+     words with anything, so a match on those alone is no answer */
+  if (!r.list.length || r.conf < .45 || (!r.Q.intents && topical(C, r.Q) < OFF)) return out(unknown(C, q, r));
   return out(answer(C, q, r));
 }
 /* the station's situation for "what now?", read from a world (the game passes its own; DOM-free) */

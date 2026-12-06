@@ -331,6 +331,10 @@ const ask = await evaluate(`
   const link = a2.querySelector('.asklink[data-src=card]'); link.click(); await wait(50);
   const card = !q('#modal').hidden && !!q('#mcard') && /staging area/i.test(q('#mcard').textContent);
   UI.close(); await wait(50); const back = !q('#askp').hidden && document.activeElement === link;
+  /* a follow-up stays on the last answer's topic */
+  q('#askq').value = 'what is git stash?'; q('#askf').requestSubmit(); q('#askq').value = 'how do I get it back?'; q('#askf').requestSubmit();
+  const follow = /stash/i.test(q('#asklog .askans:last-child .askti').textContent);
+  link.focus();
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(30);
   const escaped = q('#askp').hidden && document.activeElement === q('#askbtn');
   const d = ML.LEVELS.find(l => l.id === 'stash');
@@ -356,7 +360,7 @@ const ask = await evaluate(`
   UI.exec('git switch main'); UI.ask('what now?'); await wait(50);
   const sa = q('#asklog .askans:last-child'), situ = !!sa && /where you are now/i.test(sa.querySelector('.askti').textContent) && /git switch main, was refused/.test(sa.textContent) && /changed files? not staged/.test(sa.textContent);
   UI.askClose();
-  return { ok: opened && answered && second && card && back && escaped && station && term && typed && top && situ, opened, answered, second, card, back, escaped, station, term, typed, top, situ };`);
+  return { ok: opened && answered && second && card && back && follow && escaped && station && term && typed && top && situ, opened, answered, second, card, back, follow, escaped, station, term, typed, top, situ };`);
 console.log(`${ask.ok ? 'PASS' : 'FAIL'}  ask hedley         ${ticks(ask)}`);
 await evaluate('localStorage.clear(); location.hash = ""; location.reload(); return 1'); await sleep(1500);
 

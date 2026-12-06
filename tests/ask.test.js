@@ -169,6 +169,46 @@ const CASES = [
   ['change last commit message', 'card:commit-amend'],
   ['delete my last commit', 'card:reset'],
   /* nonsense */
+  /* asked the way people ask, found by questions the table had never seen */
+  ['save my work temporarily', 'card:stash|command:git stash|lesson:stash'],
+  ['set username', 'card:git-config|command:git config|lesson:identity'],
+  ['protect the main branch', 'card:branch-protection'],
+  ['make a website with github', 'card:github-pages'],
+  ['a git repo inside another repo', 'card:submodules|command:git submodule'],
+  ['verified commits', 'card:signed-commits|command:git commit -S'],
+  ['what is the working directory', 'card:working-tree'],
+  ['change the order of commits', 'card:interactive-rebase|command:git rebase'],
+  ['delete a file from the repo', 'card:rm-mv|command:git rm|lesson:mv-rm'],
+  ['how to make git forget a file', 'card:rm-mv|command:git rm|card:gitignore'],
+  ['I deleted a branch by accident', 'card:reflog|faq:lost-changes|command:git reflog'],
+  ['update my branch with main', 'card:three-way-merge|card:rebase|card:pull'],
+  ['why do I need to add before commit', 'card:staging-area|lesson:stage'],
+  ['why did my commit hashes change after rebase', 'card:rebase|card:golden-rule'],
+  ['how do I commit my changes', 'card:commits-snapshots|command:git commit|lesson:first-commit'],
+  ['how to see who did a commit', 'card:git-log|card:blame|command:git log|card:git-show'],
+  ['changes lost after I switched branch', 'card:stash|faq:lost-changes'],
+  ['how to put my changes in other branch before commit', 'card:stash|card:switch-checkout|command:git switch'],
+  ['pls how push to github first time', 'card:push-upstream|command:git push|lesson:push|lesson:upstream'],
+  ['cherrypick', 'card:cherry-pick|command:git cherry-pick'],
+  ['pullrequest', 'card:pull-requests'],
+  ['is github the same as git', 'faq:git-github'],
+  ['I committed on main but meant to commit on my feature branch', 'faq:wrong-branch'],
+  ['git merge or git rebase which is better', 'compare'],
+  ['revert or reset to undo a pushed commit', 'compare'],
+  ['*** Please tell me who you are.', 'card:git-config'],
+  ["fatal: a branch named 'feature' already exists", 'card:branches'],
+  ['error: cannot pull with rebase: You have unstaged changes.', 'card:stash'],
+  ['put my code online', 'card:push-upstream|card:github-repository|command:git push|command:gh repo create'],
+  ['do I need to save', 'faq:progress'],
+  ['where do I see my files', 'faq:files'],
+  ['where do I see the pull requests in the game', 'faq:github-panel'],
+  ['does the game send my data anywhere', 'faq:progress'],
+  ['where can I practice freely', 'faq:sandbox'],
+  ['make the terminal bigger', 'faq:terminal'],
+  /* a question that is mostly not about Git is not answered from a lesson's story */
+  ['what is the weather today', 'unknown'],
+  ['write me a poem about trains', 'unknown'],
+  ['how do I center a div', 'unknown'],
   ['asdkjh qwpoeiru zxmcnv', 'unknown'],
   ['what is the capital of France?', 'unknown'],
   ['purple elephants dancing on the moon', 'unknown'],
@@ -321,6 +361,23 @@ for (const l of ML.LEVELS) {
   const d = ML.LEVELS.find(x => x.id === 'detached'), u = ML.boot(d, { instant: true }); u.shell.run('git checkout v1.0');
   if (!/detached/.test(ML.ask('where am i', { levelId: 'detached', state: ML.ask.stateOf(u) }).paragraphs[0])) bad('where am i, detached', 'no word of the detached HEAD');
 }
+
+/* a follow-up stays on my last answer's topic (ctx.prev), unless it names something new; without one it is read alone */
+const FOLLOW = [
+  ['how do I get it back', 'card:stash', 'card:stash'],
+  ['how do I use it', 'card:bisect', 'card:bisect'],
+  ['is it safe', 'card:force-push', 'card:force-push'],
+  ['what does it do', 'command:git fetch', 'command:git fetch'],
+  ['and for a branch?', 'card:tags', 'card:branches'],
+  ['what about merge', 'card:rebase', 'card:three-way-merge'],
+  ['what is the staging area', 'card:stash', 'card:staging-area'],
+  ['undo a commit that I already pushed', 'card:stash', 'card:revert|card:reset-vs-revert|command:git revert']
+];
+for (const [q, prev, want] of FOLLOW) {
+  const a = ML.ask(q, { prev });
+  if (!want.split('|').includes(key(a.sources[0]))) bad(`"${q}" after ${prev}`, `expected ${want}, got ${a.kind} ${key(a.sources[0])}`);
+}
+if (key(ML.ask('how do I get it back').sources[0]) === 'card:stash') bad('"how do I get it back" alone', 'still about the stash with no previous answer');
 
 const avg = total / n;
 if (avg > 20) bad('speed', `${avg.toFixed(1)} ms a question on average (keep it under 20)`);
